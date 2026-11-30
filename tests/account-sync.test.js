@@ -3,7 +3,7 @@ import { createAccountSync, queuePendingAccountState, reconcileStudyPlan, sameSt
 
 const clone = value => structuredClone(value);
 const plan = (done = []) => ({
-  grade: '+2', stream: 'cs', engineVersion: 3, startDate: '2026-11-01', deadlineDate: '2027-03-01',
+  ownerUid: 'student', grade: '+2', stream: 'cs', engineVersion: 3, startDate: '2026-11-01', deadlineDate: '2027-03-01',
   createdAt: '2026-11-01T00:00:00.000Z', lastModified: '2026-11-01T00:00:00.000Z', xp: done.length * 100,
   plan: [{ dayNumber: 1, date: '2026-11-01', tasks: ['a', 'b', 'c'].map(id => ({ id, completed: done.includes(id) })) }],
 });
@@ -192,7 +192,7 @@ describe('Durable account synchronization', () => {
     expect(completed(reconcileStudyPlan(null, local, plan(['a'])))).toEqual([]);
   });
 
-  it('asks before replacing different guest and account plans', async () => {
+  it('asks before replacing two different plans belonging to the same account', async () => {
     const server = database({ ...plan(['a']), grade: '+1' });
     const pc = device(server, plan());
     await pc.sync.refresh();
@@ -298,7 +298,7 @@ describe('Durable account synchronization', () => {
     expect(server.read().stream).toBe('bio');
   });
 
-  it('adopts guest pending plan created before authentication and saves it to user account', async () => {
+  it('ignores an existing guest plan and legacy guest queue when opening an account', async () => {
     const oldRemote = {
       ...plan(['a']),
       grade: '+2',
@@ -310,15 +310,19 @@ describe('Durable account synchronization', () => {
     const disk = storage();
     const guestPlan = {
       ...plan([]),
+      ownerUid: null,
       grade: '+2',
       stream: 'commerce',
       createdAt: '2026-11-04T10:00:00.000Z',
       lastModified: '2026-11-04T10:00:00.000Z',
     };
     queuePendingAccountState(disk, guestPlan);
+    expect(disk.getItem('mpt_account_sync_pending_guest')).toBeNull();
+    disk.setItem('mpt_account_sync_pending_guest', JSON.stringify({ pending: guestPlan }));
     const client = device(server, guestPlan, disk);
     await client.sync.refresh();
-    expect(client.read().stream).toBe('commerce');
-    expect(server.read().stream).toBe('commerce');
+    expect(client.read().stream).toBe('cs');
+    expect(server.read()).toEqual(oldRemote);
+    expect(server.db.runTransaction).not.toHaveBeenCalled();
   });
 });

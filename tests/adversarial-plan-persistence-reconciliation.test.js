@@ -1192,7 +1192,7 @@ describe('Adversarial Verification Suite: Plan Persistence, Timestamp Stress & C
       expect(restored.plan[0].tasks[2].completed).toBe(true);
     });
 
-    it('4.3 verifies guest pre-auth queue handles multi-field mutations before sign-in', async () => {
+    it('4.3 saves multi-field guest changes locally without uploading them after sign-in', async () => {
       const guestPlan = buildTestPlan({
         stream: 'commerce',
         grade: '+2',
@@ -1206,25 +1206,15 @@ describe('Adversarial Verification Suite: Plan Persistence, Timestamp Stress & C
       setAppState(guestPlan);
       await saveAppState();
 
-      // Guest pending state was queued
-      const guestRaw = mockStorage.get('mpt_account_sync_pending_guest');
-      expect(guestRaw).not.toBeNull();
-      const guestJournal = JSON.parse(guestRaw);
-      expect(guestJournal.pending.stream).toBe('commerce');
-      expect(guestJournal.pending.hours).toBe(3.5);
+      expect(JSON.parse(mockStorage.get('plusTwoMissionState_v2'))).toMatchObject({
+        stream: 'commerce', hours: 3.5, ownerUid: null,
+      });
+      expect(mockStorage.get('mpt_account_sync_pending_guest')).toBeUndefined();
 
-      // Student signs in with Google
       const user = { uid: 'adv_guest_multifield_user', email: 'guestmulti@kerala.edu' };
       setCurrentUser(user);
       await performCloudSync(user);
-
-      // Cloud document now has the student's plan adopted with ownerUid
-      const cloudDoc = await mockDb.collection('users').doc(user.uid).get();
-      expect(cloudDoc.exists).toBe(true);
-      expect(cloudDoc.data().stream).toBe('commerce');
-      expect(cloudDoc.data().hours).toBe(3.5);
-      expect(cloudDoc.data().ownerUid).toBe(user.uid);
-      expect(mockStorage.get('mpt_account_sync_pending_guest')).toBeUndefined();
+      expect((await mockDb.collection('users').doc(user.uid).get()).exists).toBe(false);
     });
   });
 });

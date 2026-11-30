@@ -74,7 +74,7 @@ service cloud.firestore {
     function hasOnlyAllowedStudyPlanFields(data) {
       let allowedKeys = [
         'plan', 'planDays', 'stream', 'grade', 'clientSessionId', 'engineVersion', 'startDate', 'deadlineDate',
-        'targetTerm', 'improvementOnly', 'completedChaptersOnInit', 'completedChapters', 'completedTasks', 'studyChapterIds', 'examCycle',
+        'targetTerm', 'improvementOnly', 'completedChaptersOnInit', 'completedChapters', 'completedTasks', 'studyChapterIds', 'examCycle', 'secondLanguage',
         'improvementConfig', 'revisionDaysCount', 'syllabusDaysCount', 'totalConfiguredTasks',
         'studyIntensity', 'personalization', 'diagnostics', 'scorecard', 'isValid', 'valid',
         'issues', 'validationIssues', 'isLateEveningGenerated', 'createdAt', 'lastModified',
@@ -149,6 +149,7 @@ service cloud.firestore {
              (!('studyChapterIds' in data) || (data.studyChapterIds is list && data.studyChapterIds.size() <= 500)) &&
              (!('completedTasks' in data) || (data.completedTasks is list && data.completedTasks.size() <= 5000)) &&
              (!('examCycle' in data) || data.examCycle in ['christmas', 'model', 'public', 'custom']) &&
+             (!('secondLanguage' in data) || data.secondLanguage in ['Malayalam', 'Hindi', 'Other language']) &&
              (!('completedChapters' in data) || (data.completedChapters is list && data.completedChapters.size() <= 500)) &&
              (!('improvementConfig' in data) || (data.improvementConfig is list && data.improvementConfig.size() <= 100)) &&
              (!('issues' in data) || (data.issues is list && data.issues.size() <= 100)) &&

@@ -127,8 +127,8 @@ describe('Official Kerala DHSE 2026-2027 Exam Timetables & Intelligent Schedulin
     expect(p1Model.isValid).toBe(true);
     expect(p1Model.examCycle).toBe('model');
     expect(p1Model.plan.some((d) => d.isPracticalMilestone && d.date === '2027-01-25')).toBe(true);
-    expect(p1Model.plan.find((d) => d.date === '2027-02-11').isRevisionDay).toBe(true);
-    expect(p1Model.plan.filter((d) => d.isOfficialExamDay).length).toBeGreaterThanOrEqual(5);
+    expect(p1Model.diagnostics.officialSchedule.hasModelMilestone).toBe(true);
+    expect(p1Model.plan.filter((d) => d.isOfficialExamDay)).toEqual([]);
 
     const p2Public = buildIntelligentPlan({
       grade: '+2',

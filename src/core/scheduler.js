@@ -798,6 +798,7 @@ export function prepareOfficialTimetableContext({
   examCycle = null,
   useOfficialTimetable = true,
   subjectWeights = {},
+  secondLanguage,
 } = {}) {
   const effectiveGrade = getEffectiveGradeKey(grade, tasks, stream);
   const validStream = ['cs', 'bio', 'commerce', 'humanities'].includes(stream) ? stream : null;
@@ -828,6 +829,7 @@ export function prepareOfficialTimetableContext({
     deadlineDate: deadlineStr,
     examCycle: null,
     includeLanguages: true,
+    secondLanguage,
   });
 
   const deadlinesInfo = getSubjectExamDeadlines({
@@ -865,7 +867,7 @@ export function prepareOfficialTimetableContext({
     orderedSubjects: ordered,
     schedulingWeights,
     hasChristmasMilestone: officialEvents.some((ev) => ev.examCycle === 'christmas'),
-    hasModelMilestone: officialEvents.some((ev) => ev.examCycle === 'model'),
+    hasModelMilestone: startDateStr <= DHSE_EXAM_CYCLES.model.endDate && deadlineStr >= DHSE_EXAM_CYCLES.model.startDate,
     hasPublicMilestone: officialEvents.some((ev) => ev.examCycle === 'public'),
     examWindowStart: targetCycleMeta?.startDate || null,
     examWindowEnd: targetCycleMeta?.endDate || null,
@@ -1010,7 +1012,7 @@ export function applyOfficialExamOverlay({
       if (tomorrowExam) {
         const targetSubs = tomorrowExam.subjects && tomorrowExam.subjects.length > 0
           ? tomorrowExam.subjects
-          : [tomorrowExam.isLanguagePaper ? tomorrowExam.paperTitle : tomorrowExam.paperTitle];
+          : [tomorrowExam.paperTitle];
         const primarySub = targetSubs[0];
         const chaps = completedChaptersBySubject[primarySub] || [];
         const chSummary = chaps.length > 0

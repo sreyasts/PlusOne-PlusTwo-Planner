@@ -774,38 +774,17 @@ describe('Empirical Adversarial Challenge: Date Rollover Continuity & Offline/On
       // Guest storage checks
       const guestStored = JSON.parse(mockStorage.get('plusTwoMissionState_v2'));
       expect(guestStored.stream).toBe('humanities');
-      const guestPendingRaw = mockStorage.get('mpt_account_sync_pending_guest');
-      expect(guestPendingRaw).not.toBeNull();
-      const guestPendingData = JSON.parse(guestPendingRaw);
-      expect(guestPendingData.pending.stream).toBe('humanities');
+      expect(mockStorage.get('mpt_account_sync_pending_guest')).toBeUndefined();
 
-      // -----------------------------------------------------------------
-      // Phase 7: Network Flaps to ONLINE & User Signs Back In
-      // -----------------------------------------------------------------
       mockDb.setUnavailable(false);
-
-      // Student signs in with user account
       await mockAuth.signInWithUser(user);
       setCurrentUser(user);
-
-      // Sync user account
       await performCloudSync(user);
 
-      // VERIFICATION:
-      // Since the guest created a newer plan (Humanities, 14:00:00Z) compared to the earlier
-      // Commerce plan (10:00:00Z), the account reconciliation must adopt the newer plan!
       const finalState = getAppState();
-      expect(finalState).not.toBeNull();
-      expect(finalState.stream).toBe('humanities');
-      expect(finalState.plan[0].tasks[0].completed).toBe(true);
-
-      // Cloud document must now reflect the adopted Humanities plan
-      cloudData = (await mockDb.collection('users').doc(user.uid).get()).data();
-      expect(cloudData.stream).toBe('humanities');
-      expect(cloudData.plan[0].tasks[0].completed).toBe(true);
-
-      // Guest pending key must be cleaned up
-      expect(mockStorage.get('mpt_account_sync_pending_guest')).toBeUndefined();
+      expect(finalState).toMatchObject({ stream: 'commerce', ownerUid: user.uid });
+      expect(finalState.plan[0].tasks.map(task => task.completed)).toEqual(cloudData.plan[0].tasks.map(task => task.completed));
+      expect((await mockDb.collection('users').doc(user.uid).get()).data()).toMatchObject({ stream: 'commerce', ownerUid: user.uid });
     });
 
     it('survives rapid oscillating network flapping (10 back-to-back online/offline transitions) with interleaved task ticks', async () => {

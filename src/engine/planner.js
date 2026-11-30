@@ -290,6 +290,7 @@ function _executeCorePlanAlgorithm(
     startDateStr,
     deadlineStr,
     examCycle: explicitExamCycle,
+    secondLanguage: capacityOptions.secondLanguage,
     useOfficialTimetable,
     subjectWeights,
   });

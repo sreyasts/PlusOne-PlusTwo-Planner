@@ -46,8 +46,8 @@ body.is-setting-up #mobile-nav { display: none; }
 .setup-exam-grid button[aria-pressed="true"], .setup-chapter-choice:has(input:checked) { border-color: var(--accent); background: var(--wash); }
 .setup-exam-grid span, .setup-exam-grid small, .setup-chapter-choice small { color: var(--muted); display: block; }
 .setup-date-field { display: grid; gap: .4rem; font-weight: 650; max-width: 20rem; }
-.setup-date-field input { min-height: 44px; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .4rem; }
-.dark .setup-date-field input { color-scheme: dark; }
+.setup-date-field :is(input, select) { min-height: 44px; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .4rem; }
+.dark .setup-date-field :is(input, select) { color-scheme: dark; }
 .setup-paper-list { padding: .65rem .8rem; border-left: 3px solid var(--accent); background: var(--wash); }
 .setup-paper-list li { display: grid; grid-template-columns: 5rem 1fr; gap: .6rem; padding-block: .35rem; }
 .setup-selection, .setup-list-heading, .setup-subject-tabs, .setup-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }

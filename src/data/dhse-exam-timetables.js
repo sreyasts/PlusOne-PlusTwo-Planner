@@ -32,7 +32,7 @@ export const DHSE_EXAM_CYCLES = {
     defaultTerm: 3,
     practicalsStartDate: '2027-01-25',
     isTentativeSubjectOrder: true,
-    note: 'Official DHSE Model Exam window: Feb 11 – Feb 24, 2027 (Full Syllabus). Subject order follows DHSE subject-group sequencing; check school notice board for local adjustments.',
+    note: 'Official DHSE Model Exam window: Feb 11 – Feb 24, 2027. Check your school for paper dates and order.',
   },
   public: {
     id: 'public',
@@ -92,30 +92,6 @@ export const DHSE_OFFICIAL_TIMETABLES = {
       { date: '2026-12-15', session: 'AN', time: '1:30 PM', subjects: ['Chemistry', 'History', 'Business Studies'], paperTitle: 'Chemistry / History / Business Studies' },
       { date: '2026-12-16', session: 'AN', time: '1:30 PM', subjects: ['Botany', 'Zoology', 'Political Science', 'Computer Applications'], paperTitle: 'Biology / Political Science / Computer Applications' },
       { date: '2026-12-17', session: 'AN', time: '1:30 PM', subjects: [], isLanguagePaper: true, paperTitle: 'Part II Languages (Malayalam / Hindi / Arabic / Sanskrit / CS & IT)' },
-    ],
-  },
-  model: {
-    '+2': [
-      { date: '2027-02-11', session: 'FN', time: '9:30 AM', subjects: [], isLanguagePaper: true, isTentativeSubjectOrder: true, paperTitle: 'Part I English' },
-      { date: '2027-02-12', session: 'FN', time: '9:30 AM', subjects: [], isLanguagePaper: true, isTentativeSubjectOrder: true, paperTitle: 'Part II Languages' },
-      { date: '2027-02-15', session: 'FN', time: '9:30 AM', subjects: ['Chemistry', 'History', 'Business Studies'], isTentativeSubjectOrder: true, paperTitle: 'Chemistry / History / Business Studies' },
-      { date: '2027-02-16', session: 'FN', time: '9:30 AM', subjects: ['Physics', 'Sociology'], isTentativeSubjectOrder: true, paperTitle: 'Physics / Sociology' },
-      { date: '2027-02-17', session: 'FN', time: '9:30 AM', subjects: ['Economics'], isTentativeSubjectOrder: true, paperTitle: 'Economics' },
-      { date: '2027-02-18', session: 'FN', time: '9:30 AM', subjects: ['Mathematics'], isTentativeSubjectOrder: true, paperTitle: 'Mathematics' },
-      { date: '2027-02-19', session: 'FN', time: '9:30 AM', subjects: ['Accountancy'], isTentativeSubjectOrder: true, paperTitle: 'Accountancy' },
-      { date: '2027-02-22', session: 'FN', time: '9:30 AM', subjects: ['Botany', 'Zoology', 'Political Science', 'Computer Applications'], isTentativeSubjectOrder: true, paperTitle: 'Biology / Political Science / Computer Applications' },
-      { date: '2027-02-23', session: 'FN', time: '9:30 AM', subjects: ['Computer Science'], isTentativeSubjectOrder: true, paperTitle: 'Computer Science / Statistics' },
-    ],
-    '+1': [
-      { date: '2027-02-11', session: 'AN', time: '1:30 PM', subjects: ['Accountancy'], isTentativeSubjectOrder: true, paperTitle: 'Accountancy' },
-      { date: '2027-02-12', session: 'AN', time: '2:00 PM', subjects: ['Physics', 'Sociology'], isTentativeSubjectOrder: true, paperTitle: 'Physics / Sociology' },
-      { date: '2027-02-15', session: 'AN', time: '1:30 PM', subjects: ['Chemistry', 'History', 'Business Studies'], isTentativeSubjectOrder: true, paperTitle: 'Chemistry / History / Business Studies' },
-      { date: '2027-02-16', session: 'AN', time: '1:30 PM', subjects: [], isLanguagePaper: true, isTentativeSubjectOrder: true, paperTitle: 'Part I English' },
-      { date: '2027-02-17', session: 'AN', time: '1:30 PM', subjects: ['Mathematics'], isTentativeSubjectOrder: true, paperTitle: 'Mathematics' },
-      { date: '2027-02-18', session: 'AN', time: '1:30 PM', subjects: ['Economics'], isTentativeSubjectOrder: true, paperTitle: 'Economics' },
-      { date: '2027-02-19', session: 'AN', time: '2:00 PM', subjects: [], isLanguagePaper: true, isTentativeSubjectOrder: true, paperTitle: 'Part II Languages' },
-      { date: '2027-02-22', session: 'AN', time: '1:30 PM', subjects: ['Computer Science'], isTentativeSubjectOrder: true, paperTitle: 'Computer Science / Statistics' },
-      { date: '2027-02-23', session: 'AN', time: '1:30 PM', subjects: ['Botany', 'Zoology', 'Political Science', 'Computer Applications'], isTentativeSubjectOrder: true, paperTitle: 'Biology / Political Science / Computer Applications' },
     ],
   },
   public: {
@@ -193,6 +169,7 @@ export function getOfficialExamSchedule({
   stream = 'cs',
   examCycle = 'public',
   includeLanguages = true,
+  secondLanguage,
 } = {}) {
   const gradeKey = normalizeGradeKey(grade);
   const cycleMeta = DHSE_EXAM_CYCLES[examCycle];
@@ -205,6 +182,9 @@ export function getOfficialExamSchedule({
     if (matchedSubjects.length === 0 && !(includeLanguages && entry.isLanguagePaper)) {
       return;
     }
+    const language = entry.isLanguagePaper && secondLanguage !== undefined
+      ? (/^Part I English/i.test(entry.paperTitle) ? 'English' : secondLanguage)
+      : null;
     events.push({
       date: entry.date,
       dayName: getDayName(entry.date),
@@ -218,7 +198,7 @@ export function getOfficialExamSchedule({
       subjects: matchedSubjects,
       isLanguagePaper: Boolean(entry.isLanguagePaper),
       isTentativeSubjectOrder: Boolean(entry.isTentativeSubjectOrder),
-      paperTitle: formatStreamPaperLabel(matchedSubjects, entry),
+      paperTitle: language || formatStreamPaperLabel(matchedSubjects, entry),
     });
   });
 
@@ -239,6 +219,7 @@ export function getOfficialExamEventsForPlan({
   deadlineDate,
   examCycle = null,
   includeLanguages = true,
+  secondLanguage,
 } = {}) {
   const cyclesToInclude = examCycle && DHSE_EXAM_CYCLES[examCycle]
     ? [examCycle]
@@ -246,7 +227,7 @@ export function getOfficialExamEventsForPlan({
 
   const all = [];
   cyclesToInclude.forEach((cId) => {
-    const list = getOfficialExamSchedule({ grade, stream, examCycle: cId, includeLanguages });
+    const list = getOfficialExamSchedule({ grade, stream, examCycle: cId, includeLanguages, secondLanguage });
     list.forEach((ev) => {
       if (startDate && ev.date < startDate) return;
       if (deadlineDate && ev.date > deadlineDate) return;

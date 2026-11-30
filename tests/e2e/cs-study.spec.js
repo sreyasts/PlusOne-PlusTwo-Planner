@@ -179,7 +179,7 @@ test('guided study resumes on another device after an offline checkpoint syncs',
   const documents = new Map();
   const contexts = [];
 
-  async function openDevice(width) {
+  async function openDevice(width, guest = false) {
     const context = await browser.newContext({ timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
     contexts.push(context);
     await context.exposeBinding('fakeStudyFirestore', (_source, action, path, value, expectedRevision) => {
@@ -255,7 +255,9 @@ test('guided study resumes on another device after an offline checkpoint syncs',
       window.firebase = {
         apps: [{}], auth: () => ({
           getRedirectResult: async () => ({}),
+          signOut: async () => window.emitStudyAuth?.(null),
           onAuthStateChanged: callback => {
+            window.emitStudyAuth = callback;
             queueMicrotask(() => callback({ uid: ownerUid, displayName: 'Study sync student' }));
             return () => {};
           },
@@ -263,8 +265,8 @@ test('guided study resumes on another device after an offline checkpoint syncs',
       };
     }, uid);
     const page = await context.newPage();
-    await openPlanner(page, { grade: '+2', width, ownerUid: uid });
-    await expect(page.locator('#account-sync-status')).toHaveText('Saved to account');
+    await openPlanner(page, { grade: guest ? '+1' : '+2', width, ownerUid: guest ? undefined : uid });
+    if (!guest) await expect(page.locator('#account-sync-status')).toHaveText('Saved to account');
     return page;
   }
 
@@ -293,6 +295,35 @@ test('guided study resumes on another device after an offline checkpoint syncs',
     await expect.poll(() => documents.get(path)?.value.phase).toBe('practice');
     await expect(desktopStudy.getByRole('button', { name: 'Show answer', exact: true })).toBeVisible();
     expect(documents.get(`users/${uid}`)?.value).not.toHaveProperty('entryId');
+
+    const accountBefore = structuredClone(documents.get(`users/${uid}`));
+    const sharedDevice = await openDevice(390, true);
+    const choice = sharedDevice.getByRole('alertdialog').filter({ hasText: 'Which plan do you want to open?' });
+    const visiblePlan = () => sharedDevice.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
+    await expect(choice.getByRole('button', { name: 'Open account plan' })).toBeVisible();
+    await choice.getByRole('button', { name: 'Keep guest plan' }).click();
+    expect(await visiblePlan()).toMatchObject({ grade: '+1' });
+    await sharedDevice.locator('#auth-avatar-btn').click();
+    await sharedDevice.locator('#dropdown-switch-plan').click();
+    await expect.poll(visiblePlan).toMatchObject({ grade: '+2', ownerUid: uid });
+    expect(documents.get(`users/${uid}`)).toEqual(accountBefore);
+
+    await sharedDevice.evaluate(() => window.switchStudyPlan());
+    expect(await visiblePlan()).toMatchObject({ grade: '+1' });
+    await sharedDevice.evaluate(() => { void window.resetApp(); });
+    await sharedDevice.getByRole('alertdialog').getByRole('button', { name: 'Start new plan' }).click();
+    await expect(sharedDevice.locator('#setup-step-1')).toBeVisible();
+    expect(await visiblePlan()).toBeNull();
+    expect(documents.get(`users/${uid}`)).toEqual(accountBefore);
+
+    await sharedDevice.evaluate(() => window.switchStudyPlan());
+    await expect.poll(visiblePlan).toMatchObject({ grade: '+2', ownerUid: uid });
+    await sharedDevice.evaluate(() => { void window.signOutUser(); });
+    await sharedDevice.getByRole('alertdialog').getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(sharedDevice.locator('#user-name-short')).toHaveText('Guest');
+    expect(await visiblePlan()).toBeNull();
+    expect(documents.get(`users/${uid}`)).toEqual(accountBefore);
+
   } finally {
     await Promise.allSettled(contexts.map(context => context.close()));
   }

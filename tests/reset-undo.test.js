@@ -130,6 +130,9 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
         currentView: 'today',
         setupCurrentStep: 1,
         authModalTimer: null,
+        stopAccountSync: vi.fn(),
+        usingGuestPlan: false,
+        secondLanguage: 'Other language',
         currentUser: {
           uid: 'student_999',
           email: 'student999@kerala.edu',

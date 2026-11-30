@@ -786,129 +786,21 @@ describe('Plan Persistence, Date Rollover & Cloud Reconciliation Harness', () =>
   });
 
   // =========================================================================
-  // Suite 3: Guest / Pre-Auth Plan Creation & Subsequent Sign-In Adoption
+  // Suite 3: Guest plan persistence
   // =========================================================================
-  describe('Suite 3: Guest / Pre-Auth Plan Creation & Subsequent Sign-In Adoption', () => {
-    it('queues guest plan in storage when saved before authentication', async () => {
-      setCurrentUser(null);
-
-      const guestPlan = buildTestStudyPlan({
-        stream: 'humanities',
-        grade: '+2',
-        ownerUid: null,
-        lastModified: '2026-11-04T10:00:00.000Z',
-      });
-      setAppState(guestPlan);
-
-      // Save app state while guest
-      await saveAppState();
-
-      // Verify stored in guest queue key
-      const guestRaw = mockStorage.get('mpt_account_sync_pending_guest');
-      expect(guestRaw).not.toBeNull();
-      const guestParsed = JSON.parse(guestRaw);
-      const pendingPlan = guestParsed.pending || guestParsed;
-      expect(pendingPlan.stream).toBe('humanities');
+  it('saves guest progress to this device without queueing an account upload', async () => {
+    const guestPlan = buildTestStudyPlan({
+      stream: 'humanities',
+      grade: '+2',
+      ownerUid: null,
+      completedTaskCount: 3,
     });
-
-    it('adopts guest plan upon sign-in, binds ownerUid, uploads to Firestore, and cleans guest key', async () => {
-      const user = { uid: 'student_guest_adoption', email: 'guestadopt@kerala.edu' };
-      setCurrentUser(null);
-
-      // 1. Guest creates plan and saves it
-      const guestPlan = buildTestStudyPlan({
-        stream: 'commerce',
-        grade: '+2',
-        ownerUid: null,
-        lastModified: '2026-11-04T11:00:00.000Z',
-      });
-      setAppState(guestPlan);
-      await saveAppState();
-
-      expect(mockStorage.get('mpt_account_sync_pending_guest')).not.toBeNull();
-
-      // 2. User subsequently logs in
-      setCurrentUser(user);
-      await performCloudSync(user);
-
-      // 3. Active plan is Commerce and now stamped with user.uid
-      const current = getAppState();
-      expect(current.stream).toBe('commerce');
-      expect(current.ownerUid).toBe(user.uid);
-
-      // 4. Firestore document has Commerce plan
-      const cloudDoc = await mockDb.collection('users').doc(user.uid).get();
-      expect(cloudDoc.exists).toBe(true);
-      expect(cloudDoc.data().stream).toBe('commerce');
-      expect(cloudDoc.data().ownerUid).toBe(user.uid);
-
-      // 5. Guest key was cleaned up
-      expect(mockStorage.get('mpt_account_sync_pending_guest')).toBeUndefined();
-    });
-
-    it('prefers newly created guest plan over an older cloud record upon sign-in', async () => {
-      const user = { uid: 'student_guest_vs_old_cloud', email: 'guestvscloud@kerala.edu' };
-
-      // Old plan in cloud from 2026-10-10 (Computer Science)
-      const oldCloudPlan = buildTestStudyPlan({
-        stream: 'cs',
-        grade: '+2',
-        lastModified: '2026-10-10T10:00:00.000Z',
-        createdAt: '2026-10-10T10:00:00.000Z',
-        ownerUid: user.uid,
-      });
-      await mockDb.collection('users').doc(user.uid).set(oldCloudPlan);
-
-      // Student starts as guest today and builds a Biology plan
-      setCurrentUser(null);
-      const guestBioPlan = buildTestStudyPlan({
-        stream: 'bio',
-        grade: '+2',
-        lastModified: '2026-11-04T14:00:00.000Z',
-        createdAt: '2026-11-04T14:00:00.000Z',
-        ownerUid: null,
-      });
-      setAppState(guestBioPlan);
-      await saveAppState();
-
-      // User signs in with their Google account
-      setCurrentUser(user);
-      await performCloudSync(user);
-
-      // Active plan must be the newly created Bio plan, not the old CS plan!
-      expect(getAppState().stream).toBe('bio');
-      const cloudDoc = await mockDb.collection('users').doc(user.uid).get();
-      expect(cloudDoc.data().stream).toBe('bio');
-    });
-
-    it('preserves task completions made as a guest through sign-in transition', async () => {
-      const user = { uid: 'student_guest_tasks', email: 'guesttasks@kerala.edu' };
-      setCurrentUser(null);
-
-      const guestPlan = buildTestStudyPlan({
-        stream: 'cs',
-        grade: '+2',
-        daysCount: 2,
-        tasksPerDay: 2,
-        completedTaskCount: 3, // 3 tasks done as guest
-        ownerUid: null,
-        lastModified: '2026-11-04T15:00:00.000Z',
-      });
-      setAppState(guestPlan);
-      await saveAppState();
-
-      setCurrentUser(user);
-      await performCloudSync(user);
-
-      const current = getAppState();
-      const allTasks = current.plan.flatMap((d) => d.tasks);
-      const completedCount = allTasks.filter((t) => t.completed).length;
-      expect(completedCount).toBe(3);
-
-      const cloudDoc = (await mockDb.collection('users').doc(user.uid).get()).data();
-      const cloudCompleted = cloudDoc.plan.flatMap((d) => d.tasks).filter((t) => t.completed).length;
-      expect(cloudCompleted).toBe(3);
-    });
+    setAppState(guestPlan);
+    await saveAppState();
+    const stored = JSON.parse(mockStorage.get('plusTwoMissionState_v2'));
+    expect(stored.stream).toBe('humanities');
+    expect(stored.plan.flatMap(day => day.tasks).filter(task => task.completed)).toHaveLength(3);
+    expect(mockStorage.get('mpt_account_sync_pending_guest')).toBeUndefined();
   });
 
   // =========================================================================

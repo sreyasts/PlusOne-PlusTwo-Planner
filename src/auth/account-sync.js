@@ -11,7 +11,8 @@ const parseTimestamp = value => {
 /** Capture edits made while Firebase is still restoring a remembered login. */
 export function queuePendingAccountState(storage, state) {
   if (!hasPlan(state)) return;
-  const key = state.ownerUid ? `mpt_account_sync_v1_${state.ownerUid}` : 'mpt_account_sync_pending_guest';
+  if (!state.ownerUid) return;
+  const key = `mpt_account_sync_v1_${state.ownerUid}`;
   let journal = {};
   try { journal = JSON.parse(storage.getItem(key) || '{}') || {}; } catch { /* Recover the device plan. */ }
   storage.setItem(key, JSON.stringify({ base: journal.base || null, pending: copy(state) }));
@@ -64,19 +65,6 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
     const saved = JSON.parse(storage.getItem(key) || 'null');
     if (saved && typeof saved === 'object') journal = { base: saved.base || null, pending: saved.pending || null };
   } catch { /* The device plan remains available if an old journal is corrupt. */ }
-  try {
-    const guestKey = 'mpt_account_sync_pending_guest';
-    const guestRaw = storage.getItem(guestKey);
-    if (guestRaw) {
-      const guestJournal = JSON.parse(guestRaw);
-      const guestPending = guestJournal?.pending || guestJournal;
-      if (hasPlan(guestPending) && !journal.pending) {
-        journal.pending = copy({ ...guestPending, ownerUid: user.uid });
-        persist();
-      }
-      storage.removeItem(guestKey);
-    }
-  } catch { /* Recover device plan */ }
   let stopped = false;
   let initialized = false;
   let refreshing = null;
@@ -198,7 +186,7 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
         const remote = snapshot.exists ? snapshot.data() : null;
         if (!journal.pending) {
           const local = getLocal();
-          if (hasPlan(local) && (!local.ownerUid || local.ownerUid === user.uid)) {
+          if (hasPlan(local) && local.ownerUid === user.uid) {
             const localHasChanges = !journal.base || !equal(local, journal.base);
             if (localHasChanges) {
               const localTime = parseTimestamp(local.lastModified || local.updatedAt || local.lastSynced || local.createdAt);
@@ -241,7 +229,7 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
   }
 
   function save(state) {
-    if (stopped || !hasPlan(state) || (state.ownerUid && state.ownerUid !== user.uid)) return Promise.resolve(false);
+    if (stopped || !hasPlan(state) || state.ownerUid !== user.uid) return Promise.resolve(false);
     try {
       journal.pending = copy({ ...state, ownerUid: user.uid });
       persist();

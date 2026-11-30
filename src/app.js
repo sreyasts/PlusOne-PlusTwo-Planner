@@ -83,6 +83,7 @@ import { MAX_BACKUP_BYTES, parseStudyBackup, validateStudyBackup, createStudyBac
 import { persistTaskCompletion, persistTaskGroupCompletion } from './utils/study-progress.js';
 import { isCalendarDate, getRemainingPlanTasks, detectCompletedSyllabusProgress } from './utils/plan-scope.js';
 import { getHandbookUrl } from './utils/handbook-lookup.js';
+import { switchPlanWorkspace } from './auth/plan-workspace.js';
 import { createAccountSync, queuePendingAccountState } from './auth/account-sync.js';
 import appPackage from '../package.json' with { type: 'json' };
 const APP_VERSION = appPackage.version;
@@ -198,6 +199,11 @@ function loadInitialState() {
         }
 
         let appState = loadInitialState();
+        let usingGuestPlan = true;
+        const cachedOwner = appState ? appState.ownerUid : typeof localStorage !== 'undefined' && localStorage.getItem('hss:active-plan-owner');
+        if (cachedOwner) {
+            appState = switchPlanWorkspace(localStorage, appState, cachedOwner, null);
+        }
         let currentView = 'today'; // 'today', 'plan', 'syllabus', 'setup'
 
 
@@ -252,18 +258,18 @@ function loadInitialState() {
         }
 
         function getAccountSync(user) {
-            if (!user || !db) return null;
+            if (!user || !db || usingGuestPlan) return null;
             if (accountSync && accountSync.uid === user.uid) return accountSync;
             if (accountSync) accountSync.stop();
             accountSync = createAccountSync({
                 db, user, storage: localStorage, sessionId: currentSessionId,
                 getLocal: () => appState,
                 apply: state => {
-                    if (currentUser?.uid !== user.uid) return;
+                    if (usingGuestPlan || currentUser?.uid !== user.uid) return;
                     if (appState && Array.isArray(appState.plan) && appState.plan.length > 0 && typeof savePreviousPlanSnapshot === 'function') {
                         savePreviousPlanSnapshot();
                     }
-                    appState = state;
+                    appState = state ? { ...state, ownerUid: user.uid, uid: user.uid } : null;
                     if (appState && (!appState.engineVersion || appState.engineVersion < PLANNER_ENGINE_VERSION)) {
                         appState = migrateLegacyUserPlan(appState);
                     }
@@ -320,6 +326,7 @@ function loadInitialState() {
         async function syncAppStateToCloud(state) {
             const targetState = state || appState;
             if (!targetState) return false;
+            if (!targetState.ownerUid || usingGuestPlan) return false;
             if (!currentUser || !db) {
                 try { queuePendingAccountState(localStorage, targetState); }
                 catch (error) { showSyncStatus('error', error); }
@@ -333,7 +340,7 @@ function loadInitialState() {
         }
 
         async function performCloudSync(user, explicitTrigger = false) {
-            if (!user || !db || currentUser?.uid !== user.uid) return false;
+            if (!user || !db || usingGuestPlan || currentUser?.uid !== user.uid) return false;
             if (explicitTrigger) showToastMessage('Checking cloud sync…', 'fa-rotate text-blue-400');
             const synced = await getAccountSync(user).refresh();
             if (synced && explicitTrigger) showToastMessage('Your study plan is saved to your account.', 'fa-circle-check text-emerald-400');
@@ -356,87 +363,82 @@ function loadInitialState() {
                 });
             }
 
-            let isInitialAuthCheck = true;
-            let previousUserUid = null;
             auth.onAuthStateChanged(async (user) => {
-                const wasSignedIn = !!currentUser;
-                const priorUid = previousUserUid || (currentUser ? currentUser.uid : null);
-                if (priorUid !== user?.uid) {
-                    if (cloudSyncUnsubscribe) cloudSyncUnsubscribe();
-                    cloudSyncUnsubscribe = null;
-                    stopAccountSync();
-                    connectCsStudyProgress(null);
-                }
+                const previousUser = currentUser;
+                const from = usingGuestPlan ? null : previousUser?.uid || null;
                 currentUser = user;
-                previousUserUid = user ? user.uid : null;
-                if (typeof window !== 'undefined') window.currentUser = user;
-                updateAuthHeaderUI();
+                window.currentUser = user;
 
-                if (user) {
-                    closeAuthModal();
-                    sessionStorage.setItem('auth_modal_dismissed', 'true');
-                    localStorage.setItem('mpt_was_logged_in', 'true');
-                    sessionStorage.removeItem('mpt_auto_auth_requested');
-
-                    // Multi-account isolation: if switching between different accounts or prior owner mismatch
-                    if (priorUid && priorUid !== user.uid) {
-                        if (cloudSyncUnsubscribe) {
-                            cloudSyncUnsubscribe();
-                            cloudSyncUnsubscribe = null;
-                        }
-                        localStorage.removeItem('plusTwoMissionState_v2');
-                        localStorage.removeItem('plusTwoPlanState');
-                        appState = null;
-                        selectedStudyChapters.clear();
-                    } else if (appState && appState.ownerUid && appState.ownerUid !== user.uid) {
-                        if (cloudSyncUnsubscribe) {
-                            cloudSyncUnsubscribe();
-                            cloudSyncUnsubscribe = null;
-                        }
-                        localStorage.removeItem('plusTwoMissionState_v2');
-                        localStorage.removeItem('plusTwoPlanState');
-                        appState = null;
-                        selectedStudyChapters.clear();
-                    }
-
-                    // 1. Immediately perform initial cloud fetch/merge
-                    await performCloudSync(user);
-
-                    // Ignore completion of a previous account's asynchronous fetch.
-                    if (currentUser?.uid !== user.uid) return;
-                    const sync = getAccountSync(user);
-                    sync.listen();
-                    cloudSyncUnsubscribe = () => { sync.stop(); if (accountSync === sync) accountSync = null; };
-                    if (typeof checkCloudArchiveForBanner === 'function') void checkCloudArchiveForBanner();
-                } else {
-                    // User is not signed in (Guest or signed out)
-                    if (cloudSyncUnsubscribe) {
-                        cloudSyncUnsubscribe();
-                        cloudSyncUnsubscribe = null;
-                    }
-                    currentUser = null;
-                    if (typeof window !== 'undefined') window.currentUser = null;
-                    // If user was signed in and signed out externally (e.g. token revocation)
-                    if (wasSignedIn && !isInitialAuthCheck) {
-                        localStorage.removeItem('plusTwoMissionState_v2');
-                        localStorage.removeItem('plusTwoPlanState');
-                        localStorage.removeItem('mpt_was_logged_in');
-                        appState = null;
-                        selectedStudyChapters.clear();
-                        currentView = 'today';
-                    }
-                    renderApp();
-
-                    // If cross-domain bridge requested auto authentication
-                    if (sessionStorage.getItem('mpt_auto_auth_requested') === 'true') {
-                        sessionStorage.removeItem('mpt_auto_auth_requested');
-                        setTimeout(() => {
-                            signInWithGoogle();
-                        }, 500);
-                    }
+                if (!user) {
+                    finishSignOut(from);
+                    return;
                 }
-                isInitialAuthCheck = false;
+
+                closeAuthModal();
+                sessionStorage.setItem('auth_modal_dismissed', 'true');
+                localStorage.setItem('mpt_was_logged_in', 'true');
+                sessionStorage.removeItem('mpt_auto_auth_requested');
+                const choiceKey = `hss:plan-choice:${user.uid}`;
+                let choice = localStorage.getItem(choiceKey);
+                if (!choice && !from && appState?.plan?.length) {
+                    updateAuthHeaderUI();
+                    const useAccount = await showAppConfirm({
+                        title: 'Which plan do you want to open?',
+                        message: 'Your guest plan stays on this device. Your Google account has its own plan. You can switch in the account menu.',
+                        confirmText: 'Open account plan',
+                        cancelText: 'Keep guest plan'
+                    });
+                    if (currentUser?.uid !== user.uid) return;
+                    choice = localStorage.getItem(choiceKey) || (useAccount ? 'account' : 'guest');
+                    localStorage.setItem(choiceKey, choice);
+                }
+                const activeOwner = usingGuestPlan ? null : appState?.ownerUid || from || user.uid;
+                setPlanWorkspace(activeOwner, choice === 'guest' ? null : user.uid);
+                if (!usingGuestPlan && await performCloudSync(user) && currentUser?.uid === user.uid) {
+                    void checkCloudArchiveForBanner();
+                }
             });
+        }
+
+        function finishSignOut(from) {
+            currentUser = null;
+            window.currentUser = null;
+            setPlanWorkspace(from, null);
+            localStorage.removeItem('mpt_was_logged_in');
+            if (sessionStorage.getItem('mpt_auto_auth_requested') === 'true') {
+                sessionStorage.removeItem('mpt_auto_auth_requested');
+                if (!from) setTimeout(signInWithGoogle, 500);
+            }
+        }
+
+        function setPlanWorkspace(from, to) {
+            if (from !== to) {
+                const next = switchPlanWorkspace(localStorage, appState, from, to);
+                cloudSyncUnsubscribe?.();
+                cloudSyncUnsubscribe = null;
+                stopAccountSync();
+                connectCsStudyProgress(null);
+                appState = next;
+                selectedStudyChapters.clear();
+                currentView = 'today';
+                setupCurrentStep = 1;
+                selectedExamCycle = null;
+                selectedSetupDate = '';
+                secondLanguage = 'Other language';
+            }
+            usingGuestPlan = !to;
+            updateAuthHeaderUI();
+            renderApp();
+        }
+
+        async function switchStudyPlan() {
+            const user = currentUser;
+            if (!user) return;
+            const openAccount = usingGuestPlan;
+            setPlanWorkspace(openAccount ? null : user.uid, openAccount ? user.uid : null);
+            localStorage.setItem(`hss:plan-choice:${user.uid}`, openAccount ? 'account' : 'guest');
+            closeUserDropdown();
+            if (openAccount && await performCloudSync(user)) void checkCloudArchiveForBanner();
         }
 
         async function initFirebaseAuth() {
@@ -461,7 +463,7 @@ function loadInitialState() {
         if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('online', () => {
                 refreshCsStudy();
-                if (currentUser) {
+                if (!usingGuestPlan && currentUser) {
                     void performCloudSync(currentUser);
                     connectCsStudyProgress(db, currentUser.uid);
                 }
@@ -551,7 +553,7 @@ function loadInitialState() {
         }
 
         function triggerManualSync() {
-            if (currentUser) {
+            if (!usingGuestPlan && currentUser) {
                 performCloudSync(currentUser, true);
             } else {
                 signInWithGoogle();
@@ -568,6 +570,9 @@ function loadInitialState() {
             const dropdownUserName = document.getElementById('dropdown-user-name');
             const dropdownUserEmail = document.getElementById('dropdown-user-email');
             const signoutBlock = document.getElementById('dropdown-signout-block');
+            document.getElementById('dropdown-account-storage')?.classList.toggle('hidden', usingGuestPlan);
+            const switchPlan = document.getElementById('dropdown-switch-plan');
+            if (switchPlan) switchPlan.textContent = usingGuestPlan ? 'Open account plan' : 'Open guest plan';
 
             const activeUser = currentUser || (typeof window !== 'undefined' ? window.currentUser : null);
 
@@ -585,9 +590,10 @@ function loadInitialState() {
                     dropdownAvatarImg.src = photoUrl;
                     dropdownAvatarImg.referrerPolicy = 'no-referrer';
                 }
-                if (userNameShort) userNameShort.innerText = displayName;
+                if (userNameShort) userNameShort.innerText = usingGuestPlan ? 'Guest plan' : 'Account plan';
+                document.getElementById('auth-avatar-btn')?.setAttribute('aria-label', usingGuestPlan ? 'Guest plan menu' : 'Account plan menu');
                 if (dropdownUserName) dropdownUserName.innerText = displayName;
-                if (dropdownUserEmail) dropdownUserEmail.innerText = activeUser.email || '';
+                if (dropdownUserEmail) dropdownUserEmail.innerText = [activeUser.email, usingGuestPlan ? 'Guest plan' : 'Account plan'].filter(Boolean).join(' · ');
 
                 dropdownSignedInBlock?.classList.remove('hidden');
                 dropdownGuestBlock?.classList.add('hidden');
@@ -596,6 +602,7 @@ function loadInitialState() {
                 userAvatarImg?.classList.add('hidden');
                 guestAvatarIcon?.classList.remove('hidden');
                 if (userNameShort) userNameShort.innerText = 'Guest';
+                document.getElementById('auth-avatar-btn')?.setAttribute('aria-label', 'Guest plan menu');
 
                 dropdownSignedInBlock?.classList.add('hidden');
                 dropdownGuestBlock?.classList.remove('hidden');
@@ -663,7 +670,7 @@ function loadInitialState() {
                 }
 
                 const provider = new window.firebase.auth.GoogleAuthProvider();
-                // Omit prompt: 'select_account' so Android/Chrome automatically authenticates with the active Google account on the device
+                provider.setCustomParameters?.({ prompt: 'select_account' });
 
                 if (authModalTimer) {
                     clearTimeout(authModalTimer);
@@ -673,13 +680,7 @@ function loadInitialState() {
                 localStorage.setItem('mpt_was_logged_in', 'true');
 
                 // Trigger Google Sign-In Popup directly
-                const result = await auth.signInWithPopup(provider);
-                if (result && result.user) {
-                    currentUser = result.user;
-                    if (typeof window !== 'undefined') window.currentUser = result.user;
-                    updateAuthHeaderUI();
-
-                }
+                await auth.signInWithPopup(provider);
 
                 closeAuthModal();
                 showToastMessage("Signed in with Google.", "fa-circle-check text-emerald-400");
@@ -689,6 +690,7 @@ function loadInitialState() {
                 if (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request') {
                     try {
                         const provider = new firebase.auth.GoogleAuthProvider();
+                        provider.setCustomParameters?.({ prompt: 'select_account' });
                         await auth.signInWithRedirect(provider);
                         return;
                     } catch(e) {
@@ -736,55 +738,28 @@ function loadInitialState() {
         async function signOutUser() {
             if (!auth) return;
             const confirmed = await showAppConfirm({
-                title: "Sign Out?",
-                message: "Sign out of your Google account? Your study progress is safely saved in your cloud account, and you will return to guest mode on this device.",
-                icon: "fa-right-from-bracket text-rose-500",
-                confirmText: "Sign Out",
-                cancelText: "Stay Signed In",
-                isDestructive: true
+                title: 'Sign out?',
+                message: 'You’ll return to the guest plan on this device. You can open your account plan again when you sign in.',
+                icon: 'fa-right-from-bracket text-rose-500',
+                confirmText: 'Sign out',
+                cancelText: 'Stay signed in'
             });
             if (!confirmed) return;
-
-            // 1. Immediately unsubscribe real-time listener so no incoming events trigger during sign-out
-            if (cloudSyncUnsubscribe) {
-                cloudSyncUnsubscribe();
-                cloudSyncUnsubscribe = null;
-            }
-
-            // 2. Clear user session, local storage and auth tracking
-            currentUser = null;
-            if (typeof window !== 'undefined') window.currentUser = null;
-            localStorage.removeItem('plusTwoMissionState_v2');
-            localStorage.removeItem('plusTwoPlanState');
-            localStorage.removeItem('mpt_was_logged_in');
-            sessionStorage.removeItem('mpt_auto_auth_requested');
-
-            // 3. Reset in-memory state variables to initial setup defaults
-            appState = null;
-            selectedStudyChapters.clear();
-            currentView = 'today';
-            selectedStream = 'cs';
-            activeSetupSubjectTab = 'Physics';
-            activeSetupGradeTab = '+2';
-
-            // 4. Sign out of Firebase Auth
+            const user = currentUser;
             try {
                 await auth.signOut();
-            } catch(e) {
-                console.warn("Sign-out note:", e);
+                if (user && currentUser?.uid === user.uid) finishSignOut(usingGuestPlan ? null : user.uid);
+                localStorage.removeItem('mpt_was_logged_in');
+                sessionStorage.removeItem('mpt_auto_auth_requested');
+                closeUserDropdown();
+                showToastMessage('Signed out. You’re in guest mode.', 'fa-circle-check text-emerald-400');
+            } catch (error) {
+                console.warn('Sign-out failed:', error);
+                showAppToast('Couldn’t sign out. Please try again.', 'fa-triangle-exclamation text-amber-500');
             }
-
-            // 5. Update UI, close dropdown, and render the fresh Setup view (View 0)
-            closeUserDropdown();
-            updateAuthHeaderUI();
-            renderApp();
-            showToastMessage("Signed out. Your progress is saved in your Google Account. Fresh start ready!", "fa-circle-check text-emerald-400");
-            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // getLocalDateStr & TODAY_STR imported from ./engine/planner.js
-
-        // Refresh at local midnight and immediately on return, including short screen locks.
+        // Refresh at local midnight and when returning to the planner.
         let activeTodayStr = getLocalDateStr();
 
         function getActiveTodayStr() {
@@ -824,6 +799,7 @@ function loadInitialState() {
         function setCurrentUser(val) {
             if (currentUser?.uid !== val?.uid) stopAccountSync();
             currentUser = val;
+            usingGuestPlan = !val;
             if (typeof window !== "undefined") {
                 window.currentUser = val;
             }
@@ -1713,15 +1689,16 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         }
 
         async function resetApp() {
+            const activeOwner = (!usingGuestPlan && currentUser?.uid) || null;
             const confirmed = await showAppConfirm({
-                title: "Reset Study Plan?",
-                message: "Are you sure you want to reset your study plan and start fresh? All checkmarks and completed targets on this device will be cleared.",
+                title: "Start a new plan?",
+                message: "This replaces the plan you’re using. You can restore the previous plan from Settings.",
                 icon: "fa-triangle-exclamation text-rose-500",
-                confirmText: "Reset Everything",
+                confirmText: "Start new plan",
                 cancelText: "Keep My Plan",
                 isDestructive: true
             });
-            if (!confirmed) return;
+            if (!confirmed || activeOwner !== ((!usingGuestPlan && currentUser?.uid) || null)) return;
 
             // Generate immutable pre-reset archive before wiping appState & storage
             let preResetSnapshot = null;
@@ -1741,8 +1718,8 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     grade: appState.grade,
                     completedCount: appState.plan.flatMap(d => d.tasks || []).filter(t => t.completed).length,
                     totalCount: appState.plan.flatMap(d => d.tasks || []).filter(t => !t.isRevision && !t.isExamEveTask).length,
-                    userEmail: (typeof currentUser !== 'undefined' && currentUser?.email) || null,
-                    ownerUid: (typeof currentUser !== 'undefined' && currentUser?.uid) || null
+                    userEmail: (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser?.email) || null,
+                    ownerUid: activeOwner
                 };
                 try {
                     localStorage.setItem('mpt_pre_reset_snapshot', JSON.stringify(preResetSnapshot));
@@ -1751,22 +1728,27 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 }
             }
 
+            const resetSync = accountSync;
             try {
-                if (accountSync) {
-                    accountSync.stop();
-                    accountSync.clear();
-                    accountSync = null;
-                }
-                // 1. If signed in, archive to Firestore user_archives and clear active plan document
-                if (typeof currentUser !== 'undefined' && currentUser && typeof db !== 'undefined' && db) {
+                // Archive and clear the active account's timetable before clearing this device.
+                if (activeOwner && db) {
+                    stopAccountSync();
                     if (preResetSnapshot) {
-                        await db.collection('user_archives').doc(currentUser.uid).set(getFirestoreCleanData(preResetSnapshot));
+                        await db.collection('user_archives').doc(activeOwner).set(getFirestoreCleanData(preResetSnapshot));
                     }
-                    await db.collection('users').doc(currentUser.uid).delete();
+                    await db.collection('users').doc(activeOwner).delete();
+                    resetSync?.clear();
                 }
             } catch(e) {
                 console.warn("Cloud reset archive note:", e);
+                if (activeOwner && !usingGuestPlan && currentUser?.uid === activeOwner) {
+                    showAppToast('Couldn’t start a new account plan. Please try again.', 'fa-triangle-exclamation text-amber-500');
+                    getAccountSync(currentUser);
+                }
+                return;
             }
+
+            if (activeOwner !== ((!usingGuestPlan && currentUser?.uid) || null)) return;
 
             // 2. Clear local storage
             localStorage.removeItem('plusTwoMissionState_v2');
@@ -2134,9 +2116,18 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
         let selectedExamCycle = null;
         let selectedSetupDate = '';
+        let secondLanguage = 'Other language';
 
         function setupExamOptions() {
-            return getSetupExamOptions({ grade: selectedGrade, stream: selectedStream, startDate: getSmartStartDate().startDate });
+            return getSetupExamOptions({ grade: selectedGrade, stream: selectedStream, secondLanguage, startDate: getSmartStartDate().startDate });
+        }
+
+        function setSetupLanguage(language) {
+            if (!['Malayalam', 'Hindi', 'Other language'].includes(language)) return;
+            secondLanguage = language;
+            const details = document.getElementById('setup-official-timetable-preview');
+            if (details) details.open = true;
+            updateDeadlinePreview();
         }
 
         function setDeadlinePreset(dateStr, termScope = 3, examCycle = 'custom') {
@@ -2171,7 +2162,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             details.classList.toggle('hidden', !option || option.isTentativeSubjectOrder);
             details.innerHTML = option && !option.isTentativeSubjectOrder ? `
                 <summary>${ml ? 'പരീക്ഷാ വിഷയങ്ങളും തീയതികളും' : 'Your papers and dates'}</summary>
-                <ul>${option.papers.map(paper => `<li><time datetime="${paper.date}">${new Date(paper.date + 'T12:00:00').toLocaleDateString(ml ? 'ml-IN' : 'en-IN', { day: 'numeric', month: 'short' })}</time><span>${escapeStudyText(paper.subjects.join(' / '))}</span></li>`).join('')}</ul>` : '';
+                <ul>${option.papers.map(paper => `<li><time datetime="${paper.date}">${new Date(paper.date + 'T12:00:00').toLocaleDateString(ml ? 'ml-IN' : 'en-IN', { day: 'numeric', month: 'short' })}</time><span>${escapeStudyText(paper.subjects.length ? paper.subjects.join(' / ') : paper.paperTitle)}</span></li>`).join('')}</ul>` : '';
         }
 
         function animatePlanGeneration(options = {}, onComplete) {
@@ -2398,7 +2389,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 return;
             }
 
+            const guestPlanAtStart = usingGuestPlan;
+            const currentOwner = typeof currentUser === 'undefined' || usingGuestPlan ? null : currentUser?.uid;
             animatePlanGeneration({ mode: 'create', isLateEvening: smartStart.isLateEvening }, () => {
+                if (guestPlanAtStart !== usingGuestPlan ||
+                    (!usingGuestPlan && currentOwner !== currentUser?.uid)) return;
                 const personalization = getPersonalizationConfig();
                 const detectedCycle = typeof detectExamCycleForDeadline === 'function'
                     ? detectExamCycleForDeadline(deadlineInput, typeof selectedExamCycle !== 'undefined' ? selectedExamCycle : null)
@@ -2408,6 +2403,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     intensity: studyIntensity,
                     personalization: personalization,
                     startWithStudy: days <= 7 && tasksToPlan.every(task => task.subject === 'Computer Science'),
+                    secondLanguage,
                     examCycle: detectedCycle,
                     useOfficialTimetable: true,
                     alignToOfficialExamWindow: detectedCycle !== 'custom',
@@ -2420,6 +2416,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         grade: currentGrade,
                         stream: selectedStream,
                         examCycle: planResult.examCycle || detectedCycle,
+                        secondLanguage,
                         studyIntensity: studyIntensity,
                         personalization: personalization,
                         startDate: effectiveStartDate,
@@ -2432,8 +2429,8 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         totalConfiguredTasks: tasksToPlan.length,
                         diagnostics: planResult.diagnostics,
                         isLateEveningGenerated: smartStart.isLateEvening,
-                        ownerUid: (typeof currentUser !== 'undefined' && currentUser ? currentUser.uid : null),
-                        uid: (typeof currentUser !== 'undefined' && currentUser ? currentUser.uid : null),
+                        ownerUid: (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser ? currentUser.uid : null),
+                        uid: (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser ? currentUser.uid : null),
                         createdAt: new Date().toISOString(),
                         lastModified: new Date().toISOString()
                     };
@@ -2520,7 +2517,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 }
                 if (!snapshot || !snapshot.state || !Array.isArray(snapshot.state.plan)) {
                     // Try cloud archive
-                    if (typeof currentUser !== 'undefined' && currentUser && typeof db !== 'undefined' && db) {
+                    if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof db !== 'undefined' && db) {
                         void restorePreResetSnapshot();
                         return true;
                     }
@@ -2533,7 +2530,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
                 appState = snapshot.state;
                 appState.lastModified = new Date().toISOString();
-                if (typeof currentUser !== 'undefined' && currentUser) {
+                if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser) {
                     appState.ownerUid = currentUser.uid;
                     appState.uid = currentUser.uid;
                 }
@@ -2570,9 +2567,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 }
 
                 // Fallback to Firestore cloud archive if local snapshot is unavailable
-                if ((!snapshot || !snapshot.state) && typeof currentUser !== 'undefined' && currentUser && typeof db !== 'undefined' && db) {
+                if ((!snapshot || !snapshot.state) && typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof db !== 'undefined' && db) {
                     try {
-                        const archiveDoc = await db.collection('user_archives').doc(currentUser.uid).get();
+                        const owner = currentUser.uid;
+                        const archiveDoc = await db.collection('user_archives').doc(owner).get();
+                        if (usingGuestPlan || currentUser?.uid !== owner) return false;
                         if (archiveDoc.exists) {
                             snapshot = archiveDoc.data();
                         }
@@ -2593,7 +2592,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 }
 
                 // Fallback to sync conflict snapshot if available
-                if ((!snapshot || !snapshot.state) && typeof currentUser !== 'undefined' && currentUser && typeof localStorage !== 'undefined') {
+                if ((!snapshot || !snapshot.state) && typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof localStorage !== 'undefined') {
                     const conflictRaw = localStorage.getItem(`mpt_sync_conflict_${currentUser.uid}`);
                     if (conflictRaw) {
                         try {
@@ -2621,7 +2620,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 // Restore appState
                 appState = snapshot.state;
                 appState.lastModified = new Date().toISOString();
-                if (typeof currentUser !== 'undefined' && currentUser) {
+                if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser) {
                     appState.ownerUid = currentUser.uid;
                     appState.uid = currentUser.uid;
                 }
@@ -2813,13 +2812,15 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         }
 
         async function checkCloudArchiveForBanner() {
-            if (typeof currentUser === 'undefined' || !currentUser || typeof db === 'undefined' || !db) return;
+            if (typeof currentUser === 'undefined' || usingGuestPlan || !currentUser || typeof db === 'undefined' || !db) return;
             if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('mpt_dismissed_restore_banner') === 'true') return;
             if (typeof document === 'undefined') return;
             const existingBanner = document.getElementById('dashboard-restore-banner');
             if (existingBanner) return;
             try {
-                const archiveDoc = await db.collection('user_archives').doc(currentUser.uid).get();
+                const owner = currentUser.uid;
+                const archiveDoc = await db.collection('user_archives').doc(owner).get();
+                if (usingGuestPlan || currentUser?.uid !== owner) return;
                 if (archiveDoc.exists) {
                     const snap = archiveDoc.data();
                     if (snap && snap.state && Array.isArray(snap.state.plan) && snap.state.plan.length > 0) {
@@ -3497,9 +3498,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     const sub = document.getElementById('regenerate-undo-reset-sub');
                     const dateStr = snap.formattedDate || (snap.resetAt ? new Date(snap.resetAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
                     if (sub) sub.textContent = `Pre-reset timetable saved from ${dateStr} at ${snap.formattedTime || ''}`;
-                } else if (typeof currentUser !== 'undefined' && currentUser && typeof db !== 'undefined' && db) {
+                } else if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof db !== 'undefined' && db) {
                     undoResetBox.classList.add('hidden');
-                    db.collection('user_archives').doc(currentUser.uid).get().then(doc => {
+                    const owner = currentUser.uid;
+                    db.collection('user_archives').doc(owner).get().then(doc => {
+                        if (usingGuestPlan || currentUser?.uid !== owner) return;
                         if (doc && doc.exists) {
                             const cloudSnap = doc.data();
                             if (cloudSnap && cloudSnap.state && Array.isArray(cloudSnap.state.plan)) {
@@ -3728,6 +3731,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             intensity: appState.studyIntensity || 'balanced',
                             personalization: appState.personalization || {},
                             examCycle: regenCycle,
+                            secondLanguage: appState.secondLanguage,
                             useOfficialTimetable: true,
                             alignToOfficialExamWindow: regenCycle !== 'custom',
                             includeExamEveTasks: true,
@@ -3889,6 +3893,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             intensity: appState.studyIntensity || 'balanced',
                             personalization: appState.personalization || {},
                             examCycle: regenCycle,
+                            secondLanguage: appState.secondLanguage,
                             useOfficialTimetable: true,
                             alignToOfficialExamWindow: regenCycle !== 'custom',
                             includeExamEveTasks: true,
@@ -4209,6 +4214,12 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             <label class="setup-date-field" for="deadline-date">${isML ? 'ലക്ഷ്യ തീയതി' : 'Target date'}
                                 <input type="date" id="deadline-date" value="${escapeStudyText(selectedSetupDate)}" onchange="updateDeadlinePreview()" oninput="updateDeadlinePreview()">
                             </label>
+                            <label class="setup-date-field" for="setup-second-language">${isML ? 'രണ്ടാം ഭാഷ' : 'Second language'}
+                                <select id="setup-second-language" onchange="setSetupLanguage(this.value)">
+                                    ${[['Malayalam','മലയാളം'],['Hindi','ഹിന്ദി'],['Other language','മറ്റൊരു ഭാഷ']].map(([value, label]) => `<option value="${value}" ${secondLanguage === value ? 'selected' : ''}>${isML ? label : value}</option>`).join('')}
+                                </select>
+                                <small>${isML ? 'ഇംഗ്ലീഷ് പരീക്ഷ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്.' : 'English is included for both grades.'}</small>
+                            </label>
                             <div id="deadline-calc-label" role="status"></div>
                             <details id="setup-official-timetable-preview" class="setup-paper-list hidden"></details>
                             <div class="setup-actions"><button type="button" onclick="prevSetupStep()" class="setup-back">${isML ? 'പിന്നോട്ട്' : 'Back'}</button>
@@ -4254,6 +4265,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         startDate: localToday,
                         deadlineDate: appState.deadlineDate || '2027-03-30',
                         examCycle: appState.examCycle && appState.examCycle !== 'custom' ? appState.examCycle : null,
+                        secondLanguage: appState.secondLanguage,
                     })[0] || null
                     : null;
                 const officialExamBannerHTML = todayOfficialExams.length > 0
@@ -4424,7 +4436,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             <span>${isML ? ML_I18N.dashboard.fellBehind : 'Fell behind? Recalculate remaining portions'}</span>
                         </button>
                         <button onclick="resetApp()" class="min-h-[44px] text-[#6E726A] dark:text-[#918D83] hover:text-[#B8432E] dark:hover:text-[#E57A65] transition underline inline-flex items-center cursor-pointer">
-                            ${isML ? ML_I18N.dashboard.resetPlan : 'Reset Plan'}
+                            ${isML ? ML_I18N.dashboard.resetPlan : 'Start a new plan'}
                         </button>
                     </div>
                     </details>
@@ -4432,7 +4444,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
                 const examGrade = appState.grade || '+2';
                 const csPaper = appState.examCycle && appState.examCycle !== 'custom'
-                    ? getOfficialExamSchedule({ grade: examGrade, stream: appState.stream, examCycle: appState.examCycle, includeLanguages: false })
+                    ? getOfficialExamSchedule({ grade: examGrade, stream: appState.stream, examCycle: appState.examCycle, secondLanguage: appState.secondLanguage })
                         .find(paper => paper.subjects.includes('Computer Science') && !paper.isTentativeSubjectOrder)
                     : undefined;
                 const sprintDeadline = csPaper?.date || appState.deadlineDate;
@@ -4450,7 +4462,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 mountCsStudy(container.querySelector?.('[data-cs-study]'), {
                     grade: examGrade, today: localToday, tasks: todayPlan?.tasks ?? [], deadline: sprintDeadline,
                     daysToExam: examDaysLeft, examDays, examTerm: appState.targetTerm || 3,
-                    examTaskIds: scopedStudyTasks, isML, db, uid: currentUser?.uid,
+                    examTaskIds: scopedStudyTasks, isML, db, uid: usingGuestPlan ? undefined : currentUser?.uid,
                 });
                 (container.querySelectorAll?.('[data-pending-task]') ?? []).forEach(button => {
                     button.addEventListener('click', () => {
@@ -4686,7 +4698,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         <button onclick="openRegenerateModal()" class="min-h-[44px] py-2 px-3 bg-[#FFFFFF] dark:bg-[#222521] border border-[#D9D2C3] dark:border-[#31342E] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer">
                             <svg class="w-3.5 h-3.5 text-[#1B5E43] dark:text-[#52B788]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> ${isML ? ML_I18N.plan.adjustSchedule : 'Adjust Schedule'}
                         </button>
-                        <button onclick="resetApp()" class="min-h-[44px] text-[#6E726A] dark:text-[#918D83] hover:text-[#B8432E] dark:hover:text-[#E57A65] underline inline-flex items-center cursor-pointer">${isML ? ML_I18N.plan.resetPlan : 'Reset Plan'}</button>
+                        <button onclick="resetApp()" class="min-h-[44px] text-[#6E726A] dark:text-[#918D83] hover:text-[#B8432E] dark:hover:text-[#E57A65] underline inline-flex items-center cursor-pointer">${isML ? ML_I18N.plan.resetPlan : 'Start a new plan'}</button>
                     </div>
                 `;
 
@@ -4850,6 +4862,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             grade: activeSyllabusGrade,
                             stream: userStream === 'imp_only' ? 'cs' : userStream,
                             examCycle: activeSyllabusExamCycle,
+                            secondLanguage: appState.secondLanguage,
                             includeLanguages: true,
                         });
                         return `
@@ -5302,9 +5315,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             setText('settings-backup-hint', isML ? ML_I18N.settingsModal.backupHint : 'Export a backup JSON file or restore your study timetable on any device.');
             setText('settings-export-text', isML ? ML_I18N.settingsModal.exportBtn : 'Export Backup');
             setText('settings-restore-text', isML ? ML_I18N.settingsModal.restoreBtn : 'Restore Backup');
-            setText('settings-reset-title', isML ? ML_I18N.settingsModal.resetTitle : 'Reset Plan');
+            setText('settings-reset-title', isML ? ML_I18N.settingsModal.resetTitle : 'Start a new plan');
             setText('settings-reset-hint', isML ? ML_I18N.settingsModal.resetHint : 'Clear current timetable to start fresh');
-            setText('settings-reset-btn-text', isML ? ML_I18N.settingsModal.resetBtn : 'Reset');
+            setText('settings-reset-btn-text', isML ? ML_I18N.settingsModal.resetBtn : 'Start new plan');
             setText('settings-undo-reset-title', isML ? 'റീസെറ്റ് തിരിച്ചെടുക്കുക' : 'Undo Recent Reset');
             setText('settings-undo-reset-btn-text', isML ? 'തിരിച്ചെടുക്കുക' : 'Restore');
             setText('settings-done-btn', isML ? ML_I18N.settingsModal.doneBtn : 'Done');
@@ -5478,9 +5491,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     if (hint) {
                         hint.textContent = `Undo Recent Reset: Restore timetable from ${dateStr}`;
                     }
-                } else if (typeof currentUser !== 'undefined' && currentUser && typeof db !== 'undefined' && db) {
+                } else if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof db !== 'undefined' && db) {
                     undoResetRow.classList.add('hidden');
-                    db.collection('user_archives').doc(currentUser.uid).get().then(doc => {
+                    const owner = currentUser.uid;
+                    db.collection('user_archives').doc(owner).get().then(doc => {
+                        if (usingGuestPlan || currentUser?.uid !== owner) return;
                         if (doc && doc.exists) {
                             const cloudSnap = doc.data();
                             if (cloudSnap && cloudSnap.state && Array.isArray(cloudSnap.state.plan)) {
@@ -5553,13 +5568,17 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 }
                 validPlan = validateStudyBackup(validPlan);
                 const count = validPlan.plan.reduce((total, day) => total + day.tasks.length, 0);
+                const owner = usingGuestPlan ? null : currentUser?.uid || null;
                 const confirmed = await showAppConfirm({
                     title: 'Restore study backup?',
-                    message: `Restore ${count} tasks? This replaces this device's plan and checkmarks. If signed in, the restored plan also syncs to your account. Export your current plan first if you want to keep it.`,
+                    message: `Restore ${count} tasks into your ${owner ? 'account' : 'guest'} plan? This replaces its current progress.`,
                     confirmText: 'Restore backup',
                     cancelText: 'Keep current plan'
                 });
-                if (!confirmed) return;
+                if (!confirmed || owner !== (usingGuestPlan ? null : currentUser?.uid || null)) return;
+                validPlan.ownerUid = owner;
+                validPlan.uid = owner;
+                delete validPlan.userEmail;
                 validPlan.lastModified = new Date().toISOString();
                 persistStudyBackup(validPlan, localStorage);
                 appState = validPlan;
@@ -5721,6 +5740,7 @@ if (typeof window !== 'undefined') {
         closeUserDropdown,
         signInWithGoogle,
         signOutUser,
+        switchStudyPlan,
         shareTodayCompletion,
         printSchedule,
         setPlanSubjectFilter,
@@ -5783,6 +5803,7 @@ if (typeof window !== 'undefined') {
         getPresetDate,
         getRelativePresetDate,
         setDeadlinePreset,
+        setSetupLanguage,
         updateDeadlinePreview,
         goToSetupStep,
         nextSetupStep,

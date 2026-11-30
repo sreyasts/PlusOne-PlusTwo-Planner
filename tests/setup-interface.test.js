@@ -31,6 +31,8 @@ function setup({ grade = '+2', stream = 'cs', step = 1 } = {}) {
     selectedStudyChapters: new Set(getRemainingPlanTasks({ grade, stream, targetTerm: 2 }).map(task => task.chapId)),
     selectedExamCycle: 'custom',
     selectedSetupDate: '',
+    secondLanguage: 'Other language',
+    usingGuestPlan: true,
     setupExamOptions: () => [],
     setupScope: () => getRemainingPlanTasks({ grade, stream, targetTerm: 2 }),
     isCalendarDate,

@@ -47,6 +47,8 @@ const state = {
 };
 await check('current app payload including grade and clientSessionId creates successfully', 200, 'users/student', 'student', state);
 await check('owner reads account progress on another device', 200, 'users/student', 'student');
+await check('second language is saved with account progress', 200, 'users/student', 'student', { ...state, secondLanguage: 'Malayalam' });
+await check('an invalid second language is rejected', 403, 'users/student', 'student', { ...state, secondLanguage: 'English' });
 await check('progress update succeeds', 200, 'users/student', 'student', { ...state, xp: 200, clientSessionId: 'sess_emulator_pc' });
 await check('new plan preserves account creation time', 200, 'users/student', 'student', { ...state, grade: '+1' });
 await check('other account cannot read', 403, 'users/student', 'other');
@@ -70,4 +72,4 @@ await check('signed-out user cannot write study progress', 403, studyPath, null,
 await check('invalid study phase is rejected', 403, studyPath, 'student', { ...studyProgress, phase: 'invalid' });
 await check('study progress cannot spoof its entry ID', 403, studyPath, 'student', { ...studyProgress, entryId: 'other' });
 await check('unexpected study fields are rejected', 403, studyPath, 'student', { ...studyProgress, extra: true });
-console.log('20 Firestore emulator checks passed');
+console.log('22 Firestore emulator checks passed');

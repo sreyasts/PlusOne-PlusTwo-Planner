@@ -431,15 +431,8 @@
                                     <span id="dropdown-user-email" class="text-xs text-[#6E726A] dark:text-[#918D83] block truncate"></span>
                                 </div>
                             </div>
-                            <div class="bg-[#E4EFE9] dark:bg-[#1B5E43]/20 text-[#1B5E43] dark:text-[#52B788] p-2 rounded-xl border border-[#9DC3B2] dark:border-[#52B788]/40 flex items-center justify-between text-xs">
-                                <span class="flex items-center gap-1.5 font-semibold">
-                                    <span class="w-2 h-2 rounded-full bg-[#1B5E43] dark:bg-[#52B788] animate-pulse"></span>
-                                    <span>Cloud Sync Active</span>
-                                </span>
-                                <span id="account-sync-status" role="status" class="block text-xs text-[#6E726A] dark:text-[#918D83]">Checking account sync…</span>
-                                <button onclick="triggerManualSync()" class="text-xs text-[#1B5E43] dark:text-[#52B788] hover:underline font-bold cursor-pointer" title="Sync now">
-                                    Sync now
-                                </button>
+                            <div id="dropdown-account-storage" class="bg-[#E4EFE9] dark:bg-[#1B5E43]/20 text-[#1B5E43] dark:text-[#52B788] p-2 rounded-xl border border-[#9DC3B2] dark:border-[#52B788]/40 flex items-center text-xs">
+                                <span id="account-sync-status" role="status" class="block text-xs text-[#6E726A] dark:text-[#918D83]">Opening account plan…</span>
                             </div>
                         </div>
 
@@ -454,7 +447,7 @@
                                     <span class="text-xs text-[#6E726A] dark:text-[#918D83] block">Saved locally on device</span>
                                 </div>
                             </div>
-                            <!-- Prominent Google Sign-in to sync -->
+                            <!-- Google account sign-in -->
                             <button id="auth-signin-btn" onclick="signInWithGoogle()" class="w-full flex items-center justify-center gap-2 bg-[#1B5E43] hover:bg-[#144833] text-white font-bold py-2.5 px-3 rounded-xl shadow-xs transition active:scale-95 text-xs cursor-pointer">
                                 <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                                     <path fill="#ffffff" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -462,7 +455,7 @@
                                     <path fill="#ffffff" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                                     <path fill="#ffffff" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                                 </svg>
-                                <span>Sign in with Google to Sync</span>
+                                <span>Sign in with Google</span>
                             </button>
                         </div>
 
@@ -506,6 +499,7 @@
                         </a>
 
                         <div id="dropdown-signout-block" class="hidden pt-2 border-t border-[#D9D2C3] dark:border-[#31342E]">
+                            <button id="dropdown-switch-plan" type="button" onclick="switchStudyPlan()" class="w-full min-h-[44px] py-2 px-3 text-sm font-bold rounded-xl hover:bg-[#EDE8DC] dark:hover:bg-[#222521]">Open guest plan</button>
                             <button onclick="signOutUser()" class="w-full min-h-[44px] py-2 px-3 hover:bg-[#F9E9E5] dark:hover:bg-[#B8432E]/20 text-[#B8432E] dark:text-[#E57A65] font-bold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
                                 <svg class="w-4 h-4 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
                                 <span>Sign Out</span>
@@ -811,7 +805,7 @@
                 Save Your Study Plan
             </h3>
             <p id="auth-modal-subtitle" class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-1 mb-5 font-medium leading-relaxed max-w-xs mx-auto">
-                Sign in with Google to sync between your phone and laptop so you never lose your progress.
+                Sign in with Google to open your saved account plan. Your guest plan stays on this device.
             </p>
 
             <!-- Action Buttons -->
@@ -1042,11 +1036,11 @@
 
                     <div class="mt-3 pt-3 border-t border-[#D9D2C3] dark:border-[#31342E] flex items-center justify-between">
                         <div>
-                            <span id="settings-reset-title" class="text-xs font-bold text-[#B8432E] dark:text-[#E57A65] block">Reset Plan</span>
+                            <span id="settings-reset-title" class="text-xs font-bold text-[#B8432E] dark:text-[#E57A65] block">Start a new plan</span>
                             <span id="settings-reset-hint" class="text-xs text-[#6E726A] dark:text-[#918D83]">Clear current timetable to start fresh</span>
                         </div>
                         <button type="button" onclick="closeSettingsModal(); resetApp();" class="min-h-[44px] py-1.5 px-3 bg-[#F9E9E5] hover:bg-[#F3D5CE] dark:bg-[#B8432E]/20 dark:hover:bg-[#B8432E]/35 text-[#B8432E] dark:text-[#E57A65] text-xs font-bold rounded-xl border border-[#E8B4A9] dark:border-[#E57A65]/40 transition flex items-center cursor-pointer">
-                            <span id="settings-reset-btn-text">Reset</span>
+                            <span id="settings-reset-btn-text">Start new plan</span>
                         </button>
                     </div>
                 </div>
