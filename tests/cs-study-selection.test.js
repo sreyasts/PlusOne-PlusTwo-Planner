@@ -33,6 +33,7 @@ function makeVideo(overrides = {}) {
   return {
     id: 'abcdefghijk',
     channel: 'Fixture channel',
+    language: 'ml',
     publishedAt: '2026-07-10',
     durationSeconds: 720,
     startSeconds: 0,

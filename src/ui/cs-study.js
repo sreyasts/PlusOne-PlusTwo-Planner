@@ -153,7 +153,7 @@ export function connectCsStudyProgress(db, uid) {
   flush();
 }
 
-export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDays, examTerm = 3, examTaskIds, today, isML, db, uid }) {
+export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDays, examTerm = 3, examTaskIds, extraCsDays = [], today, isML, db, uid }) {
   if (!root) return;
   if (budgetDay !== today) {
     dailyBudget = loadBudget(today);
@@ -161,8 +161,9 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
   }
 
   const owner = uid || 'guest';
+  let openExtraLesson = false;
   const t = (english, malayalam) => isML ? malayalam : english;
-  const render = (focus = false) => {
+  const render = (focus = false, playNow = false) => {
     if (!root.isConnected) return;
     const progress = readProgress(owner);
     const records = Object.values(progress).filter(record => record?.entryId);
@@ -184,14 +185,26 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
     }) : null;
     const sprintPart = sprint?.parts.find(part => part.date === today);
     const nextUnit = sprintPart?.units.find(unit => !completedEntryIds.includes(unit.entryId));
-    const session = sprint ? nextUnit && { ...nextUnit, totalMinutes: nextUnit.minutes } : selectCsStudySession({
-      catalog, grade, daysToExam, today, tasks,
-      completedEntryIds,
-      availableMinutes: dailyBudget ?? tasks.reduce((max, task) => Math.max(max, task.estimatedMinutes || 0), 0),
+    const selectLesson = (lessonTasks, daysLeft) => selectCsStudySession({
+      catalog, grade, daysToExam: daysLeft, today, tasks: lessonTasks, completedEntryIds,
+      availableMinutes: dailyBudget ?? lessonTasks.reduce((max, task) => Math.max(max, task.estimatedMinutes || 0), 0),
       offline,
     });
+    const scheduled = sprint ? nextUnit && { ...nextUnit, totalMinutes: nextUnit.minutes } :
+      selectLesson(tasks, daysToExam);
+    let extra;
+    if (!sprint && (openExtraLesson || !scheduled)) {
+      for (const day of extraCsDays) {
+        const lesson = selectLesson(day.tasks, daysToExam < 0 ? undefined : daysToExam);
+        if (lesson) {
+          extra = { ...day, lesson };
+          break;
+        }
+      }
+    }
+    const session = openExtraLesson ? extra?.lesson || scheduled : scheduled;
     root.replaceChildren();
-    root.hidden = !session && !sprint;
+    root.hidden = !session && !sprint && !extra;
     if (root.hidden) return;
 
     const entry = catalog.entries.find(item => item.id === session?.entryId);
@@ -210,14 +223,14 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
       return element;
     }
 
-    function advance(phase, result = null) {
+    function advance(phase, result = null, playNow = false) {
       const updatedAt = new Date(Math.max(Date.now(), Date.parse(state.updatedAt || '') + 1 || 0)).toISOString();
       const record = { entryId: session.entryId, phase, result, updatedAt };
       if (uid) record.pending = true;
       progress[session.entryId] = record;
       saveProgress(owner, progress);
       connectCsStudyProgress(db, uid);
-      render(true);
+      render(true, playNow);
     }
 
     function button(label, action, primary = true) {
@@ -232,6 +245,24 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
       link.href = href;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
+    }
+
+    if (!session && !sprint) {
+      const heading = add('h2', t('Computer Science study', 'കമ്പ്യൂട്ടർ സയൻസ് പഠനം'), 'cs-study-sprint-label');
+      heading.id = 'cs-study-title';
+      heading.tabIndex = -1;
+      root.setAttribute('aria-labelledby', heading.id);
+      const date = extra.date > today
+        ? new Date(extra.date + 'T12:00:00').toLocaleDateString(isML ? 'ml-IN' : 'en-IN', { day: 'numeric', month: 'short' })
+        : null;
+      add('p', date ? `${t('Next scheduled CS lesson', 'അടുത്ത കമ്പ്യൂട്ടർ സയൻസ് പഠനം')} · ${date}` :
+        t('You can continue a Computer Science chapter from your plan.', 'പ്ലാനിലെ കമ്പ്യൂട്ടർ സയൻസ് അധ്യായം തുടരാം.'));
+      button(t('Study Computer Science now', 'ഇപ്പോൾ കമ്പ്യൂട്ടർ സയൻസ് പഠിക്കുക'), () => {
+        openExtraLesson = true;
+        render(true);
+      }, false);
+      if (focus) heading.focus();
+      return;
     }
 
     if (sprint) {
@@ -275,10 +306,12 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
     heading.tabIndex = -1;
     root.setAttribute('aria-labelledby', heading.id);
     add('span', `${session.totalMinutes} ${t('min', 'മിനിറ്റ്')}`, '', header);
-    const main = state.phase === 'ready' ? () => advance(lesson ? 'learn' : 'practice') : null;
+    const watch = lesson?.type === 'watch';
+    const main = state.phase === 'ready' ? () => advance(lesson ? 'learn' : 'practice', null, watch) : null;
     if (main) {
       add('p', t('Guided Computer Science · Learn, practice and review', 'കമ്പ്യൂട്ടർ സയൻസ് · പഠിക്കാം, പരിശീലിക്കാം, ആവർത്തിക്കാം'));
-      button(t('Start study', 'പഠനം തുടങ്ങുക'), main);
+      if (watch) add('p', `${t('Malayalam video', 'മലയാളം വീഡിയോ')} · ${lesson.video.channel}`);
+      button(watch ? t('Watch Malayalam lesson', 'മലയാളം വീഡിയോ കാണുക') : t('Start study', 'പഠനം തുടങ്ങുക'), main);
       const timing = add('details', '', 'cs-study-timing');
       add('summary', t('Change session time', 'പഠനസമയം മാറ്റുക'), '', timing);
       const label = add('label', t('Minutes available', 'ലഭ്യമായ മിനിറ്റ്'), '', timing);
@@ -305,7 +338,7 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
         const video = lesson.video;
         const stamp = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
         add('p', `${video.channel} · ${stamp(video.startSeconds)}–${stamp(video.endSeconds)}`);
-        playControl = button(t('Play lesson', 'വീഡിയോ കാണുക'), () => {
+        const play = () => {
           const player = document.createElement('iframe');
           player.title = session.title;
           player.allow = 'autoplay; encrypted-media; picture-in-picture';
@@ -315,7 +348,9 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
           playControl.replaceWith(player);
           continueControl.className = 'cs-study-primary';
           player.focus();
-        });
+        };
+        playControl = button(t('Play lesson', 'വീഡിയോ കാണുക'), play);
+        if (playNow) queueMicrotask(play);
         const link = add('a', t('Open in YouTube', 'YouTube-ൽ തുറക്കുക'), 'cs-study-secondary');
         link.href = `https://www.youtube.com/watch?v=${video.id}&t=${video.startSeconds}s`;
         link.target = '_blank';
@@ -344,14 +379,14 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
         if (practice.sourceUrl?.startsWith('https://')) {
           documentLink(t('Original paper', 'യഥാർത്ഥ ചോദ്യപേപ്പർ'), practice.sourceUrl);
         }
-        const prompt = t('Copy AI review prompt', 'AI പരിശീലന നിർദേശം പകർത്തുക');
+        const prompt = t('Copy Gemini review prompt', 'Gemini പരിശീലന നിർദേശം പകർത്തുക');
         if (navigator.clipboard) button(prompt, async function () {
           try {
             const video = lesson?.video;
             const source = video
               ? ` Use the lesson at https://www.youtube.com/watch?v=${video.id}&t=${video.startSeconds}s through ${video.endSeconds} seconds if accessible.`
               : '';
-            await navigator.clipboard.writeText(`Quiz me one question at a time in Malayalam for Kerala DHSE ${entry.grade} Computer Science: ${entry.title}.${source} Use English technical terms, wait for my response, then give marking points and one revision tip. Give me a recall question, a code or worked problem, and a marks-based exam question.`);
+            await navigator.clipboard.writeText(`Help me prepare for Kerala DHSE ${entry.grade} Computer Science, topic: ${entry.title}.${source} If you can inspect that exact segment, summarize the syllabus points, examples and misconceptions it actually covers. If you cannot inspect it, say so and use the topic only. Then quiz me one question at a time in Malayalam using English technical terms. Include recall, a worked or code-tracing problem, and an exam-style question. Wait after each question for my answer. Mark my answer by points, explain any missing step, and give me one short revision task. Clearly label generated exam-style questions.`);
             this.textContent = t('Copied', 'പകർത്തി');
           } catch {
             this.textContent = t('Copy unavailable', 'പകർത്താൻ കഴിഞ്ഞില്ല');

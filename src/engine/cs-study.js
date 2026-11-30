@@ -1,5 +1,5 @@
 function recentVideo(video, today) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(today) ||
+  if (video.language !== 'ml' || !/^\d{4}-\d{2}-\d{2}$/.test(today) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(video.publishedAt) ||
       video.publishedAt > today || !/^[\w-]{11}$/.test(video.id) || !video.evidence) return false;
   const previousYear = Number(today.slice(0, 4)) - 4;
@@ -23,7 +23,14 @@ function fitSession(entry, task, { availableMinutes, offline, today, mode }) {
   const candidates = offline ? [] : (entry.videos || []).filter(video =>
     recentVideo(video, today) && videoMinutes(video) <= remaining);
   const preference = video => video.mode === mode ? 0 : video.mode === 'both' ? 1 : 2;
-  candidates.sort((a, b) => preference(a) - preference(b) ||
+  const timeBucket = video => Math.floor((videoMinutes(video) - 1) / 5);
+  const byTime = (a, b) => (mode === 'review' ? 1 : -1) * (timeBucket(a) - timeBucket(b));
+  const metrics = ['views', 'likes', 'comments'].filter(key =>
+    candidates.every(video => Number.isFinite(video.metrics?.[key]) && video.metrics[key] >= 0));
+  const byEngagement = (a, b) => metrics.map(key => b.metrics[key] - a.metrics[key]).find(value => value !== 0) || 0;
+  candidates.sort((a, b) => preference(a) - preference(b) || byTime(a, b) ||
+    b.publishedAt.slice(0, 4).localeCompare(a.publishedAt.slice(0, 4)) ||
+    byEngagement(a, b) ||
     (mode === 'review' ? videoMinutes(a) - videoMinutes(b) : videoMinutes(b) - videoMinutes(a)) ||
     b.publishedAt.localeCompare(a.publishedAt));
 
@@ -58,15 +65,15 @@ export function selectCsStudySession({
     (!curriculum || (typeof curriculum === 'string' ? curriculum : curriculum[entry.grade]) === entry.curriculum) &&
     !completed.has(entry.id));
   const context = { availableMinutes, mode, offline, today };
-  const withFullLessons = entry => mode === 'learn' && !offline ? {
+  const withMarathonSegments = entry => !offline ? {
     ...entry,
     videos: [...(entry.videos || []), ...(catalog?.marathons || [])
-      .map(marathon => marathonVideoForEntry(entry, marathon, 'learn')).filter(Boolean)],
+      .map(marathon => marathonVideoForEntry(entry, marathon, mode)).filter(Boolean)],
   } : entry;
 
   if (!Array.isArray(tasks)) {
     for (const entry of entries) {
-      const session = fitSession(withFullLessons(entry), null, context);
+      const session = fitSession(withMarathonSegments(entry), null, context);
       if (session) return session;
     }
     return null;
@@ -80,7 +87,7 @@ export function selectCsStudySession({
         ? entry.taskIds.includes(task.id)
         : entry.chapterNumber === task.chapNumber;
       if (!matches) continue;
-      const session = fitSession(withFullLessons(entry), task, context);
+      const session = fitSession(withMarathonSegments(entry), task, context);
       if (session) return session;
     }
   }

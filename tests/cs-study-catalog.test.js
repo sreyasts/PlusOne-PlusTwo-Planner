@@ -78,7 +78,7 @@ describe('Computer Science content catalog', () => {
       expect(segment.endSeconds).toBeLessThanOrEqual(marathon.video.durationSeconds);
     }
 
-    for (const [minutes, count] of [[90, 2], [180, 1]]) {
+    for (const [minutes, count] of [[90, 2], [300, 1]]) {
       const result = selectCsExamSprint({
         catalog, grade, today, daysToExam: 7,
         days: [{ date: today, minutes }, { date: '2026-12-01', minutes }],

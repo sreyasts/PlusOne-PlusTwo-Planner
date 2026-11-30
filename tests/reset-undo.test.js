@@ -196,6 +196,8 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
         updateThemeUI: vi.fn(),
         getThemePreference: () => 'light',
         saveAppState: vi.fn(async () => {}),
+        persistStudyBackup: vi.fn((state, storage) => storage.setItem('plusTwoMissionState_v2', JSON.stringify(state))),
+        syncAppStateToCloud: vi.fn(async () => true),
         saveAppStateLocally: vi.fn(),
         updateAuthHeaderUI: vi.fn(),
         closeSettingsModal: vi.fn(),
@@ -218,6 +220,10 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       vm.createContext(sandbox);
 
       // Inject implementation functions from app.js
+      for (const name of [
+        'activeRecoveryOwner', 'validRecoverySnapshot', 'readRecoverySnapshot', 'describeRecoverySnapshot',
+        'preferRecentReset', 'getPreResetRecovery', 'applyRecoverySnapshot', 'showResetRecoveryOption'
+      ]) vm.runInContext(extractFunction(name), sandbox);
       vm.runInContext(extractFunction('resetApp'), sandbox);
       vm.runInContext(extractFunction('restorePreviousPlan'), sandbox);
       vm.runInContext(extractFunction('restorePreResetSnapshot'), sandbox);
@@ -323,8 +329,8 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       expect(sandbox.appState.lastModified).toBeDefined();
 
       // Affirmative toast displayed
-      expect(sandbox.toastLog.some(t => t.msg.includes('Previous study plan and progress successfully restored'))).toBe(true);
-      expect(sandbox.saveAppState).toHaveBeenCalled();
+      expect(sandbox.toastLog.some(t => t.msg.includes('Timetable restored to your account'))).toBe(true);
+      expect(sandbox.syncAppStateToCloud).toHaveBeenCalled();
       expect(sandbox.updateAuthHeaderUI).toHaveBeenCalled();
       expect(sandbox.renderApp).toHaveBeenCalled();
     });
@@ -357,13 +363,32 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       const success = await sandbox.restorePreResetSnapshot();
       expect(success).toBe(false);
       expect(sandbox.appState).toBeNull();
-      expect(sandbox.toastLog.some(t => t.msg.includes('No valid previous study plan found'))).toBe(true);
+      expect(sandbox.toastLog.some(t => t.msg.includes('No matching recovery copy'))).toBe(true);
+    });
+
+    it('keeps a newer local pre-reset copy when the older archive is available and requires confirmation', async () => {
+      const sandbox = createSandboxEnvironment(sampleStudyPlan);
+      const ownerUid = 'student_999';
+      sandbox.userArchivesDb.set(ownerUid, { state: { ...sampleStudyPlan, ownerUid }, resetAt: '2026-11-19T08:00:00Z' });
+      sandbox.renderApp = vi.fn();
+      const newer = { state: { ...sampleStudyPlan, ownerUid, deadlineDate: '2026-12-08' }, resetAt: '2026-11-30T08:00:00Z' };
+      sandbox.storage.set('mpt_pre_reset_snapshot', JSON.stringify(newer));
+      sandbox.showAppConfirm.mockResolvedValueOnce(false);
+      expect(await sandbox.restorePreResetSnapshot()).toBe(false);
+      expect(sandbox.appState.deadlineDate).toBe('2026-12-15');
+      expect(sandbox.showAppConfirm).toHaveBeenLastCalledWith(expect.objectContaining({
+        message: expect.stringContaining('Plus Two · Computer Science · target 2026-12-08 · 2 completed tasks'),
+      }));
+      expect(sandbox.syncAppStateToCloud).not.toHaveBeenCalled();
+      expect(JSON.parse(sandbox.storage.get('mpt_pre_reset_snapshot'))).toEqual(newer);
+      expect(await sandbox.restorePreResetSnapshot()).toBe(true);
+      expect(sandbox.appState.deadlineDate).toBe('2026-12-08');
     });
 
     it('renders accessible recovery banner above setup wizard card when snapshot exists', () => {
       const sandbox = createSandboxEnvironment(sampleStudyPlan);
       const preResetSnapshot = {
-        state: sampleStudyPlan,
+        state: { ...sampleStudyPlan, ownerUid: 'student_999' },
         resetAt: new Date().toISOString(),
         formattedTime: '10:30 AM',
         formattedDate: 'Oct 30, 2026',
@@ -407,7 +432,7 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
     it('updates Settings Modal row when pre-reset snapshot exists', () => {
       const sandbox = createSandboxEnvironment(null);
       const preResetSnapshot = {
-        state: sampleStudyPlan,
+        state: { ...sampleStudyPlan, ownerUid: 'student_999' },
         resetAt: new Date().toISOString(),
         formattedTime: '09:15 AM',
         formattedDate: 'Oct 28, 2026',
@@ -423,13 +448,13 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       const undoRow = sandbox.document.getElementById('settings-undo-reset-row');
       expect(undoRow.classList.contains('hidden')).toBe(false);
       const hint = sandbox.document.getElementById('settings-undo-reset-hint');
-      expect(hint.textContent).toContain('Restore timetable from Oct 28, 2026');
+      expect(hint.textContent).toContain('Plus Two');
     });
 
     it('updates Adjust / Rebalance Modal box when pre-reset snapshot exists', () => {
       const sandbox = createSandboxEnvironment(sampleStudyPlan);
       const preResetSnapshot = {
-        state: sampleStudyPlan,
+        state: { ...sampleStudyPlan, ownerUid: 'student_999' },
         resetAt: new Date().toISOString(),
         formattedTime: '08:45 AM',
         formattedDate: 'Oct 25, 2026',
@@ -445,13 +470,13 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       const undoBox = sandbox.document.getElementById('regenerate-undo-reset-box');
       expect(undoBox.classList.contains('hidden')).toBe(false);
       const sub = sandbox.document.getElementById('regenerate-undo-reset-sub');
-      expect(sub.textContent).toContain('Pre-reset timetable saved from Oct 25, 2026');
+      expect(sub.textContent).toContain('Plus Two');
     });
 
     it('renders prominent restore banner on Dashboard when pre-reset snapshot exists', () => {
       const sandbox = createSandboxEnvironment(sampleStudyPlan);
       const preResetSnapshot = {
-        state: sampleStudyPlan,
+        state: { ...sampleStudyPlan, ownerUid: 'student_999' },
         resetAt: new Date().toISOString(),
         formattedTime: '08:45 AM',
         formattedDate: 'Oct 25, 2026',
@@ -464,8 +489,8 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
 
       const bannerHtml = sandbox.renderDashboardRestoreBanner();
       expect(bannerHtml).toContain('id="dashboard-restore-banner"');
-      expect(bannerHtml).toContain("Yesterday's Reset Timetable Available");
-      expect(bannerHtml).toContain('Restore Timetable');
+      expect(bannerHtml).toContain("Saved timetable available");
+      expect(bannerHtml).toContain('Preview recovery copy');
       expect(bannerHtml).toContain('restorePreResetSnapshot()');
     });
 
@@ -477,10 +502,10 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       expect(sandbox.sessionStorage.setItem).toHaveBeenCalledWith('mpt_dismissed_restore_banner', 'true');
     });
 
-    it('restorePreviousPlan falls back to pre-reset snapshot when rebalance snapshot is absent', () => {
+    it('keeps the two recovery choices separate when a previous timetable is unavailable', async () => {
       const sandbox = createSandboxEnvironment(sampleStudyPlan);
       const preResetSnapshot = {
-        state: sampleStudyPlan,
+        state: { ...sampleStudyPlan, ownerUid: 'student_999' },
         resetAt: new Date().toISOString(),
         formattedTime: '08:45 AM',
         formattedDate: 'Oct 25, 2026',
@@ -493,17 +518,16 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       sandbox.appState = null;
       sandbox.renderApp = vi.fn();
 
-      const restored = sandbox.restorePreviousPlan();
-      expect(restored).toBe(true);
-      expect(sandbox.appState).not.toBeNull();
-      expect(sandbox.appState.stream).toBe('cs');
+      expect(await sandbox.restorePreviousPlan()).toBe(false);
+      expect(sandbox.appState).toBeNull();
+      expect(sandbox.showAppConfirm).not.toHaveBeenCalled();
     });
 
     it('openRegenerateModal unhides undo reset box from Firestore user_archives when localStorage is empty', async () => {
       const sandbox = createSandboxEnvironment(sampleStudyPlan);
       sandbox.storage.delete('mpt_pre_reset_snapshot');
       sandbox.userArchivesDb.set('student_999', {
-        state: sampleStudyPlan,
+        state: { ...sampleStudyPlan, ownerUid: 'student_999' },
         resetAt: new Date().toISOString(),
         formattedTime: '11:00 AM',
         formattedDate: 'Nov 03, 2026',
@@ -518,14 +542,14 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       const undoBox = sandbox.document.getElementById('regenerate-undo-reset-box');
       expect(undoBox.classList.contains('hidden')).toBe(false);
       const sub = sandbox.document.getElementById('regenerate-undo-reset-sub');
-      expect(sub.textContent).toContain('Cloud pre-reset timetable saved');
+      expect(sub.textContent).toContain('Plus Two');
     });
 
     it('updateSettingsUI unhides undo reset row from Firestore user_archives when localStorage is empty', async () => {
       const sandbox = createSandboxEnvironment(null);
       sandbox.storage.delete('mpt_pre_reset_snapshot');
       sandbox.userArchivesDb.set('student_999', {
-        state: sampleStudyPlan,
+        state: { ...sampleStudyPlan, ownerUid: 'student_999' },
         resetAt: new Date().toISOString(),
         formattedTime: '11:00 AM',
         formattedDate: 'Nov 03, 2026',
@@ -540,7 +564,7 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       const undoRow = sandbox.document.getElementById('settings-undo-reset-row');
       expect(undoRow.classList.contains('hidden')).toBe(false);
       const hint = sandbox.document.getElementById('settings-undo-reset-hint');
-      expect(hint.textContent).toContain('Restore timetable from Nov 03, 2026');
+      expect(hint.textContent).toContain('Plus Two');
     });
   });
 });

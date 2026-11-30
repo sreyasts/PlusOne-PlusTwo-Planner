@@ -60,8 +60,8 @@ describe('Banner Lifecycle, Contrast & Universal Curriculum Verification', () =>
       // 1st render: Should show full restore pop-up with "Restore Timetable"
       const firstHtml = renderDashboardRestoreBanner();
       expect(firstHtml).toContain('dashboard-restore-banner');
-      expect(firstHtml).toContain('Yesterday\'s Reset Timetable Available');
-      expect(firstHtml).toContain('Restore Timetable');
+      expect(firstHtml).toContain('Saved timetable available');
+      expect(firstHtml).toContain('Preview recovery copy');
       expect(firstHtml).toContain('restorePreResetSnapshot()');
 
       // Seen flag should have been marked in localStorage
@@ -72,7 +72,7 @@ describe('Banner Lifecycle, Contrast & Universal Curriculum Verification', () =>
       expect(secondHtml).toContain('dashboard-restore-banner');
       expect(secondHtml).toContain('Settings');
       expect(secondHtml).toContain('openSettingsModal()');
-      expect(secondHtml).not.toContain('Yesterday\'s Reset Timetable Available');
+      expect(secondHtml).not.toContain('Saved timetable available');
     });
 
     it('persists dismissal across sessions when user clicks dismiss', () => {
@@ -119,7 +119,7 @@ describe('Banner Lifecycle, Contrast & Universal Curriculum Verification', () =>
 
       // Fresh snapshot shows reset pop-up for the first time
       const freshHtml = renderDashboardRestoreBanner();
-      expect(freshHtml).toContain('Restore Timetable');
+      expect(freshHtml).toContain('Preview recovery copy');
     });
   });
 

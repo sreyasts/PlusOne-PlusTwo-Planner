@@ -1018,7 +1018,7 @@
                         </div>
                         <button type="button" onclick="restorePreviousPlan()" class="min-h-[44px] py-1.5 px-3 bg-[#E4EFE9] hover:bg-[#D2E6DC] dark:bg-[#1B5E43]/25 dark:hover:bg-[#1B5E43]/40 text-[#1B5E43] dark:text-[#52B788] text-xs font-bold rounded-xl border border-[#9DC3B2] dark:border-[#52B788]/40 transition flex items-center gap-1.5 cursor-pointer">
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                            <span>Restore Snapshot</span>
+                            <span>Preview</span>
                         </button>
                     </div>
 
@@ -1030,7 +1030,7 @@
                         </div>
                         <button type="button" id="btn-settings-undo-reset" onclick="restorePreResetSnapshot()" class="min-h-[44px] py-1.5 px-3 bg-[#F6EEDC] hover:bg-[#EFE4CA] dark:bg-[#9C6418]/25 dark:hover:bg-[#9C6418]/40 text-[#9C6418] dark:text-[#DFAC54] text-xs font-bold rounded-xl border border-[#DEC59A] dark:border-[#DFAC54]/40 transition flex items-center gap-1.5 cursor-pointer">
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                            <span id="settings-undo-reset-btn-text">Restore</span>
+                            <span id="settings-undo-reset-btn-text">Preview</span>
                         </button>
                     </div>
 
@@ -1238,14 +1238,14 @@
                             <div id="regenerate-restore-box" class="hidden">
                                 <button type="button" onclick="restorePreviousPlan()" class="w-full min-h-[44px] py-2 px-3 rounded-xl border border-emerald-300 dark:border-emerald-600/70 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs cursor-pointer">
                                     <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                                    <span>Restore Schedule Before Last Edit</span>
+                                    <span>Preview previous timetable</span>
                                 </button>
                                 <p id="regenerate-restore-sub" class="text-[11px] text-center text-[#6E726A] dark:text-[#918D83] mt-1"></p>
                             </div>
                             <div id="regenerate-undo-reset-box" class="hidden">
                                 <button type="button" id="btn-regenerate-undo-reset" onclick="restorePreResetSnapshot()" class="w-full min-h-[44px] py-2 px-3 rounded-xl border border-amber-300 dark:border-amber-600/70 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-200 text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs cursor-pointer">
                                     <svg class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                                    <span id="regenerate-undo-reset-btn-text">Undo Recent Reset &amp; Restore</span>
+                                    <span id="regenerate-undo-reset-btn-text">Preview pre-reset timetable</span>
                                 </button>
                                 <p id="regenerate-undo-reset-sub" class="text-[11px] text-center text-[#6E726A] dark:text-[#918D83] mt-1"></p>
                             </div>

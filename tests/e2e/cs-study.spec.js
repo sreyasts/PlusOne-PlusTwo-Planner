@@ -49,7 +49,7 @@ for (const { grade, width } of [{ grade: '+1', width: 320 }, { grade: '+2', widt
   test(`${grade} opens with one guided lesson and keeps practice separate from the timetable`, async ({ page }) => {
     const { entry, computerScience, physics } = await openPlanner(page, { grade, width });
     const region = page.locator('[data-cs-study]');
-    const start = region.getByRole('button', { name: 'Start study', exact: true });
+    const start = region.getByRole('button', { name: 'Watch Malayalam lesson', exact: true });
     const unrelatedTask = page.locator(`[data-study-task="${physics.id}"]`);
     const lessonTask = page.locator(`[data-study-task="${computerScience.id}"]`);
 
@@ -57,7 +57,9 @@ for (const { grade, width } of [{ grade: '+1', width: 320 }, { grade: '+2', widt
     await expect(start).toBeVisible();
     await expect(region).not.toContainText('Computer Science exam sprint');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await page.context().route('https://www.youtube-nocookie.com/embed/**', route => route.fulfill({ body: 'Embedded player handoff' }));
     await start.click();
+    await expect(region.locator('iframe')).toBeVisible();
     const link = region.getByRole('link', { name: 'Open in YouTube', exact: true });
     const externalUrl = new URL(await link.getAttribute('href'));
     const expectedVideo = entry.videos.find(video => video.id === externalUrl.searchParams.get('v'));
@@ -137,15 +139,20 @@ test('a two-part sprint names the selected Malayalam marathon and retains that p
   const region = page.locator('[data-cs-study]');
   const planSummary = region.getByText(`${marathon.title} · 2 parts`, { exact: false });
   await expect(planSummary).toBeVisible();
-  await region.getByRole('button', { name: 'Start study', exact: true }).click();
+  await region.getByRole('button', { name: /Watch Malayalam lesson|Start study/ }).click();
   await page.reload();
   await expect(planSummary).toBeVisible();
   await expect(region.getByRole('button', { name: 'Continue to practice', exact: true })).toBeVisible();
 });
 
-test('Today does not pull a scheduled Computer Science session into a rest day', async ({ page }) => {
+test('a rest day shows optional guided study without moving the timetable', async ({ page }) => {
   await openPlanner(page, { grade: '+2', restDay: true });
-  await expect(page.getByRole('button', { name: 'Start study', exact: true })).toHaveCount(0);
+  const region = page.locator('[data-cs-study]');
+  await expect(region).toContainText('Next scheduled CS lesson · 30 Nov');
+  const original = await page.evaluate(key => localStorage.getItem(key), storageKey);
+  await region.getByRole('button', { name: 'Study Computer Science now' }).click();
+  await expect(region.getByRole('button', { name: 'Watch Malayalam lesson' })).toBeVisible();
+  expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(original);
 });
 
 test('offline notes and a five-minute override work without rewriting the planner', async ({ page }) => {
@@ -274,7 +281,7 @@ test('guided study resumes on another device after an offline checkpoint syncs',
     const phone = await openDevice(390);
     const phoneStudy = phone.locator('[data-cs-study]');
     const path = `users/${uid}/csStudyProgress/plus-two-sql-select-update`;
-    await phoneStudy.getByRole('button', { name: 'Start study', exact: true }).click();
+    await phoneStudy.getByRole('button', { name: 'Watch Malayalam lesson', exact: true }).click();
     await expect.poll(() => documents.get(path)?.value.phase).toBe('learn');
 
     const desktop = await openDevice(1280);

@@ -84,7 +84,7 @@ import { persistTaskCompletion, persistTaskGroupCompletion } from './utils/study
 import { isCalendarDate, getRemainingPlanTasks, detectCompletedSyllabusProgress } from './utils/plan-scope.js';
 import { getHandbookUrl } from './utils/handbook-lookup.js';
 import { switchPlanWorkspace } from './auth/plan-workspace.js';
-import { createAccountSync, queuePendingAccountState } from './auth/account-sync.js';
+import { createAccountSync, queuePendingAccountState, sameStudyPlan } from './auth/account-sync.js';
 import appPackage from '../package.json' with { type: 'json' };
 const APP_VERSION = appPackage.version;
 
@@ -266,7 +266,7 @@ function loadInitialState() {
                 getLocal: () => appState,
                 apply: state => {
                     if (usingGuestPlan || currentUser?.uid !== user.uid) return;
-                    if (appState && Array.isArray(appState.plan) && appState.plan.length > 0 && typeof savePreviousPlanSnapshot === 'function') {
+                    if (appState && state && !sameStudyPlan(appState, state)) {
                         savePreviousPlanSnapshot();
                     }
                     appState = state ? { ...state, ownerUid: user.uid, uid: user.uid } : null;
@@ -2501,169 +2501,113 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             }
         }
 
-        function restorePreviousPlan() {
+        function activeRecoveryOwner() {
+            return typeof currentUser !== 'undefined' && !usingGuestPlan ? currentUser?.uid || null : null;
+        }
+
+        function validRecoverySnapshot(snapshot, owner) {
+            const state = snapshot?.state;
+            if (!Array.isArray(state?.plan) || !state.plan.length) return null;
+            const recordedOwners = [state.ownerUid, snapshot.ownerUid, state.uid].filter(Boolean);
+            return recordedOwners.length ? recordedOwners.every(value => value === owner) ? snapshot : null
+                : owner === null ? snapshot : null;
+        }
+
+        function readRecoverySnapshot(key, owner) {
             try {
-                let raw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_previous_plan_snapshot') : null;
-                let snapshot = null;
-                if (raw) {
-                    try { snapshot = JSON.parse(raw); } catch (_) {}
-                }
-                // Fallback to pre-reset snapshot if previous plan snapshot is not present
-                if (!snapshot || !snapshot.state) {
-                    const preResetRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_pre_reset_snapshot') : null;
-                    if (preResetRaw) {
-                        try { snapshot = JSON.parse(preResetRaw); } catch (_) {}
-                    }
-                }
-                if (!snapshot || !snapshot.state || !Array.isArray(snapshot.state.plan)) {
-                    // Try cloud archive
-                    if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof db !== 'undefined' && db) {
-                        void restorePreResetSnapshot();
-                        return true;
-                    }
-                    showAppToast("No previous plan snapshot found to restore.", "fa-info-circle text-blue-400");
-                    return false;
-                }
-
-                // Save current state as new snapshot so user can toggle / undo restore!
-                savePreviousPlanSnapshot();
-
-                appState = snapshot.state;
-                appState.lastModified = new Date().toISOString();
-                if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser) {
-                    appState.ownerUid = currentUser.uid;
-                    appState.uid = currentUser.uid;
-                }
-                if (snapshot.stream) selectedStream = snapshot.stream;
-                if (snapshot.grade) selectedGrade = snapshot.grade;
-                saveAppState();
-                renderApp();
-
-                const isML = (typeof getAppLanguage === 'function' && getAppLanguage() === 'ml');
-                showAppToast(
-                    isML ? "↺ മുൻപത്തെ ടൈംടേബിൾ തിരിച്ചെടുത്തു!" : "↺ Previous study plan successfully restored!",
-                    "fa-rotate-left text-emerald-400"
-                );
-                closeRegenerateModal();
-                closeSettingsModal();
-                return true;
-            } catch (err) {
-                console.error('Error restoring previous plan:', err);
-                showAppToast("Could not restore previous plan.", "fa-triangle-exclamation text-rose-400");
-                return false;
+                return validRecoverySnapshot(JSON.parse(localStorage.getItem(key)), owner);
+            } catch {
+                return null;
             }
         }
 
-        async function restorePreResetSnapshot() {
+        function describeRecoverySnapshot(snapshot) {
+            const { state } = snapshot;
+            const grade = state.grade === '+1' ? 'Plus One' : state.grade === 'dual' ? 'Plus One and Plus Two' : 'Plus Two';
+            const stream = ({ cs: 'Computer Science', bio: 'Biology Science', commerce: 'Commerce', humanities: 'Humanities' })[state.stream] || state.stream;
+            const savedAt = Date.parse(snapshot.resetAt || snapshot.savedAt || state.lastModified);
+            const saved = Number.isFinite(savedAt) ? new Date(savedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : snapshot.formattedDate;
+            const completed = state.plan.flatMap(day => day.tasks || []).filter(task => task.completed).length;
+            return [grade, stream, state.deadlineDate && `target ${state.deadlineDate}`, `${completed} completed tasks`, saved && `saved ${saved}`].filter(Boolean).join(' · ');
+        }
+
+        function preferRecentReset(local, cloud) {
+            if (!cloud) return local;
+            if (!local) return cloud;
+            const time = snapshot => Date.parse(snapshot.resetAt || snapshot.state.lastModified) || 0;
+            return time(cloud) > time(local) ? cloud : local;
+        }
+
+        async function getPreResetRecovery(owner) {
+            const key = 'mpt_pre_reset_snapshot';
+            const local = readRecoverySnapshot(key, owner);
+            if (!owner || !db) return local;
             try {
-                let snapshot = null;
-                const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_pre_reset_snapshot') : null;
-                if (raw) {
-                    try {
-                        snapshot = JSON.parse(raw);
-                    } catch (e) {
-                        console.warn("Corrupt local pre-reset snapshot:", e);
-                    }
+                const archiveDoc = await db.collection('user_archives').doc(owner).get({ source: 'server' });
+                if (activeRecoveryOwner() !== owner) return null;
+                const cloud = archiveDoc.exists ? validRecoverySnapshot(archiveDoc.data(), owner) : null;
+                const snapshot = preferRecentReset(readRecoverySnapshot(key, owner), cloud);
+                if (snapshot === cloud && cloud) {
+                    try { localStorage.setItem(key, JSON.stringify(cloud)); } catch { /* Keep the server copy. */ }
                 }
-
-                // Fallback to Firestore cloud archive if local snapshot is unavailable
-                if ((!snapshot || !snapshot.state) && typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof db !== 'undefined' && db) {
-                    try {
-                        const owner = currentUser.uid;
-                        const archiveDoc = await db.collection('user_archives').doc(owner).get();
-                        if (usingGuestPlan || currentUser?.uid !== owner) return false;
-                        if (archiveDoc.exists) {
-                            snapshot = archiveDoc.data();
-                        }
-                    } catch (cloudErr) {
-                        console.warn("Cloud archive retrieval failed:", cloudErr);
-                    }
-                }
-
-                // Fallback to previous plan snapshot if pre-reset was not found
-                if (!snapshot || !snapshot.state) {
-                    const prevRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_previous_plan_snapshot') : null;
-                    if (prevRaw) {
-                        try {
-                            const parsed = JSON.parse(prevRaw);
-                            if (parsed && parsed.state) snapshot = parsed;
-                        } catch (_) {}
-                    }
-                }
-
-                // Fallback to sync conflict snapshot if available
-                if ((!snapshot || !snapshot.state) && typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof localStorage !== 'undefined') {
-                    const conflictRaw = localStorage.getItem(`mpt_sync_conflict_${currentUser.uid}`);
-                    if (conflictRaw) {
-                        try {
-                            const parsed = JSON.parse(conflictRaw);
-                            if (parsed && Array.isArray(parsed.plan)) snapshot = { state: parsed };
-                        } catch (_) {}
-                    }
-                }
-
-                // Validate snapshot structure
-                if (!snapshot || !snapshot.state || !Array.isArray(snapshot.state.plan) || snapshot.state.plan.length === 0) {
-                    const isML = (typeof getAppLanguage === 'function' && getAppLanguage() === 'ml');
-                    showAppToast(
-                        isML ? "മുൻപത്തെ പ്ലാൻ വിവരങ്ങൾ കണ്ടെത്താനായില്ല." : "No valid previous study plan found to restore.",
-                        "fa-triangle-exclamation text-amber-400"
-                    );
-                    return false;
-                }
-
-                // Back up current state if user had any active plan in memory before restoring
-                if (appState && Array.isArray(appState.plan) && appState.plan.length > 0) {
-                    savePreviousPlanSnapshot();
-                }
-
-                // Restore appState
-                appState = snapshot.state;
-                appState.lastModified = new Date().toISOString();
-                if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser) {
-                    appState.ownerUid = currentUser.uid;
-                    appState.uid = currentUser.uid;
-                }
-                if (snapshot.stream) {
-                    selectedStream = snapshot.stream;
-                }
-                if (snapshot.grade) {
-                    selectedGrade = snapshot.grade;
-                }
-
-                // Persist locally & sync to cloud
-                if (typeof saveAppState === 'function') {
-                    await saveAppState();
-                } else if (typeof saveAppStateLocally === 'function') {
-                    saveAppStateLocally();
-                }
-
-                // Cache snapshot back to localStorage
-                try {
-                    localStorage.setItem('mpt_pre_reset_snapshot', JSON.stringify(snapshot));
-                } catch (e) {
-                    // Ignore quota error
-                }
-
-                // Close modals if open
-                if (typeof closeSettingsModal === 'function') closeSettingsModal();
-                if (typeof closeRegenerateModal === 'function') closeRegenerateModal();
-
-                // Re-render views & update header
-                if (typeof renderApp === 'function') renderApp();
-                if (typeof updateAuthHeaderUI === 'function') updateAuthHeaderUI();
-
-                const isML = (typeof getAppLanguage === 'function' && getAppLanguage() === 'ml');
-                showAppToast(
-                    isML ? "↺ മുൻപത്തെ പഠന പ്ലാനും പുരോഗതിയും തിരിച്ചെടുത്തു!" : "↺ Previous study plan and progress successfully restored!",
-                    "fa-rotate-left text-emerald-400"
-                );
-                return true;
+                return snapshot;
             } catch (err) {
-                console.error("Error restoring pre-reset snapshot:", err);
-                showAppToast("Could not restore previous plan.", "fa-triangle-exclamation text-rose-400");
+                console.warn('Could not check the account recovery copy:', err);
+                return activeRecoveryOwner() === owner ? readRecoverySnapshot(key, owner) : null;
+            }
+        }
+
+        async function applyRecoverySnapshot(snapshot, owner, title) {
+            if (activeRecoveryOwner() !== owner) return false;
+            if (!snapshot) {
+                showAppToast('No matching recovery copy is available for this plan.', 'fa-info-circle text-blue-400');
                 return false;
             }
+            const current = appState;
+            const confirmed = await showAppConfirm({
+                title,
+                message: `${escapeStudyText(describeRecoverySnapshot(snapshot))}. This replaces your current ${owner ? 'account' : 'guest'} timetable.`,
+                confirmText: 'Restore this copy',
+                cancelText: 'Keep current plan'
+            });
+            if (!confirmed || activeRecoveryOwner() !== owner) return false;
+            if (appState !== current) {
+                showAppToast('Your timetable changed. Open the recovery preview again.', 'fa-info-circle text-blue-400');
+                return false;
+            }
+            savePreviousPlanSnapshot();
+            const restored = { ...snapshot.state, ownerUid: owner, uid: owner, lastModified: new Date().toISOString() };
+            try {
+                persistStudyBackup(restored, localStorage);
+            } catch {
+                showAppToast('Could not save the recovery copy. Your current timetable is unchanged.', 'fa-triangle-exclamation text-rose-400');
+                return false;
+            }
+            appState = restored;
+            selectedStream = restored.stream;
+            selectedGrade = restored.grade;
+            const savedToAccount = owner ? await syncAppStateToCloud(restored) : false;
+            if (activeRecoveryOwner() !== owner) return true;
+            closeRegenerateModal();
+            closeSettingsModal();
+            renderApp();
+            updateAuthHeaderUI();
+            const message = savedToAccount ? 'Timetable restored to your account.' :
+                owner ? 'Timetable restored on this device. Account save is pending.' : 'Guest timetable restored.';
+            showAppToast(message, 'fa-rotate-left text-emerald-400');
+            return true;
+        }
+
+        function restorePreviousPlan() {
+            const owner = activeRecoveryOwner();
+            const snapshot = readRecoverySnapshot('mpt_previous_plan_snapshot', owner);
+            return applyRecoverySnapshot(snapshot, owner, 'Restore the previous timetable?');
+        }
+
+        async function restorePreResetSnapshot() {
+            const owner = activeRecoveryOwner();
+            const snapshot = await getPreResetRecovery(owner);
+            return applyRecoverySnapshot(snapshot, owner, 'Restore the timetable saved before reset?');
         }
 
         function dismissDashboardRestoreBanner() {
@@ -2784,7 +2728,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             </div>
                             <div>
                                 <h4 class="text-sm font-serif font-bold text-[#181B18] dark:text-[#EFECE4] flex items-center gap-2 flex-wrap">
-                                    <span>${isML ? 'മുൻപത്തെ ടൈംടേബിൾ തിരിച്ചെടുക്കാം' : "Yesterday's Reset Timetable Available"}</span>
+                                    <span>${isML ? 'മുൻപത്തെ ടൈംടേബിൾ തിരിച്ചെടുക്കാം' : "Saved timetable available"}</span>
                                     <span class="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FFFFFF]/70 dark:bg-[#181A17] text-[#9C6418] dark:text-[#DFAC54] border border-[#DEC59A] dark:border-[rgba(223,172,84,0.3)]">${isML ? 'ലഭ്യം' : 'Ready to Restore'}</span>
                                 </h4>
                                 <p class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5">
@@ -2795,7 +2739,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
                             <button type="button" onclick="${isReset ? 'restorePreResetSnapshot()' : 'restorePreviousPlan()'}" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2 bg-[#9C6418] hover:bg-[#7E4F10] dark:bg-[#DFAC54] dark:hover:bg-[#E8BC6E] active:scale-95 text-white dark:text-[#141513] text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                                <span>${isML ? 'ടൈംടേബിൾ തിരിച്ചെടുക്കുക' : 'Restore Timetable'}</span>
+                                <span>${isML ? 'ടൈംടേബിൾ തിരിച്ചെടുക്കുക' : 'Preview recovery copy'}</span>
                             </button>
                             <button type="button" onclick="openSettingsModal()" class="min-h-[44px] px-3 py-2 text-[#181B18] dark:text-[#EFECE4] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-xs font-bold rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] transition flex items-center gap-1 cursor-pointer" title="Settings">
                                 <span>Settings</span>
@@ -2812,29 +2756,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         }
 
         async function checkCloudArchiveForBanner() {
-            if (typeof currentUser === 'undefined' || usingGuestPlan || !currentUser || typeof db === 'undefined' || !db) return;
-            if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('mpt_dismissed_restore_banner') === 'true') return;
-            if (typeof document === 'undefined') return;
-            const existingBanner = document.getElementById('dashboard-restore-banner');
-            if (existingBanner) return;
-            try {
-                const owner = currentUser.uid;
-                const archiveDoc = await db.collection('user_archives').doc(owner).get();
-                if (usingGuestPlan || currentUser?.uid !== owner) return;
-                if (archiveDoc.exists) {
-                    const snap = archiveDoc.data();
-                    if (snap && snap.state && Array.isArray(snap.state.plan) && snap.state.plan.length > 0) {
-                        try {
-                            localStorage.setItem('mpt_pre_reset_snapshot', JSON.stringify(snap));
-                        } catch (_) {}
-                        if (currentView === 'today' && typeof renderApp === 'function') {
-                            renderApp();
-                        }
-                    }
-                }
-            } catch (err) {
-                console.warn("Cloud archive banner note:", err);
-            }
+            const owner = activeRecoveryOwner();
+            if (!owner || !db || sessionStorage.getItem('mpt_dismissed_restore_banner') === 'true') return;
+            const snapshot = await getPreResetRecovery(owner);
+            if (snapshot && activeRecoveryOwner() === owner && currentView === 'today') renderApp();
         }
 
         function compactPlanToToday() {
@@ -3469,10 +3394,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 const snapshotRaw = localStorage.getItem('mpt_previous_plan_snapshot');
                 if (snapshotRaw) {
                     try {
-                        const snap = JSON.parse(snapshotRaw);
+                        const snap = readRecoverySnapshot('mpt_previous_plan_snapshot', activeRecoveryOwner());
+                        if (!snap) throw new Error('Recovery copy unavailable');
                         restoreBox.classList.remove('hidden');
                         const sub = document.getElementById('regenerate-restore-sub');
-                        if (sub) sub.textContent = `Previous plan saved ${snap.formattedDate || ''} ${snap.formattedTime || ''}`;
+                        if (sub) sub.textContent = describeRecoverySnapshot(snap);
                     } catch (e) {
                         restoreBox.classList.add('hidden');
                     }
@@ -3481,43 +3407,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 }
             }
 
-            // Show pre-reset restore box if available
             const undoResetBox = document.getElementById('regenerate-undo-reset-box');
-            if (undoResetBox) {
-                let snap = null;
-                const preResetRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_pre_reset_snapshot') : null;
-                if (preResetRaw) {
-                    try {
-                        snap = JSON.parse(preResetRaw);
-                    } catch (e) {
-                        snap = null;
-                    }
-                }
-                if (snap && snap.state && Array.isArray(snap.state.plan)) {
-                    undoResetBox.classList.remove('hidden');
-                    const sub = document.getElementById('regenerate-undo-reset-sub');
-                    const dateStr = snap.formattedDate || (snap.resetAt ? new Date(snap.resetAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
-                    if (sub) sub.textContent = `Pre-reset timetable saved from ${dateStr} at ${snap.formattedTime || ''}`;
-                } else if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof db !== 'undefined' && db) {
-                    undoResetBox.classList.add('hidden');
-                    const owner = currentUser.uid;
-                    db.collection('user_archives').doc(owner).get().then(doc => {
-                        if (usingGuestPlan || currentUser?.uid !== owner) return;
-                        if (doc && doc.exists) {
-                            const cloudSnap = doc.data();
-                            if (cloudSnap && cloudSnap.state && Array.isArray(cloudSnap.state.plan)) {
-                                try { localStorage.setItem('mpt_pre_reset_snapshot', JSON.stringify(cloudSnap)); } catch(_) {}
-                                undoResetBox.classList.remove('hidden');
-                                const sub = document.getElementById('regenerate-undo-reset-sub');
-                                const dateStr = cloudSnap.formattedDate || (cloudSnap.resetAt ? new Date(cloudSnap.resetAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
-                                if (sub) sub.textContent = `Cloud pre-reset timetable saved from ${dateStr} at ${cloudSnap.formattedTime || ''}`;
-                            }
-                        }
-                    }).catch(() => {});
-                } else {
-                    undoResetBox.classList.add('hidden');
-                }
-            }
+            if (undoResetBox) showResetRecoveryOption(undoResetBox, 'regenerate-undo-reset-sub');
+
 
             document.getElementById('regenerate-modal').classList.remove('hidden');
             document.getElementById('regenerate-modal').classList.add('flex');
@@ -4024,7 +3916,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             const desc = isML
                                 ? `${dateStr}-ലെ നിങ്ങളുടെ മുൻപത്തെ പഠന ടൈംടേബിൾ (${completedCount}/${totalCount} ടാസ്കുകൾ പൂർത്തിയായത്) സൂക്ഷിച്ചിട്ടുണ്ട്.`
                                 : `Your previous study timetable from ${dateStr} (${completedCount}/${totalCount} tasks completed) is saved.`;
-                            const btnText = isML ? '↺ മുൻപത്തെ പ്ലാൻ തിരിച്ചെടുക്കുക' : '↺ Restore Previous Plan';
+                            const btnText = isML ? '↺ മുൻപത്തെ പ്ലാൻ തിരിച്ചെടുക്കുക' : 'Preview pre-reset timetable';
 
                             preResetBannerHtml = `
                                 <div id="pre-reset-restore-banner" class="max-w-2xl mx-auto mb-5 bg-[#F6EEDC] dark:bg-[rgba(223,172,84,0.14)] border border-[#DEC59A] dark:border-[rgba(223,172,84,0.32)] rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-fade-in-up" role="alert" aria-live="polite">
@@ -4459,10 +4351,20 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     grade: examGrade, stream: appState.stream, targetTerm: appState.targetTerm || 3,
                     studyChapterIds: appState.studyChapterIds,
                 }).map(task => task.id) : undefined;
+                const pendingCsDays = appState.plan
+                    .map(day => ({
+                        date: day.date,
+                        tasks: (day.tasks || []).filter(task => task.grade === examGrade && task.subject === 'Computer Science' &&
+                            !task.completed && !task.isImprovement && !task.isRevision && !task.isExamEveTask),
+                    })).filter(day => day.tasks.length > 0);
+                const extraCsDays = [
+                    ...pendingCsDays.filter(day => day.date >= localToday),
+                    ...pendingCsDays.filter(day => day.date < localToday),
+                ];
                 mountCsStudy(container.querySelector?.('[data-cs-study]'), {
                     grade: examGrade, today: localToday, tasks: todayPlan?.tasks ?? [], deadline: sprintDeadline,
                     daysToExam: examDaysLeft, examDays, examTerm: appState.targetTerm || 3,
-                    examTaskIds: scopedStudyTasks, isML, db, uid: usingGuestPlan ? undefined : currentUser?.uid,
+                    examTaskIds: scopedStudyTasks, extraCsDays, isML, db, uid: usingGuestPlan ? undefined : currentUser?.uid,
                 });
                 (container.querySelectorAll?.('[data-pending-task]') ?? []).forEach(button => {
                     button.addEventListener('click', () => {
@@ -5319,7 +5221,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             setText('settings-reset-hint', isML ? ML_I18N.settingsModal.resetHint : 'Clear current timetable to start fresh');
             setText('settings-reset-btn-text', isML ? ML_I18N.settingsModal.resetBtn : 'Start new plan');
             setText('settings-undo-reset-title', isML ? 'റീസെറ്റ് തിരിച്ചെടുക്കുക' : 'Undo Recent Reset');
-            setText('settings-undo-reset-btn-text', isML ? 'തിരിച്ചെടുക്കുക' : 'Restore');
+            setText('settings-undo-reset-btn-text', isML ? 'പ്ലാൻ കാണുക' : 'Preview');
             setText('settings-done-btn', isML ? ML_I18N.settingsModal.doneBtn : 'Done');
 
             // 7. Regenerate / Edit Plan Modal Localization
@@ -5331,7 +5233,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             setText('regenerate-modal-subtitle', isML ? ML_I18N.regenerateModal.subtitle : 'Adjust your completed chapters, exam date, and study pace');
             setText('regenerate-completed-label', isML ? ML_I18N.regenerateModal.completedUpTo : 'Keep Schedule History Completed Up To:');
             setText('regenerate-revision-note', isML ? ML_I18N.regenerateModal.guaranteedRevision : 'Guaranteed Revision Days: Mock and spaced revision buffer days stay protected before your target date.');
-            setText('regenerate-undo-reset-btn-text', isML ? '↺ റീസെറ്റ് ചെയ്ത പ്ലാൻ തിരിച്ചെടുക്കുക' : 'Undo Recent Reset & Restore');
+            setText('regenerate-undo-reset-btn-text', isML ? '↺ റീസെറ്റ് ചെയ്ത പ്ലാൻ തിരിച്ചെടുക്കുക' : 'Preview pre-reset timetable');
             setText('regenerate-cancel-btn', isML ? ML_I18N.regenerateModal.cancelBtn : 'Cancel');
             setText('regenerate-confirm-btn', isML ? ML_I18N.regenerateModal.rebalanceBtn : 'Save & Rebuild Plan');
             setText('adjust-chapters-done-btn', isML ? 'തിരഞ്ഞെടുപ്പ് സൂക്ഷിക്കുക' : 'Done Selecting');
@@ -5460,10 +5362,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 const snapshotRaw = localStorage.getItem('mpt_previous_plan_snapshot');
                 if (snapshotRaw) {
                     try {
-                        const snap = JSON.parse(snapshotRaw);
+                        const snap = readRecoverySnapshot('mpt_previous_plan_snapshot', activeRecoveryOwner());
+                        if (!snap) throw new Error('Recovery copy unavailable');
                         restoreRow.classList.remove('hidden');
                         const hint = document.getElementById('settings-restore-plan-hint');
-                        if (hint) hint.textContent = `Saved from ${snap.formattedDate || ''} at ${snap.formattedTime || ''}`;
+                        if (hint) hint.textContent = describeRecoverySnapshot(snap);
                     } catch (e) {
                         restoreRow.classList.add('hidden');
                     }
@@ -5472,50 +5375,23 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 }
             }
 
-            // Pre-reset undo row in Settings
             const undoResetRow = document.getElementById('settings-undo-reset-row');
-            if (undoResetRow) {
-                let snap = null;
-                const preResetRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_pre_reset_snapshot') : null;
-                if (preResetRaw) {
-                    try {
-                        snap = JSON.parse(preResetRaw);
-                    } catch (e) {
-                        snap = null;
-                    }
-                }
-                if (snap && snap.state && Array.isArray(snap.state.plan)) {
-                    undoResetRow.classList.remove('hidden');
-                    const hint = document.getElementById('settings-undo-reset-hint');
-                    const dateStr = snap.formattedDate || (snap.resetAt ? new Date(snap.resetAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
-                    if (hint) {
-                        hint.textContent = `Undo Recent Reset: Restore timetable from ${dateStr}`;
-                    }
-                } else if (typeof currentUser !== 'undefined' && !usingGuestPlan && currentUser && typeof db !== 'undefined' && db) {
-                    undoResetRow.classList.add('hidden');
-                    const owner = currentUser.uid;
-                    db.collection('user_archives').doc(owner).get().then(doc => {
-                        if (usingGuestPlan || currentUser?.uid !== owner) return;
-                        if (doc && doc.exists) {
-                            const cloudSnap = doc.data();
-                            if (cloudSnap && cloudSnap.state && Array.isArray(cloudSnap.state.plan)) {
-                                try { localStorage.setItem('mpt_pre_reset_snapshot', JSON.stringify(cloudSnap)); } catch(_) {}
-                                undoResetRow.classList.remove('hidden');
-                                const hint = document.getElementById('settings-undo-reset-hint');
-                                const dateStr = cloudSnap.formattedDate || (cloudSnap.resetAt ? new Date(cloudSnap.resetAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '');
-                                if (hint) {
-                                    hint.textContent = `Undo Recent Reset: Restore timetable from ${dateStr}`;
-                                }
-                            }
-                        }
-                    }).catch(() => {});
-                } else {
-                    undoResetRow.classList.add('hidden');
-                }
-            }
+            if (undoResetRow) showResetRecoveryOption(undoResetRow, 'settings-undo-reset-hint');
 
             updateThemeUI(getThemePreference());
             applyAppLanguage(getAppLanguage());
+        }
+
+        function showResetRecoveryOption(row, hintId) {
+            const owner = activeRecoveryOwner();
+            const render = snapshot => {
+                if (activeRecoveryOwner() !== owner) return;
+                row.classList.toggle('hidden', !snapshot);
+                const hint = document.getElementById(hintId);
+                if (hint && snapshot) hint.textContent = describeRecoverySnapshot(snapshot);
+            };
+            render(readRecoverySnapshot('mpt_pre_reset_snapshot', owner));
+            if (owner) void getPreResetRecovery(owner).then(render);
         }
 
         function selectSettingsStudyPace(pace) {

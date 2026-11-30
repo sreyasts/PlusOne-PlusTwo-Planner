@@ -11,7 +11,13 @@
         "channel": "Xylem Plus One",
         "publishedAt": "2026-08-10",
         "durationSeconds": 7820,
-        "language": "ml"
+        "language": "ml",
+        "metrics": {
+          "views": 35540,
+          "likes": 748,
+          "comments": 72,
+          "checkedOn": "2026-11-30"
+        }
       },
       "reviewedAt": "2026-11-30",
       "coverageNote": "This first-term source teaches early revised chapters and does not teach the Plus One Python units. The plan must continue with chapter clips and prepared notes for remaining topics.",
@@ -52,7 +58,13 @@
         "channel": "Exam Winner Plus Two",
         "publishedAt": "2026-03-01",
         "durationSeconds": 12516,
-        "language": "ml"
+        "language": "ml",
+        "metrics": {
+          "views": 43709,
+          "likes": 1430,
+          "comments": 164,
+          "checkedOn": "2026-11-30"
+        }
       },
       "reviewedAt": "2026-11-30",
       "coverageNote": "The verified sections map to the established Plus Two syllabus for 2026–27. Some sections include exam revision rather than a full worked lesson. Use the assigned practice and the notes for outcomes outside these ranges.",
@@ -163,6 +175,12 @@
           "endSeconds": 3496,
           "mode": "both",
           "language": "ml",
+          "metrics": {
+            "views": 45880,
+            "likes": 892,
+            "comments": 53,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube automatic captions are in Malayalam. From 56:57, the instructor introduces the stored-program computer and explains that instructions and data share memory. The architecture diagram discussion ends around 58:15."
         }
@@ -198,6 +216,12 @@
           "endSeconds": 821,
           "mode": "learn",
           "language": "ml",
+          "metrics": {
+            "views": 12468,
+            "likes": 180,
+            "comments": 13,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube identifies Malayalam audio. The Malayalam automatic captions cover bases and significant digits at the start, worked conversions among binary, octal, decimal and hexadecimal, then introduce signed representation around 13:42. These base-conversion outcomes transfer to the revised curriculum."
         },
@@ -210,6 +234,12 @@
           "endSeconds": 355,
           "mode": "review",
           "language": "ml",
+          "metrics": {
+            "views": 12468,
+            "likes": 180,
+            "comments": 13,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions show decimal-to-binary conversion from 2:30 and binary-to-decimal conversion from 5:08. The selected arithmetic examples also apply to the revised curriculum, although the full upload is tagged for Improvement."
         }
@@ -235,7 +265,26 @@
         "answer": "Fetch → decode → execute. The arithmetic logic unit (ALU) performs the addition.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "CvfvvEsYIKE",
+          "channel": "Xylem Plus One",
+          "publishedAt": "2026-08-10",
+          "durationSeconds": 7820,
+          "language": "ml",
+          "metrics": {
+            "views": 35540,
+            "likes": 748,
+            "comments": 72,
+            "checkedOn": "2026-11-30"
+          },
+          "startSeconds": 5934,
+          "endSeconds": 6145,
+          "evidence": "Malayalam captions identify registers, the ALU and control unit and trace instruction fetch, decode and execution.",
+          "mode": "both",
+          "reviewedAt": "2026-11-30"
+        }
+      ]
     },
     {
       "id": "plus-one-python-execution",
@@ -267,6 +316,12 @@
           "endSeconds": 1529,
           "mode": "both",
           "language": "ml",
+          "metrics": {
+            "views": 16868,
+            "likes": 317,
+            "comments": 27,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube identifies Malayalam audio. The selected range contains a demonstration with an interactive print example around 23:50 and the equivalent saved script running by 25:26, as shown by Malayalam automatic captions."
         }
@@ -296,7 +351,26 @@
         "answer": "It displays 83. Use print(int(input()) + 3).",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "ydAmEixGmJQ",
+          "channel": "Ground Up",
+          "publishedAt": "2026-11-08",
+          "durationSeconds": 1301,
+          "startSeconds": 976,
+          "endSeconds": 1253,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions start the input() lesson at 16:16, show that it returns text, and demonstrate int() and a printed result before the closing examples.",
+          "metrics": {
+            "views": 714,
+            "likes": 27,
+            "comments": 18,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-expressions",
@@ -348,7 +422,44 @@
         "answer": "With mark = 75, it prints B. With mark = 74, it prints C because both conditions are false.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "98UgEXjpe9E",
+          "channel": "Ground Up",
+          "publishedAt": "2026-11-19",
+          "durationSeconds": 713,
+          "startSeconds": 0,
+          "endSeconds": 713,
+          "mode": "learn",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions trace an if–elif–else mark example and a second positive, negative or zero program, including the cases where earlier conditions fail.",
+          "metrics": {
+            "views": 321,
+            "likes": 15,
+            "comments": 5,
+            "checkedOn": "2026-11-30"
+          }
+        },
+        {
+          "id": "98UgEXjpe9E",
+          "channel": "Ground Up",
+          "publishedAt": "2026-11-19",
+          "durationSeconds": 713,
+          "startSeconds": 13,
+          "endSeconds": 428,
+          "mode": "review",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions build and trace the if–elif–else mark example, including a run where all conditions are false, before switching problems.",
+          "metrics": {
+            "views": 321,
+            "likes": 15,
+            "comments": 5,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-function-return",
@@ -374,7 +485,26 @@
         "answer": "def square(n):\n    return n * n\nThe call prints 17.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uGjBHGMyF2c",
+          "channel": "Tech with Ranya",
+          "publishedAt": "2026-11-25",
+          "durationSeconds": 984,
+          "startSeconds": 419,
+          "endSeconds": 632,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions show parameters passed to a function, a sum returned with return, and the caller assigning and using that returned value.",
+          "metrics": {
+            "views": 113,
+            "likes": 1,
+            "comments": 1,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-string-slice",
@@ -400,7 +530,26 @@
         "answer": "word[2] is 'M', word[-2] is 'E', and word[1:4] is 'OMP'.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "6-sqjvMTQ-U",
+          "channel": "JishnuGeeks",
+          "publishedAt": "2026-03-15",
+          "durationSeconds": 597,
+          "startSeconds": 10,
+          "endSeconds": 153,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions introduce quoted strings, indexing and extracting selected characters with a slice. The range ends as the source switches to lists.",
+          "metrics": {
+            "views": 105,
+            "likes": 2,
+            "comments": 1,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-list-index",
@@ -426,7 +575,24 @@
         "answer": "The final list is [7, 12, 9, 10]. scores[1:3] is [12, 9].",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "LPfIWcS9XaQ",
+          "channel": "Tech with Ranya",
+          "publishedAt": "2026-11-17",
+          "durationSeconds": 1382,
+          "startSeconds": 173,
+          "endSeconds": 763,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions identify lists as ordered and mutable, trace indexed access and item replacement, and demonstrate positive and negative slicing.",
+          "metrics": {
+            "views": 11,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-tuple",
@@ -452,7 +618,25 @@
         "answer": "t[-1] gives 'blue'. Assignment to a tuple element raises TypeError. The one-item tuple is ('red',).",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "UgcgxcGbb78",
+          "channel": "Tech with Ranya",
+          "publishedAt": "2026-11-19",
+          "durationSeconds": 970,
+          "startSeconds": 292,
+          "endSeconds": 562,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions demonstrate tuple creation, indexing and immutability with a small data example.",
+          "metrics": {
+            "views": 21,
+            "likes": 1,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-dict",
@@ -556,7 +740,26 @@
         "answer": "0, 1 and 0, respectively.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "CvfvvEsYIKE",
+          "channel": "Xylem Plus One",
+          "publishedAt": "2026-08-10",
+          "durationSeconds": 7820,
+          "language": "ml",
+          "metrics": {
+            "views": 35540,
+            "likes": 748,
+            "comments": 72,
+            "checkedOn": "2026-11-30"
+          },
+          "startSeconds": 5117,
+          "endSeconds": 5461,
+          "evidence": "Malayalam captions follow the gate definition and worked AND, OR and NOT examples through the move to practice questions.",
+          "mode": "both",
+          "reviewedAt": "2026-11-30"
+        }
+      ]
     },
     {
       "id": "plus-one-memory-hierarchy",
@@ -582,7 +785,26 @@
         "answer": "RAM holds the program's current working data. Persistent storage, such as an SSD, keeps saved files.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "CvfvvEsYIKE",
+          "channel": "Xylem Plus One",
+          "publishedAt": "2026-08-10",
+          "durationSeconds": 7820,
+          "language": "ml",
+          "metrics": {
+            "views": 35540,
+            "likes": 748,
+            "comments": 72,
+            "checkedOn": "2026-11-30"
+          },
+          "startSeconds": 6521,
+          "endSeconds": 6779,
+          "evidence": "Malayalam captions contrast RAM, ROM and cache, then discuss hard-drive and SSD storage.",
+          "mode": "both",
+          "reviewedAt": "2026-11-30"
+        }
+      ]
     },
     {
       "id": "plus-one-python-mutability",
@@ -660,7 +882,25 @@
         "answer": "import math\nprint(math.sqrt(81))\nThe module is math and the function is sqrt.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "CGkaHTpb4AM",
+          "channel": "Tech with Ranya",
+          "publishedAt": "2026-11-26",
+          "durationSeconds": 1126,
+          "startSeconds": 365,
+          "endSeconds": 536,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions explain standard-library modules, show import math and a module-qualified square-root call, and contrast importing the function directly.",
+          "metrics": {
+            "views": 93,
+            "comments": 1,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-string-methods",
@@ -712,7 +952,24 @@
         "answer": "x is 3. The final list is [1, 2, 4].",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "LPfIWcS9XaQ",
+          "channel": "Tech with Ranya",
+          "publishedAt": "2026-11-17",
+          "durationSeconds": 1382,
+          "startSeconds": 808,
+          "endSeconds": 1105,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions show distinct append and extend examples and how pop removes and returns the final item.",
+          "metrics": {
+            "views": 11,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-tuple-unpack",
@@ -852,6 +1109,12 @@
           "endSeconds": 542,
           "mode": "both",
           "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions begin the structure definition at 2:58, cover member access and a comparison with arrays, and conclude the structure section by 9:02 before pointers."
         }
@@ -877,7 +1140,26 @@
         "answer": "Polymorphism explains the different behavior of area under a common interface. Inheritance lets Circle and Rectangle derive from Shape.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "vSKHdYDEG-U",
+          "channel": "Eduport Plus Two",
+          "publishedAt": "2024-07-29",
+          "durationSeconds": 3244,
+          "startSeconds": 1276,
+          "endSeconds": 2650,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-30",
+          "evidence": "Malayalam captions introduce abstraction and encapsulation from 21:18, teach inheritance from 30:50, and define polymorphism and its forms from 40:05.",
+          "metrics": {
+            "views": 27532,
+            "likes": 1559,
+            "comments": 71,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-stack-trace",
@@ -909,6 +1191,12 @@
           "endSeconds": 2296,
           "mode": "both",
           "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions introduce stacks at 34:31, explain last-in first-out, push, pop, overflow and underflow, and move to queues at 38:17."
         }
@@ -964,7 +1252,26 @@
         "answer": "<ul>\n  <li><a href=\"lab.html\">Lab guide</a></li>\n</ul>",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
+          "startSeconds": 3850,
+          "endSeconds": 4109,
+          "evidence": "Malayalam captions cover bullet lists, ordered lists and the next worked topic of links.",
+          "mode": "both",
+          "reviewedAt": "2026-11-30"
+        }
+      ]
     },
     {
       "id": "plus-two-javascript-loop",
@@ -1024,7 +1331,26 @@
         "reference": "March 2026, SY-230, question 24, paraphrased",
         "marks": 3
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
+          "startSeconds": 4968,
+          "endSeconds": 5140,
+          "evidence": "Malayalam captions define hosting and compare shared, dedicated and virtual private server hosting.",
+          "mode": "both",
+          "reviewedAt": "2026-11-30"
+        }
+      ]
     },
     {
       "id": "plus-two-database-keys",
@@ -1146,6 +1472,12 @@
           "endSeconds": 10355,
           "mode": "both",
           "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions distinguish SaaS, PaaS and IaaS from 2:51:11 through 2:52:30 before moving to cloud advantages."
         }
@@ -1201,7 +1533,26 @@
         "answer": "Both n and *p equal 7.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
+          "startSeconds": 552,
+          "endSeconds": 722,
+          "evidence": "Malayalam captions define pointer variables and discuss declaration, the address operator and reading the pointed-to value before dynamic allocation.",
+          "mode": "both",
+          "reviewedAt": "2026-11-30"
+        }
+      ]
     },
     {
       "id": "plus-two-data-structure-classification",
@@ -1253,7 +1604,26 @@
         "answer": "The removed values are 11 and 20 in that order. The queue contains 15.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
+          "startSeconds": 2297,
+          "endSeconds": 2530,
+          "evidence": "Malayalam captions start with the FIFO analogy and then trace insertion at the rear and removal at the front.",
+          "mode": "both",
+          "reviewedAt": "2026-11-30"
+        }
+      ]
     },
     {
       "id": "plus-two-dns-and-web-pages",
@@ -1305,7 +1675,26 @@
         "answer": "<table>\n  <tr><th colspan=\"2\">Lab results</th></tr>\n  <tr><td>Python</td><td>18</td></tr>\n</table>",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
+          "startSeconds": 4119,
+          "endSeconds": 4404,
+          "evidence": "Malayalam captions introduce table rows, header/data cells, cell spanning and a worked table example.",
+          "mode": "both",
+          "reviewedAt": "2026-11-30"
+        }
+      ]
     },
     {
       "id": "plus-two-html-form-controls",
@@ -1409,7 +1798,26 @@
         "answer": "Disk storage details are physical. The table schema is logical. The marks summary is a view.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
+          "startSeconds": 8450,
+          "endSeconds": 8495,
+          "evidence": "Malayalam captions identify the physical, logical and view levels of database abstraction.",
+          "mode": "both",
+          "reviewedAt": "2026-11-30"
+        }
+      ]
     },
     {
       "id": "plus-two-sql-group-by",
@@ -1445,6 +1853,12 @@
           "endSeconds": 9466,
           "mode": "both",
           "language": "ml",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions cover aggregate functions, grouping by course, and the difference between HAVING and WHERE from 2:36:44 through 2:37:46."
         }
@@ -1532,6 +1946,12 @@
           "endSeconds": 1189,
           "mode": "learn",
           "language": "ml",
+          "metrics": {
+            "views": 23278,
+            "likes": 578,
+            "comments": 45,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube automatic captions are in Malayalam. The practical demonstration inspects the student table from 12:54, runs and checks UPDATE around 14:36–16:15, and filters and orders selected rows before the closing remarks."
         },
@@ -1544,6 +1964,12 @@
           "endSeconds": 282,
           "mode": "review",
           "language": "ml",
+          "metrics": {
+            "views": 6532,
+            "likes": 215,
+            "comments": 21,
+            "checkedOn": "2026-11-30"
+          },
           "reviewedAt": "2026-11-29",
           "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions cover employee-table SELECT and COUNT with WHERE, a CREATE TABLE example, and an UPDATE with a WHERE condition through 4:24. The lesson ends around 4:35."
         }
