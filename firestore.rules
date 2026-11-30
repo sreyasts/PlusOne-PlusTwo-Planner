@@ -74,7 +74,7 @@ service cloud.firestore {
     function hasOnlyAllowedStudyPlanFields(data) {
       let allowedKeys = [
         'plan', 'planDays', 'stream', 'grade', 'clientSessionId', 'engineVersion', 'startDate', 'deadlineDate',
-        'targetTerm', 'improvementOnly', 'completedChaptersOnInit', 'completedChapters',
+        'targetTerm', 'improvementOnly', 'completedChaptersOnInit', 'completedChapters', 'completedTasks', 'studyChapterIds', 'examCycle',
         'improvementConfig', 'revisionDaysCount', 'syllabusDaysCount', 'totalConfiguredTasks',
         'studyIntensity', 'personalization', 'diagnostics', 'scorecard', 'isValid', 'valid',
         'issues', 'validationIssues', 'isLateEveningGenerated', 'createdAt', 'lastModified',
@@ -146,6 +146,9 @@ service cloud.firestore {
       return (!('plan' in data) || (data.plan is list && data.plan.size() <= 500)) &&
              (!('planDays' in data) || (data.planDays is list && data.planDays.size() <= 500)) &&
              (!('completedChaptersOnInit' in data) || (data.completedChaptersOnInit is list && data.completedChaptersOnInit.size() <= 500)) &&
+             (!('studyChapterIds' in data) || (data.studyChapterIds is list && data.studyChapterIds.size() <= 500)) &&
+             (!('completedTasks' in data) || (data.completedTasks is list && data.completedTasks.size() <= 5000)) &&
+             (!('examCycle' in data) || data.examCycle in ['christmas', 'model', 'public', 'custom']) &&
              (!('completedChapters' in data) || (data.completedChapters is list && data.completedChapters.size() <= 500)) &&
              (!('improvementConfig' in data) || (data.improvementConfig is list && data.improvementConfig.size() <= 100)) &&
              (!('issues' in data) || (data.issues is list && data.issues.size() <= 100)) &&
@@ -221,10 +224,22 @@ service cloud.firestore {
       allow read, write: if isOwner(userId);
     }
 
-    // Support all subcollections of user data (planner_v3, settings, days, etc.)
+    match /users/{userId}/csStudyProgress/{entryId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['entryId', 'phase', 'result', 'updatedAt'])
+        && request.resource.data.entryId == entryId
+        && entryId.matches('^[a-z0-9-]{1,120}$')
+        && request.resource.data.phase in ['ready', 'learn', 'practice', 'review', 'done']
+        && request.resource.data.get('result', null) in [null, 'got-it', 'review-again']
+        && request.resource.data.updatedAt is string
+        && request.resource.data.updatedAt.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$');
+    }
+
+    // Support other subcollections of user data (planner_v3, settings, days, etc.)
     // strictly owned and accessible only by the authenticated user
     match /users/{userId}/{subcollection}/{document=**} {
-      allow read, write: if isOwner(userId);
+      allow read, write: if isOwner(userId) && subcollection != 'csStudyProgress';
     }
 
     // Support legacy focusos user migration data

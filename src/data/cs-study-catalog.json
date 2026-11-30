@@ -1,0 +1,1553 @@
+{
+  "schemaVersion": 1,
+  "marathons": [
+    {
+      "id": "plus-one-xylem-onam-2026",
+      "grade": "+1",
+      "curriculum": "2026-27",
+      "title": "Onam revision: number systems, logic and computer organisation",
+      "video": {
+        "id": "CvfvvEsYIKE",
+        "channel": "Xylem Plus One",
+        "publishedAt": "2026-08-10",
+        "durationSeconds": 7820,
+        "language": "ml"
+      },
+      "reviewedAt": "2026-11-30",
+      "coverageNote": "This first-term source teaches early revised chapters and does not teach the Plus One Python units. The plan must continue with chapter clips and prepared notes for remaining topics.",
+      "segments": [
+        {
+          "entryId": "plus-one-number-base",
+          "startSeconds": 3618,
+          "endSeconds": 3992,
+          "evidence": "Malayalam captions show worked decimal-to-binary and binary-to-decimal examples, with octal and hexadecimal conversions in between."
+        },
+        {
+          "entryId": "plus-one-boolean-gates",
+          "startSeconds": 5117,
+          "endSeconds": 5461,
+          "evidence": "Malayalam captions follow the gate definition and worked AND, OR and NOT examples through the move to practice questions."
+        },
+        {
+          "entryId": "plus-one-cpu-instruction-cycle",
+          "startSeconds": 5934,
+          "endSeconds": 6145,
+          "evidence": "Malayalam captions identify registers, the ALU and control unit and trace instruction fetch, decode and execution."
+        },
+        {
+          "entryId": "plus-one-memory-hierarchy",
+          "startSeconds": 6521,
+          "endSeconds": 6779,
+          "evidence": "Malayalam captions contrast RAM, ROM and cache, then discuss hard-drive and SSD storage."
+        }
+      ]
+    },
+    {
+      "id": "plus-two-exam-winner-march-2026",
+      "grade": "+2",
+      "curriculum": "2026-27",
+      "title": "Board exam revision with selected Computer Science topics",
+      "video": {
+        "id": "uAAHivEgYoA",
+        "channel": "Exam Winner Plus Two",
+        "publishedAt": "2026-03-01",
+        "durationSeconds": 12516,
+        "language": "ml"
+      },
+      "reviewedAt": "2026-11-30",
+      "coverageNote": "The verified sections map to the established Plus Two syllabus for 2026–27. Some sections include exam revision rather than a full worked lesson. Use the assigned practice and the notes for outcomes outside these ranges.",
+      "segments": [
+        {
+          "entryId": "plus-two-cpp-structure",
+          "startSeconds": 177,
+          "endSeconds": 542,
+          "evidence": "Malayalam captions define C++ structures, cover member access and compare structures with arrays before switching to pointers."
+        },
+        {
+          "entryId": "plus-two-cpp-pointer",
+          "startSeconds": 552,
+          "endSeconds": 722,
+          "evidence": "Malayalam captions define pointer variables and discuss declaration, the address operator and reading the pointed-to value before dynamic allocation."
+        },
+        {
+          "entryId": "plus-two-data-structure-classification",
+          "startSeconds": 1815,
+          "endSeconds": 1942,
+          "evidence": "Malayalam captions distinguish simple and compound data structures and introduce linear and non-linear forms with examples."
+        },
+        {
+          "entryId": "plus-two-stack-trace",
+          "startSeconds": 2071,
+          "endSeconds": 2296,
+          "evidence": "Malayalam captions cover LIFO, PUSH, POP, overflow and underflow before the switch to queues."
+        },
+        {
+          "entryId": "plus-two-queue-trace",
+          "startSeconds": 2297,
+          "endSeconds": 2530,
+          "evidence": "Malayalam captions start with the FIFO analogy and then trace insertion at the rear and removal at the front."
+        },
+        {
+          "entryId": "plus-two-dns-and-web-pages",
+          "startSeconds": 3175,
+          "endSeconds": 3279,
+          "evidence": "Malayalam captions discuss assigning a server domain name and IP address, then contrast static and dynamic pages."
+        },
+        {
+          "entryId": "plus-two-html-link",
+          "startSeconds": 3850,
+          "endSeconds": 4109,
+          "evidence": "Malayalam captions cover bullet lists, ordered lists and the next worked topic of links."
+        },
+        {
+          "entryId": "plus-two-html-table-cells",
+          "startSeconds": 4119,
+          "endSeconds": 4404,
+          "evidence": "Malayalam captions introduce table rows, header/data cells, cell spanning and a worked table example."
+        },
+        {
+          "entryId": "plus-two-hosting-models",
+          "startSeconds": 4968,
+          "endSeconds": 5140,
+          "evidence": "Malayalam captions define hosting and compare shared, dedicated and virtual private server hosting."
+        },
+        {
+          "entryId": "plus-two-database-abstraction",
+          "startSeconds": 8450,
+          "endSeconds": 8495,
+          "evidence": "Malayalam captions identify the physical, logical and view levels of database abstraction."
+        },
+        {
+          "entryId": "plus-two-sql-group-by",
+          "startSeconds": 9403,
+          "endSeconds": 9466,
+          "evidence": "Malayalam captions cover aggregate calculations, grouping and the distinction between WHERE and HAVING."
+        },
+        {
+          "entryId": "plus-two-cloud-services",
+          "startSeconds": 10270,
+          "endSeconds": 10355,
+          "evidence": "Malayalam captions distinguish SaaS, PaaS and IaaS immediately before discussing cloud advantages."
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "plus-one-stored-program",
+      "grade": "+1",
+      "chapterNumber": 1,
+      "term": 1,
+      "taskIds": ["+1_Computer_Science_1_P1"],
+      "curriculum": "2026-27",
+      "title": "Explain the stored-program computer",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": ["Identify the main units of a computer", "Explain how instructions and data are stored"],
+      "note": {
+        "minutes": 3,
+        "body": "A stored-program computer keeps program instructions and data in memory. The control unit fetches and decodes an instruction. The arithmetic logic unit performs operations such as addition or comparison. Input supplies the data. Output presents the result. Trace these units for a program that takes two numbers and displays their sum."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "A program reads two numbers and prints their sum. Which unit performs the addition, and what two kinds of information are held in memory while the program runs?",
+        "answer": "The arithmetic logic unit performs the addition. Memory holds program instructions and data.",
+        "origin": "original"
+      },
+      "videos": [
+        {
+          "id": "bwxBn_H_q8E",
+          "channel": "Xylem Plus One",
+          "publishedAt": "2026-06-27",
+          "durationSeconds": 3620,
+          "startSeconds": 3417,
+          "endSeconds": 3496,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube automatic captions are in Malayalam. From 56:57, the instructor introduces the stored-program computer and explains that instructions and data share memory. The architecture diagram discussion ends around 58:15."
+        }
+      ]
+    },
+    {
+      "id": "plus-one-number-base",
+      "grade": "+1",
+      "chapterNumber": 2,
+      "term": 1,
+      "taskIds": ["+1_Computer_Science_2_P1"],
+      "curriculum": "2026-27",
+      "title": "Convert between binary and decimal",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": ["Use place values to convert a binary number to decimal", "Use remainders or place values to convert decimal to binary"],
+      "note": {
+        "minutes": 3,
+        "body": "From right to left, binary places are worth 1, 2, 4, 8, 16 and so on. Add just the values with a 1. For decimal to binary, divide by 2 repeatedly and read the remainders last to first. For example, binary 1101 is 8 + 4 + 1 = 13 in decimal."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Convert binary 10110 to decimal, then convert decimal 25 to binary. Show one step that justifies each answer.",
+        "answer": "10110₂ = 16 + 4 + 2 = 22₁₀. 25₁₀ = 16 + 8 + 1 = 11001₂.",
+        "origin": "original"
+      },
+      "videos": [
+        {
+          "id": "FPhrsxmauvY",
+          "channel": "Xylem Plus Two",
+          "publishedAt": "2026-09-05",
+          "durationSeconds": 1529,
+          "startSeconds": 23,
+          "endSeconds": 821,
+          "mode": "learn",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube identifies Malayalam audio. The Malayalam automatic captions cover bases and significant digits at the start, worked conversions among binary, octal, decimal and hexadecimal, then introduce signed representation around 13:42. These base-conversion outcomes transfer to the revised curriculum."
+        },
+        {
+          "id": "FPhrsxmauvY",
+          "channel": "Xylem Plus Two",
+          "publishedAt": "2026-09-05",
+          "durationSeconds": 1529,
+          "startSeconds": 145,
+          "endSeconds": 355,
+          "mode": "review",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions show decimal-to-binary conversion from 2:30 and binary-to-decimal conversion from 5:08. The selected arithmetic examples also apply to the revised curriculum, although the full upload is tagged for Improvement."
+        }
+      ]
+    },
+    {
+      "id": "plus-one-cpu-instruction-cycle",
+      "grade": "+1",
+      "chapterNumber": 3,
+      "term": 1,
+      "taskIds": ["+1_Computer_Science_3_P1"],
+      "curriculum": "2026-27",
+      "title": "Trace the CPU instruction cycle",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": ["Distinguish the control unit, ALU and registers", "Describe fetching, decoding and executing an instruction"],
+      "note": {
+        "minutes": 3,
+        "body": "The control unit coordinates fetching an instruction from memory, decoding it and directing its execution. CPU registers hold small amounts of data and instructions close to the processing hardware. The arithmetic logic unit (ALU) handles arithmetic and logical operations during execution."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Put decode, execute and fetch in order. Name the CPU component that performs an addition when an ADD instruction executes.",
+        "answer": "Fetch → decode → execute. The arithmetic logic unit (ALU) performs the addition.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-execution",
+      "grade": "+1",
+      "chapterNumber": 4,
+      "term": 1,
+      "taskIds": ["+1_Computer_Science_4_P1"],
+      "curriculum": "2026-27",
+      "title": "Run Python in the shell and from a script",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": ["Distinguish interactive mode from script mode", "Predict the output of a simple print statement"],
+      "note": {
+        "minutes": 3,
+        "body": "In interactive mode, enter a statement at the Python prompt (>>>) and see its result immediately. For a script, put the statements in a .py file, save the file, and run it. Use the shell to try a single statement and a script to keep code you can run again. Try print(6 * 7) from the shell and from a script. Both print 42."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "A script contains print(4 + 3) and then print(4 * 3) on separate lines. Without running it, write both output lines and name the Python mode you would use to save and rerun the program.",
+        "answer": "7 on the first line and 12 on the second. Use script mode and save the program in a .py file.",
+        "origin": "original"
+      },
+      "videos": [
+        {
+          "id": "XkEnsD_UxCA",
+          "channel": "Xylem Plus One",
+          "publishedAt": "2026-05-24",
+          "durationSeconds": 2035,
+          "startSeconds": 1371,
+          "endSeconds": 1529,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube identifies Malayalam audio. The selected range contains a demonstration with an interactive print example around 23:50 and the equivalent saved script running by 25:26, as shown by Malayalam automatic captions."
+        }
+      ]
+    },
+    {
+      "id": "plus-one-python-input",
+      "grade": "+1",
+      "chapterNumber": 4,
+      "term": 1,
+      "taskIds": [
+        "+1_Computer_Science_4_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Read input and convert it before doing arithmetic",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Convert input text to an integer"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "input() returns text, even if the user types digits. Use int(input()) to read a whole number before arithmetic. If the user enters 5, then input() + '2' joins text to produce '52', while int(input()) + 2 adds numbers to produce 7. Test the two examples separately."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "The user enters 8. What does print(input() + '3') display? Rewrite the expression so the result is 11.",
+        "answer": "It displays 83. Use print(int(input()) + 3).",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-expressions",
+      "grade": "+1",
+      "chapterNumber": 5,
+      "term": 1,
+      "taskIds": [
+        "+1_Computer_Science_5_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace Python expressions and types",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Apply arithmetic precedence and distinguish numeric and string operations"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Python applies multiplication before addition. Parentheses change the order. The operator + adds numbers or joins two strings. Use int('12') for the integer 12 and str(12) for the string '12'. Predict the value and type before running each example."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Evaluate 2 + 3 * 4, (2 + 3) * 4 and '2' + '3'. Give the type of each result.",
+        "answer": "14 (int), 20 (int), and '23' (str).",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-branches",
+      "grade": "+1",
+      "chapterNumber": 6,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_6_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace an if, elif and else chain",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Identify the first true branch in an if statement"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "An if–elif–else chain checks its conditions in order. Once a condition is true, Python executes its indented block and skips the remaining branches. The else block runs if every earlier condition is false. To test thresholds, try values just below, exactly on and just above the boundary."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "What is printed when mark is 75? What changes if it becomes 74?\nif mark >= 90:\n    print('A')\nelif mark >= 75:\n    print('B')\nelse:\n    print('C')",
+        "answer": "With mark = 75, it prints B. With mark = 74, it prints C because both conditions are false.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-function-return",
+      "grade": "+1",
+      "chapterNumber": 7,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_7_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Use parameters and a return value",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Trace a function call and use its returned result"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A parameter names the value a function receives. The return statement sends a value back to the caller. For example:\ndef double(n):\n    return n * 2\nThe call double(5) gives the caller 10. In contrast, print displays a result on the screen."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Define a function square(n) that returns the square of n. Predict the output of print(square(4) + 1).",
+        "answer": "def square(n):\n    return n * n\nThe call prints 17.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-string-slice",
+      "grade": "+1",
+      "chapterNumber": 8,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_8_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Read Python string indices and slices",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Use a positive index, a negative index and a slice"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "The first character of a Python string is at index 0. Index -1 picks the last character. A slice s[start:stop] includes start and excludes stop. For s = 'PYTHON', s[0] is 'P', s[-1] is 'N', and s[1:4] is 'YTH'."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "For word = 'COMPUTER', give word[2], word[-2] and word[1:4].",
+        "answer": "word[2] is 'M', word[-2] is 'E', and word[1:4] is 'OMP'.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-list-index",
+      "grade": "+1",
+      "chapterNumber": 9,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_9_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Read and change Python list elements",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Use indexing, slicing and indexed assignment on a list"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A list is an ordered, changeable collection. Start indexing at zero. A slice takes elements up to, but excluding, the stop index. Use an assignment such as scores[1] = 10 to replace the second element. Trace the list after each instruction."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Start with scores = [7, 8, 9, 10]. Execute scores[1] = 12 on paper. Give the final list and scores[1:3].",
+        "answer": "The final list is [7, 12, 9, 10]. scores[1:3] is [12, 9].",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-tuple",
+      "grade": "+1",
+      "chapterNumber": 10,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_10_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Distinguish a tuple from a list",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Identify tuple syntax and explain immutability"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A tuple is an ordered sequence. You can read its elements by index, but you cannot replace an element by assignment. The comma makes a one-item tuple: (5,) is a tuple and (5) is the integer 5. Use a list when you need to replace items."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Let t = ('red', 'green', 'blue'). Give t[-1], and explain what happens at t[0] = 'black'. How would you write a one-item tuple holding 'red'?",
+        "answer": "t[-1] gives 'blue'. Assignment to a tuple element raises TypeError. The one-item tuple is ('red',).",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-dict",
+      "grade": "+1",
+      "chapterNumber": 11,
+      "term": 3,
+      "taskIds": [
+        "+1_Computer_Science_11_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Retrieve and update dictionary values",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Use keys to retrieve and update values"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A dictionary maps unique keys to values. d[key] reads a known key. d.get(key, default) supplies a fallback when the key is absent. Assigning d[key] = value adds a new key or replaces the value of an existing key. Start with a literal such as {'Maths': 80}."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Given scores = {'CS': 80, 'Maths': 70}, what does scores.get('Physics', 0) return? Write the statement that changes the CS mark to 85.",
+        "answer": "The get call returns 0. Use scores['CS'] = 85.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-binary-search",
+      "grade": "+1",
+      "chapterNumber": 12,
+      "term": 3,
+      "taskIds": [
+        "+1_Computer_Science_12_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace binary search on a sorted list",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Use the middle element to discard half of the remaining values"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Binary search needs sorted data. Compare the target with the middle element. If they differ, keep only the half where the target can occur. Repeat until you find it or the interval becomes empty. Use low = 0, high = len(items) - 1 and mid = (low + high) // 2 for an index trace."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Using a floor midpoint, search for 16 in [3, 7, 10, 13, 16, 20, 22]. Give the first two values compared and the final index.",
+        "answer": "First compare with 13 at index 3. Keep indices 4 to 6 and compare with 20 at index 5. The next comparison finds 16 at index 4.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-digital-footprint",
+      "grade": "+1",
+      "chapterNumber": 13,
+      "term": 3,
+      "taskIds": [
+        "+1_Computer_Science_13_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Limit what an online post exposes",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Recognize deliberate and automatic parts of a digital footprint"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A digital footprint is the information left by online activity. A public post or comment leaves a deliberate trace. Sites may also collect details such as visit times or device information. Check the audience and remove unnecessary personal details before sharing. Deleting a post cannot remove copies others already made."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "A student wants to post a project photo. A name badge and street address are visible. Name two checks that reduce unnecessary exposure.",
+        "answer": "Crop or blur the name and address before sharing. Check who can see the post, or share it only through the required school channel.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-boolean-gates",
+      "grade": "+1",
+      "chapterNumber": 2,
+      "term": 1,
+      "taskIds": [
+        "+1_Computer_Science_2_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Complete truth-table rows for basic gates",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Evaluate AND, OR and NOT for binary inputs"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "For AND, the result is 1 only if both inputs are 1. For OR, it is 1 if either input is 1. NOT inverts one input. List every input combination in order and evaluate each gate independently."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "For A = 1 and B = 0, give A AND B, A OR B and NOT A.",
+        "answer": "0, 1 and 0, respectively.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-memory-hierarchy",
+      "grade": "+1",
+      "chapterNumber": 3,
+      "term": 1,
+      "taskIds": [
+        "+1_Computer_Science_3_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Choose between cache, RAM, ROM and storage",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Distinguish memory by purpose and whether it retains data without power"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Cache stores frequently needed data or instructions close to the CPU. RAM holds working data and usually loses it when power is removed. ROM retains data without power and can store startup instructions. A drive retains user files for longer-term storage."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Which is meant for temporary working data while a program runs? Which stores saved files after shutdown?",
+        "answer": "RAM holds the program's current working data. Persistent storage, such as an SSD, keeps saved files.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-mutability",
+      "grade": "+1",
+      "chapterNumber": 5,
+      "term": 1,
+      "taskIds": [
+        "+1_Computer_Science_5_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Recognize a mutable Python value",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Distinguish a list from a string or tuple by whether items can be replaced"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A list is mutable, so indexed assignment can replace an element. Strings and tuples are immutable, so their items cannot be replaced that way. Assigning a different value to a variable changes its binding. It does not alter the original immutable value."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Given items = [1, 2] and label = 'CS', which statement works: items[0] = 9 or label[0] = 'P'? Explain.",
+        "answer": "items[0] = 9 works because a list is mutable. The assignment to label[0] raises TypeError because strings are immutable.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-for-range",
+      "grade": "+1",
+      "chapterNumber": 6,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_6_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace a for loop with range",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Predict loop iterations when the stop value is excluded"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "range(start, stop, step) includes the start and stops before reaching the stop value. For a positive step and start below stop, list each value before tracing the loop body. In range(1, 6, 2), the values are 1, 3 and 5."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Without running it, give the printed result.\ntotal = 0\nfor n in range(2, 9, 3):\n    total += n\nprint(total)",
+        "answer": "15. The loop adds 2, 5 and 8.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-math-import",
+      "grade": "+1",
+      "chapterNumber": 7,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_7_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Call a function from a standard library module",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Import and use a function qualified by its module name"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Some functions, such as len, are built in and available directly. To use a standard library module, import it first. After import math, call math.sqrt(49) to compute 7.0. The module name tells Python where to look for sqrt."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Write two lines that import math and display the square root of 81. Which name is the module and which is the function?",
+        "answer": "import math\nprint(math.sqrt(81))\nThe module is math and the function is sqrt.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-string-methods",
+      "grade": "+1",
+      "chapterNumber": 8,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_8_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Combine a Python string method and membership",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Predict the effect of lower, replace and in"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Use lower() to get a lowercase copy. Use replace(old, new) to get a copy with replacements. Neither method modifies the original string. The expression part in text tests membership and returns True or False."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Let label = 'PLUS TWO'. Evaluate 'two' in label.lower() and then give the original value of label.",
+        "answer": "True. The original label is still 'PLUS TWO'.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-list-operations",
+      "grade": "+1",
+      "chapterNumber": 9,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_9_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Use append, extend and pop",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Trace how common list methods change the list"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "append(value) adds one item. extend(iterable) adds each value from the iterable. pop() removes and returns the last item when given no index. Track the list after each call to avoid confusing the returned item with the remaining list."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Trace items = [1]; items.extend([2, 3]); x = items.pop(); items.append(4). Give x and the final list.",
+        "answer": "x is 3. The final list is [1, 2, 4].",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-tuple-unpack",
+      "grade": "+1",
+      "chapterNumber": 10,
+      "term": 2,
+      "taskIds": [
+        "+1_Computer_Science_10_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Unpack and search a Python tuple",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Assign tuple items to variables and locate an item by index"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Unpacking assigns a tuple's values to variables in order. Without a starred target, the number of variables must equal the number of items. count(value) gives the number of matches and index(value) returns the first matching position."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Let t = (4, 7, 4) and run a, b, c = t. Give the value of b, t.count(4) and t.index(4).",
+        "answer": "b is 7, t.count(4) is 2 and t.index(4) is 0.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-set-operations",
+      "grade": "+1",
+      "chapterNumber": 11,
+      "term": 3,
+      "taskIds": [
+        "+1_Computer_Science_11_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Find unions, intersections and differences with sets",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Predict the result of a set operation regardless of display order"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Sets store distinct elements. A | B gives elements in either set, A & B gives elements in both, and A - B gives the elements in A that are absent from B. A set's display order does not affect its membership."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Given A = {1, 2, 3} and B = {2, 4}, give A | B, A & B and A - B.",
+        "answer": "A | B = {1, 2, 3, 4}, A & B = {2}, and A - B = {1, 3}.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-python-bubble-pass",
+      "grade": "+1",
+      "chapterNumber": 12,
+      "term": 3,
+      "taskIds": [
+        "+1_Computer_Science_12_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace one pass of bubble sort",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Use adjacent comparisons to move a large item toward the end"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A left-to-right bubble-sort pass compares adjacent items. For ascending order, swap a pair if the left item is larger. After one complete pass through the unsorted interval, the largest value in that interval reaches its right edge."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Trace one left-to-right pass through [5, 2, 4, 1]. Give the list at the end of that pass.",
+        "answer": "[2, 4, 1, 5]. The adjacent swaps move 5 one position at a time to the end.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-one-computer-e-waste",
+      "grade": "+1",
+      "chapterNumber": 13,
+      "term": 3,
+      "taskIds": [
+        "+1_Computer_Science_13_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Choose responsible ways to reuse or recycle electronics",
+      "sourceUrl": "https://scert.kerala.gov.in/hss-2026/",
+      "outcomes": [
+        "Distinguish reuse, repair and authorized recycling"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Electronic waste includes discarded equipment such as computers and phones. Reuse or repair working equipment when possible. For disposal, back up needed files, remove personal data securely and use an authorized collection or recycling point. Recovering materials reduces the need for new raw materials."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "A school has two old computers. One still works, and one no longer works. Suggest a separate responsible action for each, plus a step before either machine leaves the school.",
+        "answer": "Reuse or donate the working computer. Send the broken one to authorized recycling or a repair service. Back up needed files and securely remove personal data before handing over either machine.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-cpp-structure",
+      "grade": "+2",
+      "chapterNumber": 1,
+      "term": 1,
+      "taskIds": ["+2_Computer_Science_1_P1"],
+      "curriculum": "2026-27",
+      "title": "Group related fields in a C++ structure",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": ["Use a struct to combine different field types", "Compare an array with a structure"],
+      "note": {
+        "minutes": 4,
+        "body": "A structure groups named fields that can have different types. An array groups same-type elements accessed by index. Define structure fields with their types and access each through its name using a dot. In struct Item { int id; float price; }; the semicolon after the closing brace ends the definition. Item book; declares a variable, and book.price = 35.5f; sets its price."
+      },
+      "practice": {
+        "minutes": 5,
+        "question": "Define a C++ structure with fields for a book ID, its title and its price. Then give two differences between arrays and structures.",
+        "answer": "struct Book { int id; char title[80]; float price; };\nAn array holds elements of one type and uses indices. A structure can hold members of different types and uses named members.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+        "reference": "March 2026, SY-230, question 30, paraphrased",
+        "marks": 5
+      },
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "startSeconds": 177,
+          "endSeconds": 542,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions begin the structure definition at 2:58, cover member access and a comparison with arrays, and conclude the structure section by 9:02 before pointers."
+        }
+      ]
+    },
+    {
+      "id": "plus-two-oop-principles",
+      "grade": "+2",
+      "chapterNumber": 2,
+      "term": 1,
+      "taskIds": ["+2_Computer_Science_2_P1"],
+      "curriculum": "2026-27",
+      "title": "Recognize the four OOP principles",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": ["Distinguish abstraction, encapsulation, inheritance and polymorphism"],
+      "note": {
+        "minutes": 4,
+        "body": "Abstraction exposes relevant operations and hides implementation detail. Encapsulation groups state and behavior and can control access to the state. Inheritance lets a derived class build on an existing class. Polymorphism allows the same interface to have different behavior for different object types."
+      },
+      "practice": {
+        "minutes": 4,
+        "question": "A base class Shape defines an area operation. Circle and Rectangle provide their own implementations. Which principle explains the two implementations under the same operation? Which principle lets them derive from Shape?",
+        "answer": "Polymorphism explains the different behavior of area under a common interface. Inheritance lets Circle and Rectangle derive from Shape.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-stack-trace",
+      "grade": "+2",
+      "chapterNumber": 3,
+      "term": 1,
+      "taskIds": ["+2_Computer_Science_3_P2"],
+      "curriculum": "2026-27",
+      "title": "Trace push and pop on a stack",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": ["Apply the last-in, first-out rule", "Identify overflow and underflow"],
+      "note": {
+        "minutes": 3,
+        "body": "A stack is last in, first out. PUSH adds to the top. POP removes the current top and returns it. Trying to pop an empty stack gives underflow. Trying to push onto a full fixed-capacity stack gives overflow. Track the stack from bottom to top after each operation."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "An empty stack of capacity two receives PUSH 5, PUSH 7, PUSH 9, POP, POP, POP. State which operations fail and what the successful POPs return in order.",
+        "answer": "PUSH 9 fails with overflow. The successful POPs return 7 and then 5. The final POP fails with underflow.",
+        "origin": "original"
+      },
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "startSeconds": 2071,
+          "endSeconds": 2296,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions introduce stacks at 34:31, explain last-in first-out, push, pop, overflow and underflow, and move to queues at 38:17."
+        }
+      ]
+    },
+    {
+      "id": "plus-two-web-request",
+      "grade": "+2",
+      "chapterNumber": 4,
+      "term": 1,
+      "taskIds": [
+        "+2_Computer_Science_4_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace an HTTP request from a browser",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Distinguish the client and server in a web request"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "The browser is the client. It sends an HTTP request for a resource, such as an HTML page. The server processes the request and returns an HTTP response with a status and, when applicable, content. The browser uses that content to render the page."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "A browser asks for /index.html and receives a page. Which machine or program acted as the client, what did it send, and what came back?",
+        "answer": "The browser is the client. It sent an HTTP request and the web server returned an HTTP response containing the page.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-html-link",
+      "grade": "+2",
+      "chapterNumber": 5,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_5_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Write a hyperlink and an unordered list",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Use a, ul and li in an HTML fragment"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Put each item inside an li element. Wrap the list in ul for bullets or ol for numbering. To link to another document, put its URL or relative file path in the href attribute of an a element, and place readable link text inside the element."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Write an unordered list with one item. Its text should be Lab guide and it should link to lab.html.",
+        "answer": "<ul>\n  <li><a href=\"lab.html\">Lab guide</a></li>\n</ul>",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-javascript-loop",
+      "grade": "+2",
+      "chapterNumber": 6,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_6_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace and write a JavaScript while loop",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Use initialization, a condition and an update to control a loop"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Initialize the counter before the loop. A while statement checks the condition before each iteration. Put the work and the update inside the braces. For example, let n = 1; while (n <= 3) { console.log(n); n++; } prints 1, 2 and 3."
+      },
+      "practice": {
+        "minutes": 5,
+        "question": "Use a JavaScript while loop to display the integers from 1 through 100 in order.",
+        "answer": "let n = 1;\nwhile (n <= 100) {\n  document.write(n + ' ');\n  n++;\n}",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+        "reference": "March 2026, SY-230, question 23, paraphrased",
+        "marks": 3
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-hosting-models",
+      "grade": "+2",
+      "chapterNumber": 7,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_7_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Compare shared, VPS and dedicated hosting",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Choose a hosting model based on isolation, control and cost"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Shared hosting lets sites use part of the same server and usually offers less control. A VPS supplies an isolated virtual environment on shared hardware, usually with more control. A dedicated server gives one customer its own physical machine. Explain the resource and control trade-off for each."
+      },
+      "practice": {
+        "minutes": 5,
+        "question": "Explain how shared, virtual private server (VPS) and dedicated web hosting differ.",
+        "answer": "Shared hosting pools a server among customers and offers less control. VPS hosting provides an isolated virtual environment on shared hardware. Dedicated hosting allocates an entire physical server to one customer.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+        "reference": "March 2026, SY-230, question 24, paraphrased",
+        "marks": 3
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-database-keys",
+      "grade": "+2",
+      "chapterNumber": 8,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_8_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Identify primary and foreign keys",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": [
+        "Distinguish a unique record identifier from a cross-table reference"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A primary key uniquely identifies a row. A table chooses one primary key, which can contain several columns. A foreign key references a key in another table or the same table. For example, Order.customer_id can refer to Customer.id so each order points to a customer record."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Student(student_id, name) and Enrollment(student_id, course_id) record students and their courses. Identify the primary key of Student and the foreign key that links Enrollment to Student.",
+        "answer": "Student.student_id is the primary key of Student. Enrollment.student_id is a foreign key referencing Student.student_id.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-sql-table-constraints",
+      "grade": "+2",
+      "chapterNumber": 9,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_9_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Set table constraints with CREATE TABLE",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": [
+        "Use PRIMARY KEY, NOT NULL and DEFAULT in a table definition"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A table definition lists columns and their data types. PRIMARY KEY makes the identifier unique and non-null. NOT NULL requires a value. DEFAULT supplies a value when an INSERT omits that column. Place the constraint after its column type in a simple definition."
+      },
+      "practice": {
+        "minutes": 5,
+        "question": "A Bank table has Acc_No INT, Name VARCHAR(20), DoB DATE, Gender CHAR and Balance INT. Write CREATE TABLE with Acc_No as the primary key, a required Name and a default value of 'F' for Gender.",
+        "answer": "CREATE TABLE Bank (\n  Acc_No INT PRIMARY KEY,\n  Name VARCHAR(20) NOT NULL,\n  DoB DATE,\n  Gender CHAR DEFAULT 'F',\n  Balance INT\n);",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+        "reference": "March 2026, SY-230, question 26, paraphrased",
+        "marks": 3
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-php-form-request",
+      "grade": "+2",
+      "chapterNumber": 10,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_10_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Read a PHP form value safely",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": [
+        "Match the form method to the PHP superglobal"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "An HTML form with method=\"post\" sends form fields in the request body. PHP exposes those fields in $_POST under their input names. A GET form sends fields in the URL query string, available in $_GET. A missing field needs a fallback or a validation message. Escape user-supplied text before displaying it on an HTML page."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "An HTML form posts an input named city. Write a PHP expression that reads city and falls back to an empty string when it is missing.",
+        "answer": "$city = $_POST['city'] ?? '';",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-cloud-services",
+      "grade": "+2",
+      "chapterNumber": 11,
+      "term": 3,
+      "taskIds": [
+        "+2_Computer_Science_11_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Distinguish IaaS, PaaS and SaaS",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": [
+        "Match a cloud service model to what the customer manages"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "IaaS provides infrastructure such as virtual machines. The customer generally manages the operating system and application. PaaS provides a managed runtime where developers deploy their own application. SaaS provides a completed application that users access as a service."
+      },
+      "practice": {
+        "minutes": 5,
+        "question": "Name the three cloud service models and give a short description or example of each.",
+        "answer": "IaaS rents infrastructure, such as virtual machines. PaaS provides a managed environment for deploying an application. SaaS provides a complete hosted application, such as webmail.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+        "reference": "March 2026, SY-230, question 28, paraphrased",
+        "marks": 3
+      },
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "startSeconds": 10270,
+          "endSeconds": 10355,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions distinguish SaaS, PaaS and IaaS from 2:51:11 through 2:52:30 before moving to cloud advantages."
+        }
+      ]
+    },
+    {
+      "id": "plus-two-ict-privacy",
+      "grade": "+2",
+      "chapterNumber": 12,
+      "term": 3,
+      "taskIds": [
+        "+2_Computer_Science_12_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Distinguish confidentiality and integrity",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": [
+        "Identify which information-security property a scenario affects"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "Confidentiality means only authorized people can read information. Integrity means information stays correct and protected from unauthorized changes. Availability means authorized people can access it when needed. For example, regularly testing backups can help people recover access to a missing file."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "A stranger reads a private attendance file. Later an unauthorized person changes a student's attendance entry. Which security property was affected in each case?",
+        "answer": "The unauthorized reading affected confidentiality. The unauthorized change affected integrity.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-cpp-pointer",
+      "grade": "+2",
+      "chapterNumber": 1,
+      "term": 1,
+      "taskIds": [
+        "+2_Computer_Science_1_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Read addresses and values through a C++ pointer",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Distinguish address-of and dereference operators"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "If int n = 5, then int* p = &n stores the address of n in p. The expression *p accesses the value at that address. Assigning *p = 8 changes n because both refer to the same object. Only dereference a valid pointer."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Trace int n = 5; int* p = &n; *p += 2; and state the final values of n and *p.",
+        "answer": "Both n and *p equal 7.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-data-structure-classification",
+      "grade": "+2",
+      "chapterNumber": 3,
+      "term": 1,
+      "taskIds": [
+        "+2_Computer_Science_3_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Classify linear, non-linear and fixed-size structures",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Recognize linear arrangement and fixed capacity"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A linear structure arranges items in sequence, as in a stack or queue. A non-linear structure organizes relationships differently, as in a tree. A fixed-size array sets its capacity in advance. A dynamic structure can grow or shrink as its implementation allows."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Classify a tree and stack as linear or non-linear. In a fixed-size array of length 10, can an 11th element be inserted without replacing the array or going out of bounds?",
+        "answer": "A tree is non-linear and a stack is linear. A fixed-size array of length 10 has no valid location for an 11th element.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-queue-trace",
+      "grade": "+2",
+      "chapterNumber": 3,
+      "term": 1,
+      "taskIds": [
+        "+2_Computer_Science_3_P3"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace enqueue and dequeue in a queue",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Apply the first-in, first-out rule"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A queue is first in, first out. Enqueue adds a value at the rear. Dequeue removes the oldest value at the front. An empty queue cannot be dequeued. List values from front to rear after each operation."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "An empty queue receives enqueue 11, enqueue 20, dequeue, enqueue 15, dequeue. State the two removed values and the remaining queue.",
+        "answer": "The removed values are 11 and 20 in that order. The queue contains 15.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-dns-and-web-pages",
+      "grade": "+2",
+      "chapterNumber": 4,
+      "term": 1,
+      "taskIds": [
+        "+2_Computer_Science_4_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Explain DNS and static versus dynamic pages",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Distinguish name lookup from how a server builds a page"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "DNS helps resolve a domain name into an IP address a browser can use. A static page is stored as a prepared file. A dynamic page is assembled from input, database contents or application state, such as a signed-in student's schedule."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "What service helps a browser locate the server for a domain name? Is a timetable assembled separately for each signed-in learner typically static or dynamic?",
+        "answer": "DNS resolves the domain name. A timetable assembled for each learner is dynamic.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-html-table-cells",
+      "grade": "+2",
+      "chapterNumber": 5,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_5_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Write an HTML table with headers and a spanning cell",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Use table, tr, th, td and colspan"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A table holds row elements (tr). Use th for a header and td for a data cell. A cell with colspan=\"2\" spans two columns. Place each cell inside its row, even if it spans multiple columns."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Write a table with a heading Lab results spanning two columns and a data row with cells Python and 18.",
+        "answer": "<table>\n  <tr><th colspan=\"2\">Lab results</th></tr>\n  <tr><td>Python</td><td>18</td></tr>\n</table>",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-html-form-controls",
+      "grade": "+2",
+      "chapterNumber": 5,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_5_P3"
+      ],
+      "curriculum": "2026-27",
+      "title": "Build a labeled input and submit button",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Connect an input label, a field name and a POST form action"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A form's action names the request destination. Its method says how to send fields. A label's for attribute points to the input's id. Each input's name sets the key sent to the server. A button with type=\"submit\" submits the form."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Write a POST form that sends the text field city to save.php. Include the label City and a submit button.",
+        "answer": "<form method=\"post\" action=\"save.php\">\n  <label for=\"city\">City</label>\n  <input id=\"city\" name=\"city\" type=\"text\">\n  <button type=\"submit\">Save</button>\n</form>",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-javascript-operators",
+      "grade": "+2",
+      "chapterNumber": 6,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_6_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Distinguish JavaScript addition from concatenation",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Predict + with numbers and with a string"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "JavaScript's + operator adds numbers when both operands are numeric. When one operand is a string, common operands are converted to text and joined. Make the intended conversion explicit with Number(...) or String(...)."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "With let a = '8'; let b = 2;, give the results of a + b and Number(a) + b.",
+        "answer": "a + b gives the string '82'. Number(a) + b gives the number 10.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-javascript-form-validation",
+      "grade": "+2",
+      "chapterNumber": 6,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_6_P3"
+      ],
+      "curriculum": "2026-27",
+      "title": "Validate a value when a form submits",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/ComputerSciencePart1/finalbook.pdf",
+      "outcomes": [
+        "Use the submit event to block a blank field"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "The submit event runs when a form is about to submit. Read the field value and trim whitespace. If the result is empty, call event.preventDefault() and tell the user how to fix the form. Use server-side validation as well because browsers can bypass client checks."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "In a submit handler for a form with an input stored in the variable nameField, write the JavaScript check that prevents submission when the name is blank or whitespace.",
+        "answer": "if (nameField.value.trim() === '') {\n  event.preventDefault();\n}",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-database-abstraction",
+      "grade": "+2",
+      "chapterNumber": 8,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_8_P1"
+      ],
+      "curriculum": "2026-27",
+      "title": "Distinguish levels of database abstraction",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": [
+        "Recognize physical storage, logical structure and user views"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "The physical level describes how data is stored. The logical level describes the entities or tables, relationships and constraints. The view level presents selected data for a user's task. For instance, a student view may show assignment marks while omitting private administrative fields."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Match each item to a level: disk storage details, the table schema and a student's marks summary.",
+        "answer": "Disk storage details are physical. The table schema is logical. The marks summary is a view.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-sql-group-by",
+      "grade": "+2",
+      "chapterNumber": 9,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_9_P3"
+      ],
+      "curriculum": "2026-27",
+      "title": "Filter SQL groups with HAVING",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": [
+        "Use GROUP BY and distinguish WHERE from HAVING"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "GROUP BY gathers rows that share a value. Apply COUNT, SUM or another aggregate to each group. WHERE filters individual rows before grouping. HAVING filters the grouped results. ORDER BY sorts the results after selection."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Given Enrollment(course, student_id), list each course and its number of enrollments, including only courses with at least five enrollments.",
+        "answer": "SELECT course, COUNT(*) AS enrollments\nFROM Enrollment\nGROUP BY course\nHAVING COUNT(*) >= 5;",
+        "origin": "original"
+      },
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "startSeconds": 9403,
+          "endSeconds": 9466,
+          "mode": "both",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions cover aggregate functions, grouping by course, and the difference between HAVING and WHERE from 2:36:44 through 2:37:46."
+        }
+      ]
+    },
+    {
+      "id": "plus-two-php-loop-array",
+      "grade": "+2",
+      "chapterNumber": 10,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_10_P2"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace a PHP loop over an indexed array",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": [
+        "Use foreach to visit values and accumulate a total"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "An indexed array stores values at numeric positions. A foreach loop visits each value without a manual index. Initialize a total before the loop and add to it inside. For example, foreach ($sizes as $size) { $total += $size; } adds every element when $total starts at 0."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "For $marks = [12, 15, 9]; write a foreach loop that adds the marks. What total should it produce?",
+        "answer": "$total = 0;\nforeach ($marks as $mark) {\n    $total += $mark;\n}\nThe total is 36.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-php-database-flow",
+      "grade": "+2",
+      "chapterNumber": 10,
+      "term": 2,
+      "taskIds": [
+        "+2_Computer_Science_10_P3"
+      ],
+      "curriculum": "2026-27",
+      "title": "Trace a PHP database request",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": [
+        "Identify the order of connecting, querying and displaying rows"
+      ],
+      "note": {
+        "minutes": 3,
+        "body": "A PHP script obtains a database connection, prepares or executes an SQL query, reads the result rows, and uses them to build the response. With learner input, pass values separately through query parameters. When returning HTML, escape any values printed into the page."
+      },
+      "practice": {
+        "minutes": 3,
+        "question": "Put these steps in order for a page listing books: display the selected rows, connect to MySQL, fetch the result rows, run SELECT.",
+        "answer": "Connect to MySQL, run SELECT, fetch the result rows, then display them.",
+        "origin": "original"
+      },
+      "videos": []
+    },
+    {
+      "id": "plus-two-sql-select-update",
+      "grade": "+2",
+      "chapterNumber": 9,
+      "term": 2,
+      "taskIds": ["+2_Computer_Science_9_P2"],
+      "curriculum": "2026-27",
+      "title": "Filter and update rows with SQL",
+      "sourceUrl": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads2/tbookscmq/Class_XII/ComputerSciencePart2/FinalBook.pdf",
+      "outcomes": ["Retrieve rows with SELECT and WHERE", "Change selected rows with UPDATE and WHERE"],
+      "note": {
+        "minutes": 4,
+        "body": "SELECT chooses the columns to return, FROM names the table, and WHERE filters the rows. For example, SELECT name FROM Book WHERE price >= 300; returns book names priced at least 300. UPDATE changes data. In UPDATE Book SET price = 350 WHERE id = 7;, SET gives the new price and WHERE limits the change to book 7. Check the intended rows with SELECT before updating. Omitting WHERE updates every row."
+      },
+      "practice": {
+        "minutes": 4,
+        "question": "Given Product(id, name, stock), write one query to list the names of products with fewer than five in stock and another to set the stock of product 12 to 10.",
+        "answer": "SELECT name FROM Product WHERE stock < 5;\nUPDATE Product SET stock = 10 WHERE id = 12;",
+        "origin": "original"
+      },
+      "videos": [
+        {
+          "id": "YeLZDyT5F7E",
+          "channel": "Xylem Plus Two",
+          "publishedAt": "2026-01-15",
+          "durationSeconds": 1223,
+          "startSeconds": 774,
+          "endSeconds": 1189,
+          "mode": "learn",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube automatic captions are in Malayalam. The practical demonstration inspects the student table from 12:54, runs and checks UPDATE around 14:36–16:15, and filters and orders selected rows before the closing remarks."
+        },
+        {
+          "id": "rNp3Z4WkWd8",
+          "channel": "Xylem Plus Two",
+          "publishedAt": "2026-03-02",
+          "durationSeconds": 282,
+          "startSeconds": 0,
+          "endSeconds": 282,
+          "mode": "review",
+          "language": "ml",
+          "reviewedAt": "2026-11-29",
+          "evidence": "YouTube identifies Malayalam audio. Malayalam automatic captions cover employee-table SELECT and COUNT with WHERE, a CREATE TABLE example, and an UPDATE with a WHERE condition through 4:24. The lesson ends around 4:35."
+        }
+      ]
+    }
+  ]
+}

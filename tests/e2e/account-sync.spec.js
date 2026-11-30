@@ -67,10 +67,16 @@ test('phone and PC restore, share progress, and recover an offline untick after 
   try {
     const phone = await openDevice({ width: 390, height: 900 });
     await expect(phone.locator('#account-sync-status')).toHaveText('Saved to account');
-    await phone.locator('#setup-step-pill-4').click();
-    await phone.getByRole('button', { name: 'Start Day 1', exact: true }).click();
+    await phone.locator('#setup-step-pill-3').click();
+    await phone.getByRole('button', { name: 'Select all exam chapters' }).click();
+    await phone.getByRole('button', { name: 'Create my plan', exact: true }).click();
     await expect.poll(() => account?.plan?.length || 0).toBeGreaterThan(0);
-    const ids = account.plan.flatMap(day => day.tasks).slice(0, 2).map(task => task.id);
+    const firstParts = new Map();
+    for (const task of account.plan.flatMap(day => day.tasks)) {
+      if (task.chapId && !task.isRevision && !firstParts.has(task.chapId)) firstParts.set(task.chapId, task.id);
+    }
+    const ids = [...firstParts.values()].slice(0, 2);
+    expect(ids).toHaveLength(2);
     await phone.evaluate(id => window.toggleTaskDirect(id), ids[0]);
     await expect.poll(() => account.plan.flatMap(day => day.tasks).filter(task => task.completed).length).toBe(1);
 

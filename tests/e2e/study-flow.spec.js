@@ -21,18 +21,16 @@ for (const width of [390, 1280]) {
     const date = `${deadline.getFullYear()}-${String(deadline.getMonth() + 1).padStart(2, '0')}-${String(deadline.getDate()).padStart(2, '0')}`;
     await page.locator('#deadline-date').fill(date);
     await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.locator('#hours-chip-2')).toBeVisible();
-    await expect(page.locator('#setup-advanced-accordion')).not.toHaveAttribute('open');
-    await page.locator('#hours-chip-2').click();
-    await page.getByRole('button', { name: 'Start Day 1', exact: true }).click();
+    await expect(page.locator('#setup-hours')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Select all exam chapters' }).click();
+    await page.getByRole('button', { name: 'Create my plan' }).click();
     await expect(page.locator('#today-overview')).toBeVisible({ timeout: 20000 });
     await expect(page.locator('#setup-wizard-card')).toHaveCount(0);
     await expect(page.locator('.study-tools')).not.toHaveAttribute('open');
 
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('plusTwoMissionState_v2')));
     expect(saved.stream).toBe('bio');
-    expect(saved.personalization.dailyHours).toBe(2);
+    expect(saved.personalization.dailyHours).toBe(3.5);
     // The generated calendar can begin with a rest day. Open an actual study
     // date rather than relying on the old automatic jump to unfinished work.
     const firstStudyDay = saved.plan.find(day => day.tasks.length);

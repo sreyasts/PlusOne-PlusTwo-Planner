@@ -1,3 +1,5 @@
+import { getSetupExamOptions } from './data/setup-exams.js';
+import { connectCsStudyProgress, mountCsStudy, refreshCsStudy } from './ui/cs-study.js';
 /**
  * Mission PlusTwo (v6.1.0) - Core Application Logic
  * ESM Modular Architecture: Shipped code and tested engine are 100% unified.
@@ -18,7 +20,6 @@ import {
   detectExamCycleForDeadline,
   getOfficialExamSchedule,
   getOfficialExamEventsForPlan,
-  getOfficialExamPresets,
 } from './data/dhse-exam-timetables.js';
 import {
   PLANNER_ENGINE_VERSION,
@@ -364,6 +365,7 @@ function loadInitialState() {
                     if (cloudSyncUnsubscribe) cloudSyncUnsubscribe();
                     cloudSyncUnsubscribe = null;
                     stopAccountSync();
+                    connectCsStudyProgress(null);
                 }
                 currentUser = user;
                 previousUserUid = user ? user.uid : null;
@@ -385,7 +387,7 @@ function loadInitialState() {
                         localStorage.removeItem('plusTwoMissionState_v2');
                         localStorage.removeItem('plusTwoPlanState');
                         appState = null;
-                        selectedCompletedChapters.clear();
+                        selectedStudyChapters.clear();
                     } else if (appState && appState.ownerUid && appState.ownerUid !== user.uid) {
                         if (cloudSyncUnsubscribe) {
                             cloudSyncUnsubscribe();
@@ -394,7 +396,7 @@ function loadInitialState() {
                         localStorage.removeItem('plusTwoMissionState_v2');
                         localStorage.removeItem('plusTwoPlanState');
                         appState = null;
-                        selectedCompletedChapters.clear();
+                        selectedStudyChapters.clear();
                     }
 
                     // 1. Immediately perform initial cloud fetch/merge
@@ -420,7 +422,7 @@ function loadInitialState() {
                         localStorage.removeItem('plusTwoPlanState');
                         localStorage.removeItem('mpt_was_logged_in');
                         appState = null;
-                        selectedCompletedChapters.clear();
+                        selectedStudyChapters.clear();
                         currentView = 'today';
                     }
                     renderApp();
@@ -457,7 +459,14 @@ function loadInitialState() {
         }
 
         if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-            window.addEventListener('online', () => { if (currentUser) void performCloudSync(currentUser); });
+            window.addEventListener('online', () => {
+                refreshCsStudy();
+                if (currentUser) {
+                    void performCloudSync(currentUser);
+                    connectCsStudyProgress(db, currentUser.uid);
+                }
+            });
+            window.addEventListener('offline', refreshCsStudy);
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'visible' && currentUser) void performCloudSync(currentUser);
             });
@@ -752,7 +761,7 @@ function loadInitialState() {
 
             // 3. Reset in-memory state variables to initial setup defaults
             appState = null;
-            selectedCompletedChapters.clear();
+            selectedStudyChapters.clear();
             currentView = 'today';
             selectedStream = 'cs';
             activeSetupSubjectTab = 'Physics';
@@ -1774,7 +1783,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             selectedStream = 'cs';
             activeSyllabusStream = null;
             activeSyllabusGrade = null;
-            selectedCompletedChapters.clear();
+            selectedStudyChapters.clear();
             currentView = 'today';
             showAppToast("Study plan reset. Ready to start fresh!", "fa-rotate text-blue-400");
             renderApp();
@@ -1908,29 +1917,35 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         let selectedStream = 'cs'; // default: 'cs', 'bio', 'commerce', 'humanities', or 'imp_only'
         let activeSetupSubjectTab = 'Physics';
         let activeSetupGradeTab = '+2'; // '+2' or '+1'
-        const selectedCompletedChapters = new Set();
+        const selectedStudyChapters = new Set();
         function setGradeSelection(grade) {
+            if (selectedGrade === grade) return;
             try {
                 if (typeof playTapSound === 'function' && (typeof getUserSetting !== 'function' || getUserSetting('sound', true))) {
                     playTapSound();
                 }
             } catch (_) {}
             selectedGrade = grade === '+1' ? '+1' : '+2';
+            selectedExamCycle = null;
+            selectedSetupDate = '';
             activeSetupGradeTab = selectedGrade;
-            selectedCompletedChapters.clear();
+            selectedStudyChapters.clear();
             renderApp();
         }
 
         // getStreamSubjects imported from ./engine/planner.js
 
         function setStreamSelection(stream) {
+            if (selectedStream === stream) return;
             try {
                 if (typeof playTapSound === 'function' && (typeof getUserSetting !== 'function' || getUserSetting('sound', true))) {
                     playTapSound();
                 }
             } catch (_) {}
             selectedStream = stream;
-            selectedCompletedChapters.clear();
+            selectedExamCycle = null;
+            selectedSetupDate = '';
+            selectedStudyChapters.clear();
             const subs = getStreamSubjects(stream);
             activeSetupGradeTab = selectedGrade || '+2';
             activeSetupSubjectTab = subs[0];
@@ -2025,97 +2040,57 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             });
         }
 
-        function toggleChapterSelection(chapId, isChecked) {
-            if (isChecked) {
-                selectedCompletedChapters.add(chapId);
-            } else {
-                selectedCompletedChapters.delete(chapId);
-            }
-            updateCompletedChaptersCountBadge();
-        }
-
-        function toggleAllSubjectChapters(grade, sub, shouldCheck) {
-            const sourceSyllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
-            const chaps = sourceSyllabus.filter(t => t.subject === sub);
-            const uniqueChaps = [...new Map(chaps.map(item => [item.chapId, item])).values()];
-
-            uniqueChaps.forEach(ch => {
-                if (shouldCheck) {
-                    selectedCompletedChapters.add(ch.chapId);
-                } else {
-                    selectedCompletedChapters.delete(ch.chapId);
-                }
+        function setupScope() {
+            return getRemainingPlanTasks({
+                grade: selectedGrade, stream: selectedStream,
+                targetTerm: Number(document.getElementById('target-term')?.value) || 3,
             });
-
-            // Re-render current list so checked styling and state are updated
-            const container = document.getElementById('setup-subject-chapters-list');
-            if (container) {
-                container.innerHTML = renderSetupSubjectChapters(activeSetupSubjectTab, activeSetupGradeTab);
-            }
-            updateCompletedChaptersCountBadge();
         }
 
-        function updateCompletedChaptersCountBadge() {
-            const badge = document.getElementById('completed-chaps-badge');
-            if (!badge) return;
-            const isML = getAppLanguage() === 'ml';
-            const p2Count = Array.from(selectedCompletedChapters).filter(id => id.startsWith('+2_')).length;
-            const p1Count = Array.from(selectedCompletedChapters).filter(id => id.startsWith('+1_')).length;
-            const total = selectedCompletedChapters.size;
-            if (total === 0) {
-                badge.innerHTML = isML ? '0 പൂർത്തിയായി' : '0 completed';
-                badge.className = 'text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#EDE8DC] dark:bg-[#181A17] text-[#6E726A] dark:text-[#918D83] border border-[#D9D2C3] dark:border-[#31342E]';
-            } else {
-                badge.innerHTML = isML
-                    ? `<span class="inline-flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>${total} പൂർത്തിയായി (${p2Count} +2, ${p1Count} +1)</span>`
-                    : `<span class="inline-flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>${total} completed (${p2Count} in +2, ${p1Count} in +1)</span>`;
-                badge.className = 'text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-[#1B5E43] dark:text-[#52B788] border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]';
-            }
+        function updateStudySelectionCount() {
+            const count = new Set(setupScope().filter(task => selectedStudyChapters.has(task.chapId)).map(task => task.chapId)).size;
+            const countElement = document.getElementById('completed-chaps-badge');
+            if (countElement) countElement.textContent = getAppLanguage() === 'ml' ? `${count} തിരഞ്ഞെടുത്തു` : `${count} selected`;
+            const create = document.getElementById('setup-create-plan');
+            if (create) create.disabled = count === 0;
         }
 
-        function renderSetupSubjectChapters(subject, grade = activeSetupGradeTab) {
-            const isML = getAppLanguage() === 'ml';
-            const sourceSyllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
-            const chaps = sourceSyllabus.filter(t => t.subject === subject);
-            const uniqueChaps = [...new Map(chaps.map(item => [item.chapId, item])).values()];
-            const markedCount = uniqueChaps.filter(c => selectedCompletedChapters.has(c.chapId)).length;
-            const completedText = isML ? `(${markedCount}/${uniqueChaps.length} പൂർത്തിയായി)` : `(${markedCount}/${uniqueChaps.length} completed)`;
-            const selectAllText = isML ? 'എല്ലാം തിരഞ്ഞെടുക്കുക' : 'Select All';
-            const clearText = isML ? 'ഒഴിവാക്കുക' : 'Clear';
-            const studyPartsLabel = isML ? 'പഠന ഭാഗങ്ങൾ' : 'study parts';
+        function toggleChapterSelection(chapId, checked) {
+            if (checked) selectedStudyChapters.add(chapId);
+            else selectedStudyChapters.delete(chapId);
+            updateStudySelectionCount();
+        }
 
-            let html = `
-                <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-[#D9D2C3] dark:border-[#31342E] flex-wrap gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold text-[#181B18] dark:text-[#EFECE4]">
-                            ${grade === '+1' ? '<span class="text-[#9C6418] dark:text-[#DFAC54] font-mono font-bold bg-[#F6EEDC] dark:bg-[rgba(223,172,84,0.14)] px-2 py-0.5 rounded border border-[#DEC59A] dark:border-[rgba(223,172,84,0.3)]">Class 11 (+1)</span>' : '<span class="text-[#1B5E43] dark:text-[#52B788] font-mono font-bold bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] px-2 py-0.5 rounded border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]">Class 12 (+2)</span>'} • ${subject}
-                        </span>
-                        <span class="text-xs font-mono text-[#6E726A] dark:text-[#918D83]">${completedText}</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="toggleAllSubjectChapters('${grade}', '${subject}', true)" class="min-h-[44px] inline-flex items-center text-xs font-bold text-[#1B5E43] dark:text-[#52B788] hover:underline px-1.5 cursor-pointer">${selectAllText}</button>
-                        <span class="text-[#D9D2C3] dark:text-[#31342E]">|</span>
-                        <button type="button" onclick="toggleAllSubjectChapters('${grade}', '${subject}', false)" class="min-h-[44px] inline-flex items-center text-xs font-bold text-[#6E726A] dark:text-[#918D83] hover:underline px-1.5 cursor-pointer">${clearText}</button>
-                    </div>
+        function toggleAllSubjectChapters(_grade, subject, checked) {
+            for (const task of setupScope()) {
+                if (subject && task.subject !== subject) continue;
+                if (checked) selectedStudyChapters.add(task.chapId);
+                else selectedStudyChapters.delete(task.chapId);
+            }
+            const list = document.getElementById('setup-subject-chapters-list');
+            if (list) list.innerHTML = renderSetupSubjectChapters(activeSetupSubjectTab);
+            updateStudySelectionCount();
+        }
+
+        function renderSetupSubjectChapters(subject) {
+            const ml = getAppLanguage() === 'ml';
+            const tasks = setupScope().filter(task => task.subject === subject);
+            const chapters = [...new Map(tasks.map(task => [task.chapId, task])).values()];
+            if (!chapters.length) return `<p>${ml ? 'ഈ പരീക്ഷയ്ക്ക് അധ്യായങ്ങളില്ല.' : 'No chapters for this exam.'}</p>`;
+            return `
+                <div class="setup-list-heading">
+                    <strong>${escapeStudyText(subject)}</strong>
+                    <button type="button" onclick="toggleAllSubjectChapters(null, '${subject}', true)">${ml ? 'ഈ വിഷയം മുഴുവൻ' : 'Select this subject'}</button>
+                    <button type="button" onclick="toggleAllSubjectChapters(null, '${subject}', false)">${ml ? 'ഒഴിവാക്കുക' : 'Clear'}</button>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
-            `;
-
-            uniqueChaps.forEach(ch => {
-                const isChecked = selectedCompletedChapters.has(ch.chapId);
-                html += `
-                    <label class="min-h-[44px] flex items-center gap-2.5 p-2.5 rounded-xl ${isChecked ? 'bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]' : 'bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] border-[#D9D2C3] dark:border-[#31342E]'} border cursor-pointer transition text-xs select-none">
-                        <input type="checkbox" data-grade="${grade}" data-subject="${subject}" value="${ch.chapId}" ${isChecked ? 'checked' : ''} onchange="toggleChapterSelection('${ch.chapId}', this.checked); this.closest('label').classList.toggle('bg-[#E4EFE9]', this.checked); this.closest('label').classList.toggle('border-[#9DC3B2]', this.checked); this.closest('label').classList.toggle('bg-[#FFFFFF]', !this.checked); this.closest('label').classList.toggle('border-[#D9D2C3]', !this.checked);" class="completed-chapter-cb mt-0.5 rounded border-[#B9B09E] dark:border-[#454940] text-[#1B5E43] dark:text-[#52B788] focus:ring-[#1B5E43] w-4 h-4 accent-[#1B5E43]">
-                        <div class="flex-1 truncate">
-                            <span class="font-bold text-[#181B18] dark:text-[#EFECE4] block truncate" title="${ch.chapterName}">Chapter ${ch.chapNumber}: ${ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, '').replace(/^\d+\.\s*/, '')}</span>
-                            <span class="text-[11px] font-mono text-[#6E726A] dark:text-[#918D83]">Term ${ch.term} • ${ch.totalParts} ${studyPartsLabel}</span>
-                        </div>
-                    </label>
-                `;
-            });
-
-            html += `</div>`;
-            return html;
+                <div class="setup-chapter-grid">
+                    ${chapters.map(ch => `
+                        <label class="setup-chapter-choice">
+                            <input type="checkbox" data-grade="${ch.grade}" data-subject="${subject}" value="${ch.chapId}" ${selectedStudyChapters.has(ch.chapId) ? 'checked' : ''}
+                                onchange="toggleChapterSelection(this.value, this.checked)">
+                            <span><small>${ml ? 'അധ്യായം' : 'Chapter'} ${ch.chapNumber}</small><strong>${escapeStudyText(ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, ''))}</strong></span>
+                        </label>`).join('')}
+                </div>`;
         }
 
         function setTermSelection(termNum) {
@@ -2158,172 +2133,45 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         }
 
         let selectedExamCycle = null;
+        let selectedSetupDate = '';
 
-        function renderOfficialSetupTimetablePreview(deadlineVal) {
-            const box = document.getElementById('setup-official-timetable-preview');
-            if (!box || typeof getOfficialExamSchedule !== 'function') return;
-            const isML = getAppLanguage() === 'ml';
-            const grade = typeof selectedGrade !== 'undefined' ? selectedGrade : '+2';
-            const stream = typeof selectedStream !== 'undefined' ? selectedStream : 'cs';
-            const cycle = selectedExamCycle && DHSE_EXAM_CYCLES[selectedExamCycle]
-                ? selectedExamCycle
-                : detectExamCycleForDeadline(deadlineVal);
-
-            if (!cycle || cycle === 'custom' || !DHSE_EXAM_CYCLES[cycle]) {
-                box.innerHTML = '';
-                box.classList.add('hidden');
-                return;
-            }
-
-            const cycleMeta = DHSE_EXAM_CYCLES[cycle];
-            const events = getOfficialExamSchedule({ grade, stream, examCycle: cycle, includeLanguages: true });
-            if (!events.length) {
-                box.innerHTML = '';
-                box.classList.add('hidden');
-                return;
-            }
-
-            box.classList.remove('hidden');
-            const rowsHtml = events.map(ev => `
-                <div class="flex items-center justify-between gap-2 py-1.5 border-b border-[#D9D2C3]/70 dark:border-[#31342E] last:border-0 text-[11px]">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <span class="font-mono font-bold text-[#1B5E43] dark:text-[#52B788] shrink-0">${ev.date.slice(5)} (${ev.dayName})</span>
-                        <span class="font-bold text-[#181B18] dark:text-[#EFECE4] truncate">${escapeStudyText(ev.paperTitle)}</span>
-                    </div>
-                    <span class="px-1.5 py-0.5 rounded font-mono bg-[#EDE8DC] dark:bg-[#181A17] text-[#474B45] dark:text-[#C4C0B6] font-bold shrink-0">${ev.session} · ${ev.time}</span>
-                </div>
-            `).join('');
-
-            box.innerHTML = `
-                <div class="p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E] text-left">
-                    <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
-                        <span class="text-xs font-bold text-[#181B18] dark:text-[#EFECE4] flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 text-[#1B5E43] dark:text-[#52B788]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
-                            <span>${isML ? `${cycleMeta.mlName} (${grade})` : `Official DHSE ${cycleMeta.shortName} (${grade})`}</span>
-                        </span>
-                        <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-[#1B5E43] dark:text-[#52B788] border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]">${cycleMeta.startDate.slice(5)} → ${cycleMeta.endDate.slice(5)}</span>
-                    </div>
-                    <div class="max-h-40 overflow-y-auto pr-1">${rowsHtml}</div>
-                    ${cycleMeta.isTentativeSubjectOrder ? `<p class="text-[10px] text-[#9C6418] dark:text-[#DFAC54] mt-1.5 font-semibold">${isML ? 'ഔദ്യോഗിക വിൻഡോ Feb 11–24. വിഷയ ക്രമം സ്കൂൾ സർക്കുലർ അനുസരിച്ച് പരിശോധിക്കുക.' : 'Official window Feb 11–24, 2027 · Subject slots follow DHSE group order (verify school notice).'}</p>` : ''}
-                </div>
-            `;
+        function setupExamOptions() {
+            return getSetupExamOptions({ grade: selectedGrade, stream: selectedStream, startDate: getSmartStartDate().startDate });
         }
 
-        function updatePresetButtonsUI(currentVal) {
+        function setDeadlinePreset(dateStr, termScope = 3, examCycle = 'custom') {
+            selectedExamCycle = examCycle || 'custom';
+            selectedSetupDate = dateStr;
             const input = document.getElementById('deadline-date');
-            const val = currentVal || (input ? input.value : '');
-            const officialPresets = typeof getOfficialExamPresets === 'function' ? getOfficialExamPresets() : null;
-            const presets = [
-                { id: 'preset-btn-xmas', date: officialPresets?.christmas?.date || DHSE_EXAM_CYCLES.christmas.endDate },
-                { id: 'preset-btn-model', date: officialPresets?.model?.date || DHSE_EXAM_CYCLES.model.endDate },
-                { id: 'preset-btn-board', date: officialPresets?.public?.date || DHSE_EXAM_CYCLES.public.endDate },
-                { id: 'preset-btn-30', date: officialPresets?.sprint?.date || getRelativePresetDate(30) }
-            ];
-
-            presets.forEach(p => {
-                const btn = document.getElementById(p.id);
-                if (!btn) return;
-                const isSelected = (val === p.date);
-                btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-                if (isSelected) {
-                    btn.className = 'preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] font-bold border-2 border-[#1B5E43] dark:border-[#52B788] ring-2 ring-[#1B5E43]/20 transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer';
-                    const iconEl = btn.querySelector('svg');
-                    if (iconEl) iconEl.style.color = 'currentColor';
-                    const sub = btn.querySelector('.preset-sub');
-                    if (sub) sub.className = 'preset-sub text-[10px] font-mono opacity-85 font-medium';
-                } else {
-                    btn.className = 'preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer';
-                    const iconEl = btn.querySelector('svg');
-                    if (iconEl) iconEl.style.color = '';
-                    const sub = btn.querySelector('.preset-sub');
-                    if (sub) sub.className = 'preset-sub text-[10px] font-mono text-[#6E726A] dark:text-[#918D83] font-medium';
-                }
-            });
-        }
-
-        function setDeadlinePreset(dateStr, termScope = null, examCycle = null) {
-            try {
-                if (typeof playTapSound === 'function' && (typeof getUserSetting !== 'function' || getUserSetting('sound', true))) {
-                    playTapSound();
-                }
-            } catch (_) {}
-            selectedExamCycle = examCycle || (typeof detectExamCycleForDeadline === 'function' ? detectExamCycleForDeadline(dateStr) : null);
-            if (termScope && typeof setTermSelection === 'function') {
-                setTermSelection(termScope);
-            }
-            const input = document.getElementById('deadline-date');
-            if (input) {
-                input.value = dateStr;
-                updateDeadlinePreview();
-            }
-            updatePresetButtonsUI(dateStr);
+            if (input) input.value = dateStr;
+            setTermSelection(termScope || 3);
+            updateDeadlinePreview();
         }
 
         function updateDeadlinePreview() {
             const input = document.getElementById('deadline-date');
-            const label = document.getElementById('deadline-calc-label');
-            if (!input || !label) return;
-            selectedExamCycle = typeof detectExamCycleForDeadline === 'function' ? detectExamCycleForDeadline(input.value) : null;
-            updatePresetButtonsUI(input.value);
-            renderOfficialSetupTimetablePreview(input.value);
-            const isML = getAppLanguage() === 'ml';
-            const smartStart = typeof getSmartStartDate === 'function' ? getSmartStartDate() : { startDate: TODAY_STR, isLateEvening: false };
-            const effectiveStart = smartStart.startDate;
-            const days = calculateDaysBetween(effectiveStart, input.value);
-            if (!Number.isFinite(days) || days <= 0) {
-                label.innerHTML = isML
-                    ? '<span class="text-[#B8432E] dark:text-[#E57A65] font-bold flex items-center gap-1.5"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> തിരഞ്ഞെടുത്ത തീയതി കഴിഞ്ഞുപോയി! ഭാവിയിലെ തീയതി നൽകുക.</span>'
-                    : '<span class="text-[#B8432E] dark:text-[#E57A65] font-bold flex items-center gap-1.5"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Selected date has passed! Please select a future target date.</span>';
-            } else {
-                let revDays = 0;
-                if (days >= 75) revDays = 10;
-                else if (days >= 45) revDays = 7;
-                else if (days >= 25) revDays = 4;
-                else if (days >= 14) revDays = 2;
-                else if (days >= 7) revDays = 1;
-                const cycleMeta = selectedExamCycle && DHSE_EXAM_CYCLES[selectedExamCycle] ? DHSE_EXAM_CYCLES[selectedExamCycle] : null;
-                if (cycleMeta && effectiveStart < cycleMeta.startDate && input.value >= cycleMeta.startDate) {
-                    const preExamDays = calculateDaysBetween(effectiveStart, cycleMeta.startDate);
-                    const winDays = (days + 1) - preExamDays;
-                    if (preExamDays >= 4 && winDays > revDays) revDays = winDays;
-                }
-                const studyDays = Math.max(1, days - revDays);
-                const nightBadge = smartStart.isLateEvening ? `
-                    <div class="mt-2 text-[11px] text-[#9C6418] dark:text-[#DFAC54] font-semibold bg-[#F6EEDC] dark:bg-[rgba(223,172,84,0.14)] p-2 rounded-xl border border-[#DEC59A] dark:border-[rgba(223,172,84,0.3)] flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-                        <span>${isML ? 'രാത്രി വൈകി: ആദ്യ ദിന പഠനം നാളെ രാവിലെ മുതൽ ആരംഭിക്കുന്നു' : 'Late evening: Day 1 study runway starts fresh tomorrow morning'}</span>
-                    </div>
-                ` : '';
-                label.innerHTML = isML ? `
-                    <div class="flex flex-wrap items-center justify-between gap-1.5">
-                        <span class="font-bold text-[#181B18] dark:text-[#EFECE4] flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 text-[#1B5E43] dark:text-[#52B788]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></svg>
-                            <span><strong class="font-mono">${days}</strong> ദിവസങ്ങൾ ലഭ്യമാണ്</span>
-                        </span>
-                        <span class="text-[#2F486D] dark:text-[#8BA7CE] font-mono font-bold bg-[#E7ECF3] dark:bg-[rgba(139,167,206,0.14)] border border-[#A6B8CE] dark:border-[rgba(139,167,206,0.3)] px-2 py-0.5 rounded-md text-xs inline-flex items-center gap-1">
-                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>${revDays} ദിവസങ്ങൾ റിവിഷൻ & പരീക്ഷാ തയ്യാറെടുപ്പിന്
-                        </span>
-                    </div>
-                    <div class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-1.5">
-                        ${studyDays} ദിവസത്തെ സിലബസ് പഠനം. ഔദ്യോഗിക DHSE പരീക്ഷാ തീയതികൾക്കനുസരിച്ച് അവസാന ${revDays} ദിവസങ്ങൾ റിവിഷനും പരീക്ഷത്തലേന്ന് പഠനവും ക്രമീകരിക്കും.
-                    </div>
-                    ${nightBadge}
-                ` : `
-                    <div class="flex flex-wrap items-center justify-between gap-1.5">
-                        <span class="font-bold text-[#181B18] dark:text-[#EFECE4] flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5 text-[#1B5E43] dark:text-[#52B788]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></svg>
-                            <span><strong class="font-mono">${days}</strong> calendar days available</span>
-                        </span>
-                        <span class="text-[#2F486D] dark:text-[#8BA7CE] font-mono font-bold bg-[#E7ECF3] dark:bg-[rgba(139,167,206,0.14)] border border-[#A6B8CE] dark:border-[rgba(139,167,206,0.3)] px-2 py-0.5 rounded-md text-xs inline-flex items-center gap-1">
-                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>${revDays} days reserved for Exam-Eve & Revision
-                        </span>
-                    </div>
-                    <div class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-1.5">
-                        ${studyDays} syllabus study days${cycleMeta ? ` before ${cycleMeta.shortName} begins (${cycleMeta.startDate})` : ''}. Official DHSE exam dates & exam-eve sprints are mapped automatically.
-                    </div>
-                    ${nightBadge}
-                `;
+            const summary = document.getElementById('deadline-calc-label');
+            if (!input || !summary) return;
+            if (selectedSetupDate !== input.value) {
+                selectedExamCycle = 'custom';
+                setTermSelection(3);
             }
+            selectedSetupDate = input.value;
+            const option = setupExamOptions().find(item => item.id === selectedExamCycle);
+            const ml = getAppLanguage() === 'ml';
+            for (const button of document.querySelectorAll?.('[data-setup-exam]') ?? []) {
+                button.setAttribute('aria-pressed', String(button.dataset.setupExam === option?.id));
+            }
+            const days = isCalendarDate(input.value) ? calculateDaysBetween(getSmartStartDate().startDate, input.value) : NaN;
+            summary.textContent = Number.isFinite(days) && days > 0
+                ? (ml ? `${days} ദിവസം പഠിക്കാൻ` : `${days} ${days === 1 ? 'day' : 'days'} to prepare`)
+                : (ml ? 'ഭാവിയിലെ തീയതി നൽകുക' : 'Choose a future date');
+            const details = document.getElementById('setup-official-timetable-preview');
+            if (!details) return;
+            details.classList.toggle('hidden', !option || option.isTentativeSubjectOrder);
+            details.innerHTML = option && !option.isTentativeSubjectOrder ? `
+                <summary>${ml ? 'പരീക്ഷാ വിഷയങ്ങളും തീയതികളും' : 'Your papers and dates'}</summary>
+                <ul>${option.papers.map(paper => `<li><time datetime="${paper.date}">${new Date(paper.date + 'T12:00:00').toLocaleDateString(ml ? 'ml-IN' : 'en-IN', { day: 'numeric', month: 'short' })}</time><span>${escapeStudyText(paper.subjects.join(' / '))}</span></li>`).join('')}</ul>` : '';
         }
 
         function animatePlanGeneration(options = {}, onComplete) {
@@ -2522,7 +2370,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const effectiveStartDate = smartStart.startDate;
 
             const days = calculateDaysBetween(effectiveStartDate, deadlineInput);
-            if (days <= 0) {
+            if (!isCalendarDate(deadlineInput) || !Number.isFinite(days) || days <= 0) {
                 showAppAlert({
                     title: "Future Date Required",
                     message: "Please select a target deadline date in the future.",
@@ -2531,21 +2379,20 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 return;
             }
 
-            // Collect excluded / already completed chapters
-            const checkedCompletedBoxes = Array.from(selectedCompletedChapters);
+            const studyChapterIds = [...new Set(setupScope().filter(task => selectedStudyChapters.has(task.chapId)).map(task => task.chapId))];
             const currentGrade = typeof selectedGrade !== 'undefined' ? selectedGrade : '+2';
 
             const tasksToPlan = getRemainingPlanTasks({
                 grade: currentGrade,
                 stream: selectedStream,
                 targetTerm,
-                completedChapterIds: new Set(checkedCompletedBoxes),
+                studyChapterIds,
             });
 
             if (tasksToPlan.length === 0) {
                 showAppAlert({
-                    title: isML ? "എല്ലാ അധ്യായങ്ങളും പൂർത്തിയായി" : "All Chapters Marked Completed",
-                    message: isML ? "എല്ലാ അധ്യായങ്ങളും പൂർത്തിയായി എന്ന് അടയാളപ്പെടുത്തിയിരിക്കുന്നു. ഷെഡ്യൂൾ ചെയ്യാൻ കുറഞ്ഞത് ഒരു അധ്യായമെങ്കിലും ടിക്ക് ഒഴിവാക്കുക." : "All chapters in the selected scope were marked completed. Please uncheck at least one chapter to schedule your daily timetable.",
+                    title: isML ? "അധ്യായം തിരഞ്ഞെടുക്കുക" : "Choose a chapter",
+                    message: isML ? "പഠിക്കാൻ ഒരു അധ്യായമെങ്കിലും തിരഞ്ഞെടുക്കുക." : "Select at least one chapter to create your study plan.",
                     icon: "fa-circle-info text-blue-500"
                 });
                 return;
@@ -2577,7 +2424,8 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         startDate: effectiveStartDate,
                         deadlineDate: deadlineInput,
                         targetTerm: targetTerm,
-                        completedChaptersOnInit: checkedCompletedBoxes,
+                        studyChapterIds,
+                        completedChaptersOnInit: [],
                         plan: planResult.planDays,
                         revisionDaysCount: planResult.revisionDaysCount,
                         totalConfiguredTasks: tasksToPlan.length,
@@ -3181,6 +3029,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 grade: userGrade,
                 stream: userStream,
                 targetTerm: effectiveTerm,
+                studyChapterIds: state?.studyChapterIds,
                 completedChapterIds: new Set(),
                 completedTaskIds: new Set(),
             });
@@ -3826,6 +3675,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 grade: userGrade,
                 stream: userStream,
                 targetTerm,
+                studyChapterIds: appState.studyChapterIds,
                 completedChapterIds,
                 completedTaskIds,
             });
@@ -4001,6 +3851,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 grade: userGrade,
                 stream: userStream,
                 targetTerm,
+                studyChapterIds: appState.studyChapterIds,
                 completedChapterIds: detection.completedChapterIds,
                 completedTaskIds: detection.completedTaskIds,
             });
@@ -4102,83 +3953,29 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         let setupCurrentStep = 1;
 
         function goToSetupStep(stepNum) {
-            if (typeof document === "undefined") return;
-            if (stepNum < 1 || stepNum > 4) return;
+            if (typeof document === 'undefined' || stepNum < 1 || stepNum > 3) return;
+            const input = document.getElementById('deadline-date');
+            if (stepNum === 3 && (!isCalendarDate(input?.value) || input.value <= getSmartStartDate().startDate)) {
+                goToSetupStep(2);
+                input?.focus();
+                return;
+            }
             setupCurrentStep = stepNum;
-
-            for (let i = 1; i <= 4; i++) {
-                const stepEl = document.getElementById(`setup-step-${i}`);
-                if (stepEl) {
-                    if (i === stepNum) {
-                        stepEl.classList.remove('hidden');
-                        stepEl.classList.add('animate-fade-in-up');
-                    } else {
-                        stepEl.classList.add('hidden');
-                        stepEl.classList.remove('animate-fade-in-up');
-                    }
-                }
-                const pill = document.getElementById(`setup-step-pill-${i}`);
-                if (pill) {
-                    if (i === stepNum) {
-                        pill.className = 'touch-target-44 w-11 h-11 rounded-full bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] font-mono font-bold scale-105 shadow-xs text-xs flex items-center justify-center transition active:scale-95';
-                        pill.innerHTML = `${i}`;
-                    } else if (i < stepNum) {
-                        pill.className = 'touch-target-44 w-11 h-11 rounded-full bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-[#1B5E43] dark:text-[#52B788] font-mono font-bold border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)] text-xs flex items-center justify-center transition active:scale-95';
-                        pill.innerHTML = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
-                    } else {
-                        pill.className = 'touch-target-44 w-11 h-11 rounded-full bg-[#EDE8DC] dark:bg-[#181A17] text-[#6E726A] dark:text-[#918D83] font-mono font-bold text-xs flex items-center justify-center transition active:scale-95';
-                        pill.innerHTML = `${i}`;
-                    }
-                }
+            for (let step = 1; step <= 3; step++) {
+                document.getElementById(`setup-step-${step}`)?.classList.toggle('hidden', step !== stepNum);
+                const button = document.getElementById(`setup-step-pill-${step}`);
+                button?.setAttribute('aria-current', step === stepNum ? 'step' : 'false');
             }
-
-            const progressBar = document.getElementById('setup-progress-bar');
-            const stepBadge = document.getElementById('setup-step-badge');
-            const isML = getAppLanguage() === 'ml';
-            if (progressBar) {
-                progressBar.style.width = `${stepNum * 25}%`;
-            }
-            if (stepBadge) {
-                stepBadge.innerText = `${isML ? 'ഘട്ടം' : 'Step'} ${stepNum} / 4`;
-            }
-
-            if (stepNum === 2) {
-                updateDeadlinePreview();
-                updatePresetButtonsUI();
-            }
+            if (stepNum === 2) updateDeadlinePreview();
             if (stepNum === 3) {
-                updateCompletedChaptersCountBadge();
-                const tabsContainer = document.getElementById('setup-subject-tabs-container');
-                if (tabsContainer) tabsContainer.innerHTML = renderSetupSubjectTabs();
-                const chapsContainer = document.getElementById('setup-subject-chapters-list');
-                if (chapsContainer) chapsContainer.innerHTML = renderSetupSubjectChapters(activeSetupSubjectTab, activeSetupGradeTab);
-            }
-            if (stepNum === 4) {
-                const streamBadge = document.getElementById('summary-stream-badge');
-                if (streamBadge) {
-                    const gradeLabel = selectedGrade === '+1' ? '+1' : '+2';
-                    const streamNames = {
-                        cs: `Computer Science (${gradeLabel})`,
-                        bio: `Biology Science (${gradeLabel})`,
-                        commerce: `Commerce (${gradeLabel})`,
-                        humanities: `Humanities (${gradeLabel})`
-                    };
-                    streamBadge.innerText = streamNames[selectedStream] || selectedStream;
-                }
-                const dateBadge = document.getElementById('summary-date-badge');
-                const dateInput = document.getElementById('deadline-date');
-                if (dateBadge && dateInput && dateInput.value) {
-                    dateBadge.innerText = dateInput.value;
-                }
-                const completedBadge = document.getElementById('summary-completed-badge');
-                if (completedBadge) {
-                    completedBadge.innerText = `${selectedCompletedChapters.size} ${isML ? 'പൂർത്തിയായി' : 'completed'}`;
-                }
+                const list = document.getElementById('setup-subject-chapters-list');
+                if (list) list.innerHTML = renderSetupSubjectChapters(activeSetupSubjectTab);
+                updateStudySelectionCount();
             }
         }
 
         function nextSetupStep() {
-            goToSetupStep(Math.min(4, setupCurrentStep + 1));
+            goToSetupStep(Math.min(3, setupCurrentStep + 1));
         }
 
         function prevSetupStep() {
@@ -4200,14 +3997,13 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             // View 0: Initial Setup View (Instant 1-Screen Setup — Zero "Next... Next..." Fatigue)
             if (!appState) {
                 trackAnalyticsEvent('setup_started');
-                const officialPresets = typeof getOfficialExamPresets === 'function' ? getOfficialExamPresets() : null;
-                let defaultTargetDateStr = officialPresets?.public?.date || '2027-03-30';
-                if (officialPresets?.christmas?.isUpcoming) {
-                    defaultTargetDateStr = officialPresets.christmas.date;
-                } else if (officialPresets?.model?.isUpcoming) {
-                    defaultTargetDateStr = officialPresets.model.date;
+                const examOptions = setupExamOptions();
+                const defaultExam = examOptions[0];
+                if (!selectedSetupDate && defaultExam) {
+                    selectedSetupDate = defaultExam.date;
+                    selectedExamCycle = defaultExam.id;
                 }
-                const defaultTarget = new Date(defaultTargetDateStr + 'T00:00:00');
+                const currentExam = examOptions.find(exam => exam.id === selectedExamCycle);
 
                 let preResetBannerHtml = '';
                 try {
@@ -4253,29 +4049,12 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
                 container.innerHTML = `
                     ${preResetBannerHtml}
-                    <div id="setup-wizard-card" class="max-w-2xl mx-auto bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-5 sm:p-8 border border-[#D9D2C3] dark:border-[#31342E] shadow-xs animate-fade-in-up">
-                        <!-- Stepper Indicator -->
-                        <div class="mb-6">
-                            <div class="flex items-center justify-between mb-2">
-                                <span id="setup-step-badge" class="text-xs font-mono font-bold uppercase tracking-wider text-[#1B5E43] dark:text-[#52B788]">
-                                    ${isML ? 'ഘട്ടം' : 'Step'} ${setupCurrentStep} / 4
-                                </span>
-                                <div class="flex items-center gap-1.5">
-                                    ${[1, 2, 3, 4].map(step => `
-                                        <button type="button" id="setup-step-pill-${step}" onclick="goToSetupStep(${step})" class="touch-target-44 w-11 h-11 rounded-full ${step === setupCurrentStep ? 'bg-[#1B5E43] text-white font-mono font-bold scale-105 shadow-xs dark:bg-[#52B788] dark:text-[#141513]' : (step < setupCurrentStep ? 'bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-[#1B5E43] dark:text-[#52B788] font-mono font-bold border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]' : 'bg-[#EDE8DC] dark:bg-[#181A17] text-[#6E726A] dark:text-[#918D83] font-mono font-bold')} text-xs flex items-center justify-center transition active:scale-95">
-                                            ${step < setupCurrentStep ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' : step}
-                                        </button>
-                                    `).join('')}
-                                </div>
-                            </div>
-                            <div class="w-full bg-[#EDE8DC] dark:bg-[#181A17] h-2 rounded-full overflow-hidden border border-[#D9D2C3]/60 dark:border-[#31342E]">
-                                <div id="setup-progress-bar" class="bg-[#1B5E43] dark:bg-[#52B788] h-full rounded-full transition-all duration-300" style="width: ${setupCurrentStep * 25}%"></div>
-                            </div>
-                        </div>
-
-                        <!-- Form state inputs preserved for engine compatibility -->
-                        <input type="hidden" id="target-term" value="2">
-
+                    <div id="setup-wizard-card" class="setup-ledger">
+                        <nav class="setup-steps" aria-label="${isML ? 'ക്രമീകരണ ഘട്ടങ്ങൾ' : 'Setup steps'}">
+                            ${(isML ? ['കോഴ്‌സ്', 'പരീക്ഷ', 'അധ്യായങ്ങൾ'] : ['Course', 'Exam', 'Chapters']).map((label, index) => `
+                                <button type="button" id="setup-step-pill-${index + 1}" aria-current="${setupCurrentStep === index + 1 ? 'step' : 'false'}" onclick="goToSetupStep(${index + 1})"><span>${index + 1}</span>${label}</button>`).join('')}
+                        </nav>
+                        <input type="hidden" id="target-term" value="${currentExam?.defaultTerm || 3}">
                         <!-- STEP 1: Grade & Stream Selection -->
                         <div id="setup-step-1" class="${setupCurrentStep === 1 ? '' : 'hidden'} space-y-5 animate-fade-in-up">
                             <div class="text-left">
@@ -4415,261 +4194,35 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             </div>
                         </div>
 
-                        <!-- STEP 2: Target Exam / Date -->
-                        <div id="setup-step-2" class="${setupCurrentStep === 2 ? '' : 'hidden'} space-y-5 animate-fade-in-up">
-                            <div class="text-left">
-                                <h3 class="text-xl sm:text-2xl font-serif font-bold text-[#181B18] dark:text-[#EFECE4] tracking-tight">
-                                    ${isML ? 'ലക്ഷ്യ പരീക്ഷ / തീയതി' : 'Target Exam & Date'}
-                                </h3>
-                                <p class="text-xs sm:text-sm text-[#474B45] dark:text-[#C4C0B6] mt-1">
-                                    ${isML ? 'പരീക്ഷാ തീയതി തിരഞ്ഞെടുക്കുക. ദിവസങ്ങൾക്കനുസരിച്ച് ഷെഡ്യൂൾ ചെയ്യാം.' : 'Pick an exam preset or select your target completion date.'}
-                                </p>
-                            </div>
+                        <section id="setup-step-2" class="${setupCurrentStep === 2 ? '' : 'hidden'} setup-panel">
+                            <div><h2>${isML ? 'ഏത് പരീക്ഷയ്ക്കാണ് പഠിക്കുന്നത്?' : 'Which exam are you preparing for?'}</h2>
+                            <p>${isML ? 'നിങ്ങളുടെ ക്ലാസിനും വിഷയങ്ങൾക്കും ബാധകമായ തീയതി തിരഞ്ഞെടുക്കുക.' : 'Choose an upcoming exam for your class and stream, or enter a date.'}</p></div>
+                            ${examOptions.length ? `<div class="setup-exam-grid">${examOptions.map(exam => `
+                                <button type="button" data-setup-exam="${exam.id}" aria-pressed="${exam.id === selectedExamCycle}" onclick="setDeadlinePreset('${exam.date}', ${exam.defaultTerm}, '${exam.id}')">
+                                    <strong>${isML ? exam.mlName : exam.shortName}</strong>
+                                    <span>${exam.isTentativeSubjectOrder
+                                        ? `${new Date(exam.startDate + 'T12:00:00').toLocaleDateString(isML ? 'ml-IN' : 'en-IN', {day:'numeric',month:'short'})} – ${new Date(exam.endDate + 'T12:00:00').toLocaleDateString(isML ? 'ml-IN' : 'en-IN', {day:'numeric',month:'short'})}`
+                                        : new Date(exam.date + 'T12:00:00').toLocaleDateString(isML ? 'ml-IN' : 'en-IN', {day:'numeric',month:'long',year:'numeric'})}</span>
+                                    ${exam.isTentativeSubjectOrder ? `<small>${isML ? 'വിഷയ തീയതി സ്കൂളിൽ പരിശോധിക്കുക' : 'Confirm paper dates with your school'}</small>` : ''}
+                                </button>`).join('')}</div>` : ''}
+                            <label class="setup-date-field" for="deadline-date">${isML ? 'ലക്ഷ്യ തീയതി' : 'Target date'}
+                                <input type="date" id="deadline-date" value="${escapeStudyText(selectedSetupDate)}" onchange="updateDeadlinePreview()" oninput="updateDeadlinePreview()">
+                            </label>
+                            <div id="deadline-calc-label" role="status"></div>
+                            <details id="setup-official-timetable-preview" class="setup-paper-list hidden"></details>
+                            <div class="setup-actions"><button type="button" onclick="prevSetupStep()" class="setup-back">${isML ? 'പിന്നോട്ട്' : 'Back'}</button>
+                                <button type="button" onclick="nextSetupStep()" class="setup-primary">${isML ? 'തുടരുക' : 'Next'}</button></div>
+                        </section>
 
-                            <!-- Fast Presets -->
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-                                ${(function() {
-                                    const examCyclesSafe = typeof DHSE_EXAM_CYCLES !== 'undefined'
-                                        ? DHSE_EXAM_CYCLES
-                                        : { christmas: { endDate: '2026-12-17' }, model: { endDate: '2027-02-24' }, public: { endDate: '2027-03-30' } };
-                                    return `
-                                <button type="button" id="preset-btn-xmas" onclick="setDeadlinePreset('${examCyclesSafe.christmas.endDate}', 2, 'christmas')" class="preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer">
-                                    <svg class="w-4 h-4 text-[#1B5E43] dark:text-[#52B788]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                                    <span>${isML ? 'ക്രിസ്മസ് പരീക്ഷ' : 'Christmas Exam'}</span>
-                                    <span class="preset-sub text-[10px] font-mono text-[#6E726A] dark:text-[#918D83] font-medium">Dec 8–17 • Term 1–2</span>
-                                </button>
-                                <button type="button" id="preset-btn-model" onclick="setDeadlinePreset('${examCyclesSafe.model.endDate}', 3, 'model')" class="preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer">
-                                    <svg class="w-4 h-4 text-[#2F486D] dark:text-[#8BA7CE]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
-                                    <span>${isML ? 'മോഡൽ പരീക്ഷ' : 'Model Exam'}</span>
-                                    <span class="preset-sub text-[10px] font-mono text-[#6E726A] dark:text-[#918D83] font-medium">Feb 11–24 • Full</span>
-                                </button>
-                                <button type="button" id="preset-btn-board" onclick="setDeadlinePreset('${examCyclesSafe.public.endDate}', 3, 'public')" class="preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer">
-                                    <svg class="w-4 h-4 text-[#B8432E] dark:text-[#E57A65]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-                                    <span>${isML ? 'പബ്ലിക് പരീക്ഷ' : 'Public Exam'}</span>
-                                    <span class="preset-sub text-[10px] font-mono text-[#6E726A] dark:text-[#918D83] font-medium">Mar 2–30 • Full</span>
-                                </button>
-                                <button type="button" id="preset-btn-30" onclick="setDeadlinePreset('${getRelativePresetDate(30)}', null, 'custom')" class="preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer">
-                                    <svg class="w-4 h-4 text-[#9C6418] dark:text-[#DFAC54]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                                    <span>${isML ? '30 ദിവസത്തെ പ്ലാൻ' : '30-Day Sprint'}</span>
-                                    <span class="preset-sub text-[10px] font-mono text-[#6E726A] dark:text-[#918D83] font-medium">Fast Crash</span>
-                                </button>`;
-                                })()}
-                            </div>
-
-                            <!-- Date Picker -->
-                            <div class="relative">
-                                <input type="date" id="deadline-date" value="${getLocalDateStr(defaultTarget)}" onchange="updateDeadlinePreview()" oninput="updateDeadlinePreview()" class="w-full border-2 border-[#D9D2C3] dark:border-[#31342E] rounded-xl p-3 text-sm font-mono font-bold text-[#181B18] dark:text-[#EFECE4] bg-[#FFFFFF] dark:bg-[#181A17] focus:border-[#1B5E43] dark:focus:border-[#52B788] outline-none transition">
-                            </div>
-                            <!-- Live Calculation Feedback Box -->
-                            <div id="deadline-calc-label" class="p-3 rounded-2xl bg-[#E4EFE9]/60 dark:bg-[rgba(82,183,136,0.1)] border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.28)] text-xs text-[#181B18] dark:text-[#EFECE4]"></div>
-                            <!-- Live Official DHSE Timetable Preview -->
-                            <div id="setup-official-timetable-preview" class="hidden"></div>
-
-                            
-
-                            <!-- Step 2 Navigation -->
-                            <div class="pt-5 flex items-center justify-between gap-3">
-                                <button type="button" onclick="prevSetupStep()" class="min-h-[44px] py-2.5 px-5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] font-bold text-xs hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] transition flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-                                    <span>${isML ? 'പിന്നോട്ട്' : 'Back'}</span>
-                                </button>
-                                <button type="button" onclick="nextSetupStep()" class="min-h-[44px] bg-[#1B5E43] hover:bg-[#144833] dark:bg-[#52B788] dark:hover:bg-[#67C79A] text-white dark:text-[#141513] font-bold text-sm py-2.5 px-8 rounded-xl shadow-xs transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
-                                    <span>${isML ? 'തുടരുക' : 'Next'}</span>
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- STEP 3: Completed Chapters -->
-                        <div id="setup-step-3" class="${setupCurrentStep === 3 ? '' : 'hidden'} space-y-4 animate-fade-in-up">
-                            <div class="flex items-center justify-between pb-1">
-                                <div class="text-left">
-                                    <h3 class="text-xl sm:text-2xl font-serif font-bold text-[#181B18] dark:text-[#EFECE4] tracking-tight">
-                                        ${isML ? 'പൂർത്തിയാക്കിയ അധ്യായങ്ങൾ' : 'Completed Chapters'}
-                                    </h3>
-                                    <p class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5">
-                                        ${isML ? 'പഠിച്ചു കഴിഞ്ഞ അധ്യായങ്ങൾ ഇവിടെ ടിക്ക് ചെയ്യാം. അവ ഒഴിവാക്കി ബാക്കിയുള്ളവ ഷെഡ്യൂൾ ചെയ്യും.' : 'Mark chapters you already finished in school or tuition to skip them.'}
-                                    </p>
-                                </div>
-                                <span id="completed-chaps-badge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-[#EDE8DC] dark:bg-[#181A17] text-[#6E726A] dark:text-[#918D83] border border-[#D9D2C3] dark:border-[#31342E] shrink-0">0 completed</span>
-                            </div>
-
-                            <!-- Subject Tabs Switcher -->
-                            <div id="setup-subject-tabs-container" class="flex flex-wrap gap-1.5 pt-1">
-                                ${renderSetupSubjectTabs()}
-                            </div>
-
-                            <!-- Chapter List Container -->
-                            <div id="setup-subject-chapters-list" class="bg-[#EDE8DC]/50 dark:bg-[#181A17] p-3 rounded-2xl border border-[#D9D2C3] dark:border-[#31342E]">
-                                ${renderSetupSubjectChapters(activeSetupSubjectTab, activeSetupGradeTab)}
-                            </div>
-
-                            <!-- Step 3 Navigation -->
-                            <div class="pt-5 flex items-center justify-between gap-3">
-                                <button type="button" onclick="prevSetupStep()" class="min-h-[44px] py-2.5 px-5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] font-bold text-xs hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] transition flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-                                    <span>${isML ? 'പിന്നോട്ട്' : 'Back'}</span>
-                                </button>
-                                <button type="button" onclick="nextSetupStep()" class="min-h-[44px] bg-[#1B5E43] hover:bg-[#144833] dark:bg-[#52B788] dark:hover:bg-[#67C79A] text-white dark:text-[#141513] font-bold text-sm py-2.5 px-8 rounded-xl shadow-xs transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
-                                    <span>${isML ? 'തുടരുക' : 'Next'}</span>
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- STEP 4: Start Plan & Advanced Customization -->
-                        <div id="setup-step-4" class="${setupCurrentStep === 4 ? '' : 'hidden'} space-y-5 animate-fade-in-up">
-                            <div class="text-left">
-                                <h3 class="text-xl sm:text-2xl font-serif font-bold text-[#181B18] dark:text-[#EFECE4] tracking-tight">
-                                    ${isML ? 'പഠനം ആരംഭിക്കാം!' : 'Ready to Start!'}
-                                </h3>
-                                <p class="text-xs sm:text-sm text-[#474B45] dark:text-[#C4C0B6] mt-1">
-                                    ${isML ? 'ഒരു ക്ലിക്കിൽ നിങ്ങളുടെ ഡെയ്‌ലി ടൈംടേബിൾ തയ്യാറാക്കാം.' : 'One click to generate your personalized daily timetable for Day 1.'}
-                                </p>
-                            </div>
-
-                            <div class="study-capacity">
-                                        <!-- Daily Hours -->
-                                        <div>
-                                            <span class="text-xs font-mono font-bold uppercase tracking-wider text-[#474B45] dark:text-[#C4C0B6] block mb-2">
-                    ${isML ? ML_I18N.setup.hoursTitle : 'Daily Self-Study Hours'}
-                                            </span>
-                                            <div class="flex gap-2">
-                                                <button type="button" id="hours-chip-2" onclick="setDailyHoursSelection(2)" class="min-h-[44px] flex-1 py-2.5 px-2 text-xs font-semibold rounded-xl bg-[#EDE8DC] dark:bg-[#181A17] text-[#474B45] dark:text-[#C4C0B6] border border-[#D9D2C3] dark:border-[#31342E] transition flex items-center justify-center active:scale-95 cursor-pointer">2 Hours</button>
-                                                <button type="button" id="hours-chip-3_5" onclick="setDailyHoursSelection(3.5)" class="min-h-[44px] flex-1 py-2.5 px-2 text-xs font-black rounded-xl bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] shadow-xs transition flex items-center justify-center active:scale-95 cursor-pointer">3–4 Hours</button>
-                                                <button type="button" id="hours-chip-5" onclick="setDailyHoursSelection(5)" class="min-h-[44px] flex-1 py-2.5 px-2 text-xs font-semibold rounded-xl bg-[#EDE8DC] dark:bg-[#181A17] text-[#474B45] dark:text-[#C4C0B6] border border-[#D9D2C3] dark:border-[#31342E] transition flex items-center justify-center active:scale-95 cursor-pointer">5+ Hours</button>
-                                            </div>
-                                        </div>
-
-
-                                <p class="text-xs text-[#6E726A] dark:text-[#918D83] mt-2">${isML ? 'സ്കൂൾ, യാത്ര, വിശ്രമം എന്നിവയ്ക്ക് ശേഷം ലഭിക്കുന്ന സമയം തിരഞ്ഞെടുക്കുക.' : 'Choose time you can actually spare after school, travel and rest.'}</p>
-                            </div>
-
-                            <!-- Quick Summary Card -->
-                            <div class="p-3.5 bg-[#EDE8DC]/60 dark:bg-[#181A17] rounded-2xl border border-[#D9D2C3] dark:border-[#31342E] space-y-2">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-[#6E726A] dark:text-[#918D83] font-medium">${isML ? 'സ്ട്രീം' : 'Stream'}</span>
-                                    <span id="summary-stream-badge" class="font-mono font-bold text-[#1B5E43] dark:text-[#52B788] bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] px-2 py-0.5 rounded-lg border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]"></span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-[#6E726A] dark:text-[#918D83] font-medium">${isML ? 'പരീക്ഷാ തീയതി' : 'Target Date'}</span>
-                                    <span id="summary-date-badge" class="font-mono font-bold text-[#181B18] dark:text-[#EFECE4]"></span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-[#6E726A] dark:text-[#918D83] font-medium">${isML ? 'പൂർത്തിയാക്കിയവ' : 'Completed Chapters'}</span>
-                                    <div class="flex items-center gap-2">
-                                        <span id="summary-completed-badge" class="font-mono font-bold text-[#1B5E43] dark:text-[#52B788]"></span>
-                                        <button type="button" onclick="goToSetupStep(3)" class="min-h-[44px] inline-flex items-center text-xs text-[#1B5E43] dark:text-[#52B788] hover:underline font-bold px-2 cursor-pointer">${isML ? 'മാറ്റുക' : 'Edit'}</button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Primary Start Button -->
-                            <button type="button" onclick="handleInitialSetup()" class="w-full bg-[#1B5E43] hover:bg-[#144833] dark:bg-[#52B788] dark:hover:bg-[#67C79A] text-white dark:text-[#141513] font-serif font-bold py-4 px-6 rounded-2xl shadow-sm transform active:scale-[0.98] transition-transform duration-150 flex items-center justify-center gap-2.5 text-base sm:text-lg cursor-pointer">
-                                <span>${isML ? 'പ്ലാൻ തയ്യാറാക്കൂ (Day 1 ആരംഭിക്കാം)' : 'Start Day 1'}</span>
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                            </button>
-
-                            <!-- Customize Study Hours & Routine Drawer (Clean Directory Style) -->
-                            <details id="setup-advanced-accordion" class="group bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC]/60 dark:hover:bg-[#181A17] rounded-xl border border-[#D9D2C3] dark:border-[#31342E] p-2.5 transition text-left">
-                                <summary class="font-bold text-[11px] sm:text-xs text-[#474B45] dark:text-[#C4C0B6] flex items-center justify-between select-none cursor-pointer">
-                                    <span class="flex items-center gap-2">
-                                        <svg class="w-3.5 h-3.5 inline-block text-[#1B5E43] dark:text-[#52B788]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                                        <span>${isML ? 'കൂടുതൽ ക്രമീകരണങ്ങൾ (ഓപ്ഷണൽ)' : 'Personalize Schedule & Syllabus Scope (Optional)'}</span>
-                                    </span>
-                                    <span class="flex items-center gap-1.5 text-[10px] text-[#6E726A] dark:text-[#918D83] font-normal">
-                                        <span class="group-open:hidden px-1.5 py-0.5 rounded bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-[#1B5E43] dark:text-[#52B788] font-mono font-semibold border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]">${isML ? 'ഓപ്ഷണൽ' : 'Optional'}</span>
-                                        <span class="group-open:hidden">${isML ? 'തുറക്കുക' : 'Tap to customize'}</span>
-                                        <svg class="w-3.5 h-3.5 inline-block text-[#6E726A] group-open:rotate-180 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                                    </span>
-                                </summary>
-
-                                <div class="mt-4 pt-4 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-5 text-left">
-                                    <!-- A. Target Term Scope (for +2 streams) -->
-                                    ${selectedStream !== 'imp_only' ? `
-                                        <div>
-                                            <span class="text-xs font-mono font-bold text-[#6E726A] dark:text-[#918D83] uppercase tracking-wider block mb-2">
-                                                ${isML ? 'സിലബസ് വ്യാപ്തി' : 'Syllabus Portion Scope'}
-                                            </span>
-                                            <div class="grid grid-cols-1 gap-2.5">
-                                                <!-- Card 2: Term 1 & 2 -->
-                                                <div id="term-card-2" onclick="setTermSelection(2)" class="cursor-pointer p-3.5 rounded-2xl border-2 border-[#1B5E43] dark:border-[#52B788] bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] ring-2 ring-[#1B5E43]/20 transition text-left flex items-start justify-between gap-3 shadow-xs">
-                                                    <div>
-                                                        <span class="text-xs font-mono font-bold text-[#1B5E43] dark:text-[#52B788] uppercase tracking-wider block mb-0.5">${isML ? ML_I18N.setup.term2Badge : 'Terms 1 & 2'}</span>
-                                                        <h4 class="font-serif font-bold text-[#181B18] dark:text-[#EFECE4] text-sm">${isML ? ML_I18N.setup.term2Title : 'Term 1 & Term 2 Portions'}</h4>
-                                                        <p id="term-desc-2" class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5 font-medium">
-                                                            ${selectedStream === 'bio' ? 'Christmas exam syllabus (~35 chapters).' : 'Christmas exam syllabus (~31 chapters).'}
-                                                        </p>
-                                                    </div>
-                                                    <span class="w-5 h-5 rounded-full bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] flex items-center justify-center text-xs check-indicator shrink-0 mt-0.5">
-                                                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                                                    </span>
-                                                </div>
-
-                                                <!-- Card 3: Full Year -->
-                                                <div id="term-card-3" onclick="setTermSelection(3)" class="cursor-pointer p-3.5 rounded-2xl border-2 border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] hover:border-[#B9B09E] dark:hover:border-[#454940] transition text-left flex items-start justify-between gap-3">
-                                                    <div>
-                                                        <span class="text-xs font-mono font-bold text-[#2F486D] dark:text-[#8BA7CE] uppercase tracking-wider block mb-0.5">${isML ? ML_I18N.setup.term3Badge : 'Full Year'}</span>
-                                                        <h4 class="font-serif font-bold text-[#181B18] dark:text-[#EFECE4] text-sm">${isML ? ML_I18N.setup.term3Title : 'Complete Public Exam Syllabus'}</h4>
-                                                        <p id="term-desc-3" class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5 font-medium">
-                                                            ${selectedStream === 'bio' ? 'All 49 chapters for March Board Exams.' : 'All 46 chapters for March Board Exams.'}
-                                                        </p>
-                                                    </div>
-                                                    <span class="w-5 h-5 rounded-full border border-[#D9D2C3] dark:border-[#31342E] flex items-center justify-center text-xs check-indicator shrink-0 mt-0.5"></span>
-                                                </div>
-
-                                                <!-- Card 1: Term 1 Only -->
-                                                <div id="term-card-1" onclick="setTermSelection(1)" class="cursor-pointer p-3.5 rounded-2xl border-2 border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] hover:border-[#B9B09E] dark:hover:border-[#454940] transition text-left flex items-start justify-between gap-3">
-                                                    <div>
-                                                        <span class="text-xs font-mono font-bold text-[#6E726A] dark:text-[#918D83] uppercase tracking-wider block mb-0.5">${isML ? ML_I18N.setup.term1Badge : 'First Terminal'}</span>
-                                                        <h4 class="font-serif font-bold text-[#181B18] dark:text-[#EFECE4] text-sm">${isML ? ML_I18N.setup.term1Title : 'Term 1 Only'}</h4>
-                                                        <p id="term-desc-1" class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5 font-medium">
-                                                            ${selectedStream === 'bio' ? 'Onam exam portion (~18 chapters).' : 'Onam exam portion (~17 chapters).'}
-                                                        </p>
-                                                    </div>
-                                                    <span class="w-5 h-5 rounded-full border border-[#D9D2C3] dark:border-[#31342E] flex items-center justify-center text-xs check-indicator shrink-0 mt-0.5"></span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-
-                                    ` : ''}
-
-                                    <!-- C. Weekly Rhythm & Hours -->
-                                    <div class="pt-3 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-3">
-                                        <span class="text-xs font-mono font-bold text-[#6E726A] dark:text-[#918D83] uppercase tracking-wider block">
-                                            ${isML ? ML_I18N.setup.rhythmTitle : 'Weekly Study Rhythm & Rest Day'}
-                                        </span>
-                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                            <div id="rhythm-card-balanced" onclick="setWeeklyRhythmSelection('balanced')" class="cursor-pointer p-2.5 rounded-xl border-2 border-[#1B5E43] dark:border-[#52B788] bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-left">
-                                                <span class="font-bold text-[#181B18] dark:text-[#EFECE4] text-xs block">${isML ? ML_I18N.setup.rhythmBalancedTitle : 'Daily Balanced'}</span>
-                                                <p class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">${isML ? ML_I18N.setup.rhythmBalancedDesc : 'Even daily pacing'}</p>
-                                            </div>
-                                            <div id="rhythm-card-weekend" onclick="setWeeklyRhythmSelection('weekend_booster')" class="cursor-pointer p-2.5 rounded-xl border-2 border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-left">
-                                                <span class="font-bold text-[#181B18] dark:text-[#EFECE4] text-xs block">${isML ? ML_I18N.setup.rhythmWeekendTitle : 'Weekend Booster'}</span>
-                                                <p class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">${isML ? ML_I18N.setup.rhythmWeekendDesc : 'Power study on Sat/Sun'}</p>
-                                            </div>
-                                            <div id="rhythm-card-sunday" onclick="setWeeklyRhythmSelection('rest_day', 0)" class="cursor-pointer p-2.5 rounded-xl border-2 border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-left">
-                                                <span class="font-bold text-[#181B18] dark:text-[#EFECE4] text-xs block">${isML ? ML_I18N.setup.rhythmSundayTitle : 'Sunday Rest'}</span>
-                                                <p class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">${isML ? ML_I18N.setup.rhythmSundayDesc : 'Zero new tasks on Sun'}</p>
-                                            </div>
-                                        </div>
-
-                                        <!-- Intensity -->
-                                        <div class="flex items-center justify-between gap-2 pt-1">
-                                            <label for="study-intensity" class="text-xs font-bold text-[#181B18] dark:text-[#EFECE4]">${isML ? ML_I18N.setup.intensityLabel : 'Daily Study Pacing'}</label>
-                                            <select id="study-intensity" class="min-h-[44px] text-xs font-bold bg-[#FFFFFF] dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E] rounded-xl px-2.5 py-1 text-[#181B18] dark:text-[#EFECE4] outline-none">
-                                                <option value="balanced" selected>${isML ? ML_I18N.setup.intensityBalanced : 'Standard (2-3 parts/day)'}</option>
-                                                <option value="intense">${isML ? ML_I18N.setup.intensityIntense : 'Intensive (3-4+ parts/day)'}</option>
-                                                <option value="light">${isML ? ML_I18N.setup.intensityLight : 'Relaxed (1-2 parts/day)'}</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            </details>
-
-                            <button type="button" onclick="prevSetupStep()" class="study-back">${isML ? 'പിന്നോട്ട്' : 'Back'}</button>
-                        </div>
+                        <section id="setup-step-3" class="${setupCurrentStep === 3 ? '' : 'hidden'} setup-panel">
+                            <div><h2>${isML ? 'പഠിക്കേണ്ട അധ്യായങ്ങൾ' : 'Choose what to study'}</h2>
+                            <p>${isML ? 'പ്ലാനിൽ ഉൾപ്പെടുത്തേണ്ട അധ്യായങ്ങൾ മാത്രം തിരഞ്ഞെടുക്കുക.' : 'Tick the chapters you want in your plan, or select all exam chapters.'}</p></div>
+                            <div class="setup-selection"><button type="button" onclick="toggleAllSubjectChapters(null, null, true)">${isML ? 'എല്ലാ പരീക്ഷാ അധ്യായങ്ങളും' : 'Select all exam chapters'}</button><span id="completed-chaps-badge" role="status"></span></div>
+                            <div id="setup-subject-tabs-container" class="setup-subject-tabs">${renderSetupSubjectTabs()}</div>
+                            <div id="setup-subject-chapters-list"></div>
+                            <div class="setup-actions"><button type="button" onclick="prevSetupStep()" class="setup-back">${isML ? 'പിന്നോട്ട്' : 'Back'}</button>
+                                <button type="button" id="setup-create-plan" onclick="handleInitialSetup()" class="setup-primary" disabled>${isML ? 'പ്ലാൻ തയ്യാറാക്കുക' : 'Create my plan'}</button></div>
+                        </section>
                     </div>
                 `;
 
@@ -4794,6 +4347,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     ${yesterdayPlan?.tasks.length ? `<p class="study-history">${isML ? 'ഇന്നലെ' : 'Yesterday'}: ${yesterdayPlan.tasks.filter(task => task.completed).length} / ${yesterdayPlan.tasks.length} ${isML ? 'പൂർത്തിയായി' : 'completed'}</p>` : ''}
 
                     <!-- Main Section: Today's Targets -->
+                    <section data-cs-study class="cs-study no-print" hidden></section>
                     <div id="today-tasks" class="daily-board">
                         ${todayTasksHTML}
                     </div>
@@ -4875,6 +4429,28 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     </details>
                 `;
 
+                const examGrade = appState.grade || '+2';
+                const csPaper = appState.examCycle && appState.examCycle !== 'custom'
+                    ? getOfficialExamSchedule({ grade: examGrade, stream: appState.stream, examCycle: appState.examCycle, includeLanguages: false })
+                        .find(paper => paper.subjects.includes('Computer Science') && !paper.isTentativeSubjectOrder)
+                    : undefined;
+                const sprintDeadline = csPaper?.date || appState.deadlineDate;
+                const examDaysLeft = isCalendarDate(sprintDeadline) ? calculateDaysBetween(localToday, sprintDeadline) : undefined;
+                const examDays = examDaysLeft >= 0 && examDaysLeft <= 7 && !appState.improvementOnly && appState.stream !== 'imp_only'
+                    ? appState.plan.filter(day => day.date >= localToday && day.date <= sprintDeadline && !day.isRestDay)
+                        .map(day => ({ date: day.date, minutes: day.tasks.reduce((sum, task) =>
+                            task.grade === examGrade && task.subject === 'Computer Science' && !task.completed && !task.isImprovement
+                                ? sum + (Number(task.estimatedMinutes) || 0) : sum, 0) }))
+                    : [];
+                const scopedStudyTasks = Array.isArray(appState.studyChapterIds) ? getRemainingPlanTasks({
+                    grade: examGrade, stream: appState.stream, targetTerm: appState.targetTerm || 3,
+                    studyChapterIds: appState.studyChapterIds,
+                }).map(task => task.id) : undefined;
+                mountCsStudy(container.querySelector?.('[data-cs-study]'), {
+                    grade: examGrade, today: localToday, tasks: todayPlan?.tasks ?? [], deadline: sprintDeadline,
+                    daysToExam: examDaysLeft, examDays, examTerm: appState.targetTerm || 3,
+                    examTaskIds: scopedStudyTasks, isML, db, uid: currentUser?.uid,
+                });
                 (container.querySelectorAll?.('[data-pending-task]') ?? []).forEach(button => {
                     button.addEventListener('click', () => {
                         const groupIds = button.dataset.pendingTasks || button.dataset.pendingTask;
@@ -6098,9 +5674,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 } else if (urlParams.get('view') === 'syllabus') {
                     currentView = 'syllabus';
                 } else if ((urlParams.get('days') === '30' || urlParams.get('preset') === '30days') && !appState) {
-                    setupCurrentStep = 4;
+                    setupCurrentStep = 2;
                     setTimeout(() => {
-                        setDeadlinePreset(getRelativePresetDate(30));
+                        setDeadlinePreset(getRelativePresetDate(30), 3, 'custom');
                     }, 120);
                 }
             }
@@ -6201,13 +5777,11 @@ if (typeof window !== 'undefined') {
         updateSetupTabsUI,
         toggleChapterSelection,
         toggleAllSubjectChapters,
-        updateCompletedChaptersCountBadge,
         renderSetupSubjectChapters,
         setTermSelection,
         getPresetDate,
         getRelativePresetDate,
         setDeadlinePreset,
-        updatePresetButtonsUI,
         updateDeadlinePreview,
         goToSetupStep,
         nextSetupStep,

@@ -111,7 +111,10 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
         selectedGrade: initialPlan?.grade || '+2',
         activeSyllabusStream: null,
         activeSyllabusGrade: null,
-        selectedCompletedChapters: new Set(),
+        selectedStudyChapters: new Set(),
+        selectedExamCycle: null,
+        selectedSetupDate: '',
+        setupExamOptions: () => [],
         activeSetupSubjectTab: 'Physics',
         activeSetupGradeTab: initialPlan?.grade || '+2',
         setupPersonalization: {

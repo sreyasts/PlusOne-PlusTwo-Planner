@@ -49,6 +49,10 @@ export function validateStudyBackup(state) {
   if (state.completedChaptersOnInit !== undefined) {
     requireValid(Array.isArray(state.completedChaptersOnInit) && state.completedChaptersOnInit.every(item => typeof item === 'string'));
   }
+  if (state.studyChapterIds !== undefined) {
+    requireValid(Array.isArray(state.studyChapterIds) && state.studyChapterIds.length <= 500 &&
+      state.studyChapterIds.every(item => typeof item === 'string'));
+  }
   if (state.targetTerm !== undefined) requireValid([1, 2, 3].includes(state.targetTerm));
 
   const dates = new Set();

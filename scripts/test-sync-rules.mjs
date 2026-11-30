@@ -38,6 +38,7 @@ async function check(label, expected, ...args) {
 const state = {
   grade: '+2', stream: 'cs', engineVersion: 3, targetTerm: 3,
   startDate: '2026-11-01', deadlineDate: '2027-03-01',
+  examCycle: 'custom', studyChapterIds: ['+2_Computer_Science_1'],
   createdAt: '2026-11-01T00:00:00.000Z', lastModified: '2026-11-01T01:00:00.000Z',
   lastSynced: '2026-11-01T01:00:00.000Z', clientSessionId: 'sess_emulator_phone',
   ownerUid: 'student', userEmail: 'student@example.com', displayName: 'Student',
@@ -56,4 +57,17 @@ await check('invalid grade is rejected', 403, 'users/student', 'student', { ...s
 await check('oversized session ID is rejected', 403, 'users/student', 'student', { ...state, clientSessionId: 'x'.repeat(151) });
 await check('unknown top-level fields are rejected', 403, 'users/student', 'student', { ...state, administrator: true });
 await check('creation time remains immutable', 403, 'users/student', 'student', { ...state, createdAt: 'changed' });
-console.log('12 Firestore emulator checks passed');
+const studyEntryId = 'plus-two-sql-select-update';
+const studyPath = `users/student/csStudyProgress/${studyEntryId}`;
+const studyProgress = {
+  entryId: studyEntryId, phase: 'practice', result: null, updatedAt: '2026-11-29T09:00:00.000Z',
+};
+await check('owner saves guided study progress', 200, studyPath, 'student', studyProgress);
+await check('owner reads guided study progress', 200, studyPath, 'student');
+await check('other account cannot read study progress', 403, studyPath, 'other');
+await check('other account cannot write study progress', 403, studyPath, 'other', studyProgress);
+await check('signed-out user cannot write study progress', 403, studyPath, null, studyProgress);
+await check('invalid study phase is rejected', 403, studyPath, 'student', { ...studyProgress, phase: 'invalid' });
+await check('study progress cannot spoof its entry ID', 403, studyPath, 'student', { ...studyProgress, entryId: 'other' });
+await check('unexpected study fields are rejected', 403, studyPath, 'student', { ...studyProgress, extra: true });
+console.log('20 Firestore emulator checks passed');

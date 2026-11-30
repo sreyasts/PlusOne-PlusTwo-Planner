@@ -30,6 +30,7 @@ export function getRemainingPlanTasks({
   grade = '+2',
   stream = 'cs',
   targetTerm = 3,
+  studyChapterIds,
   completedChapterIds = new Set(),
   completedTaskIds = new Set()
 } = {}) {
@@ -37,9 +38,11 @@ export function getRemainingPlanTasks({
   const effectiveStream = stream === 'imp_only' ? 'cs' : stream;
   const allowedSubjects = getStreamSubjects(effectiveStream);
   const sourceSyllabus = effectiveGrade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
+  const studyScope = Array.isArray(studyChapterIds) ? new Set(studyChapterIds) : null;
 
   return sourceSyllabus
     .filter(task => allowedSubjects.includes(task.subject) && (task.term || 1) <= targetTerm)
+    .filter(task => !studyScope || studyScope.has(task.chapId))
     .filter(task => !completedChapterIds.has(task.chapId) && !completedTaskIds.has(task.id));
 }
 

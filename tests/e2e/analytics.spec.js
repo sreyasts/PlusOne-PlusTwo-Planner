@@ -29,8 +29,9 @@ test.describe('Local analytics event properties', () => {
     });
 
     // 2. Generate a plan: 'plan_created' should fire
-    await page.locator('#setup-step-pill-4').click();
-    await page.getByRole('button', { name: 'Start Day 1', exact: true }).click();
+    await page.locator('#setup-step-pill-3').click();
+    await page.getByRole('button', { name: 'Select all exam chapters' }).click();
+    await page.getByRole('button', { name: 'Create my plan', exact: true }).click();
     await expect(page.locator('#today-overview')).toBeVisible({ timeout: 20000 });
 
     // Verify 'plan_created' was logged

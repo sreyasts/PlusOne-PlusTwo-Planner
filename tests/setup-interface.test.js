@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { buildIntelligentPlan, getStreamSubjects, PLANNER_ENGINE_VERSION, formatLocalDateStr } from '../src/engine/planner.js';
-import { getRemainingPlanTasks } from '../src/utils/plan-scope.js';
+import { getRemainingPlanTasks, isCalendarDate } from '../src/utils/plan-scope.js';
 
 // Exercise the real setup event/render functions without booting auth, analytics or a browser.
 const source = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
@@ -28,7 +28,12 @@ function setup({ grade = '+2', stream = 'cs', step = 1 } = {}) {
     selectedGrade: grade,
     selectedStream: stream,
     setupCurrentStep: step,
-    selectedCompletedChapters: new Set(),
+    selectedStudyChapters: new Set(getRemainingPlanTasks({ grade, stream, targetTerm: 2 }).map(task => task.chapId)),
+    selectedExamCycle: 'custom',
+    selectedSetupDate: '',
+    setupExamOptions: () => [],
+    setupScope: () => getRemainingPlanTasks({ grade, stream, targetTerm: 2 }),
+    isCalendarDate,
     activeSetupSubjectTab: 'Physics',
     activeSetupGradeTab: grade,
     document: {

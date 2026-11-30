@@ -22,12 +22,12 @@ for (const width of [390, 1280]) {
     await page.locator('#setup-step-pill-2').click();
     await page.locator('#deadline-date').fill('2026-12-21');
 
-    // Step 4: Summary & Generate
-    await page.locator('#setup-step-pill-4').click();
+    await page.locator('#setup-step-pill-3').click();
+    await page.getByRole('button', { name: 'Select all exam chapters' }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: test.info().outputPath(`plus-one-setup-${width}.png`), fullPage: true });
 
-    await page.getByRole('button', { name: 'Start Day 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Create my plan', exact: true }).click();
     await expect(page.locator('#today-overview')).toBeVisible({ timeout: 20000 });
 
     const generated = await page.evaluate(() => JSON.parse(localStorage.getItem('plusTwoMissionState_v2')));

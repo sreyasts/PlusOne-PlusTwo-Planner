@@ -5,8 +5,9 @@ test.use({ timezoneId: 'Asia/Kolkata' });
 test('today, overdue work and tomorrow stay separate across a calendar-day change', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-10-16T12:00:00+05:30') });
   await page.goto('/');
-  await page.locator('#setup-step-pill-4').click();
-  await page.getByRole('button', { name: 'Start Day 1', exact: true }).click();
+  await page.locator('#setup-step-pill-3').click();
+  await page.getByRole('button', { name: 'Select all exam chapters' }).click();
+  await page.getByRole('button', { name: 'Create my plan', exact: true }).click();
   await expect(page.locator('#today-overview')).toBeVisible({ timeout: 20000 });
   const subjects = await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem('plusTwoMissionState_v2'));

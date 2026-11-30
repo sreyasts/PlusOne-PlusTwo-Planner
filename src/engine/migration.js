@@ -96,7 +96,10 @@ export function migrateLegacyUserPlan(existingState) {
   const startDate = existingState.startDate || formatLocalDateStr();
 
   const userGrade = existingState.grade || '+2';
-  const allTasksToPlan = getRemainingPlanTasks({ grade: userGrade, stream: userStream, targetTerm, improvementConfig, completedChapterIds });
+  const allTasksToPlan = getRemainingPlanTasks({
+    grade: userGrade, stream: userStream, targetTerm, improvementConfig, completedChapterIds,
+    studyChapterIds: existingState.studyChapterIds,
+  });
 
   const generated = buildIntelligentPlan(
     deadlineDate,
