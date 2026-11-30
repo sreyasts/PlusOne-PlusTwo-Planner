@@ -30,6 +30,8 @@ test('filters exam options and creates a plan for the checked chapter only', asy
   expect(state.studyChapterIds).toEqual([chapterId]);
   expect(state.completedChaptersOnInit).toEqual([]);
   expect(state.examCycle).toBe('custom');
+  expect(state.plan[0].tasks.some(task => task.chapId === chapterId)).toBe(true);
+  await expect(page.locator('[data-cs-study]')).toContainText('Computer Science exam sprint');
   expect(state.plan.flatMap(day => day.tasks).filter(task => task.chapId && !task.isRevision)
     .every(task => task.chapId === chapterId)).toBe(true);
 });

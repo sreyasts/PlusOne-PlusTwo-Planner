@@ -2407,6 +2407,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     grade: currentGrade,
                     intensity: studyIntensity,
                     personalization: personalization,
+                    startWithStudy: days <= 7 && tasksToPlan.every(task => task.subject === 'Computer Science'),
                     examCycle: detectedCycle,
                     useOfficialTimetable: true,
                     alignToOfficialExamWindow: detectedCycle !== 'custom',

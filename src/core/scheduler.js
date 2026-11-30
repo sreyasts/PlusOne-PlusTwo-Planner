@@ -1166,6 +1166,7 @@ export function scheduleAdaptiveRegularTasks({
   subjectWeights = {},
   schedulingWeights = null,
   prioritizeTermsBeforeChristmas = false,
+  startWithStudy = false,
 }) {
   const effectiveWeights = schedulingWeights || subjectWeights;
   const subjectChapterMap = groupTasksIntoSubjectChapters(p2Tasks, streamSubjects);
@@ -1402,14 +1403,16 @@ export function scheduleAdaptiveRegularTasks({
     // Abundant Runway ('multi_part'): spread parts across days smoothly
     const remainingP2TasksCount = p2Tasks.length;
     let p2Accumulator = 0;
+    let firstStudyDay = startWithStudy;
 
     for (let dayIndex = 0; dayIndex < syllabusStudyDays; dayIndex++) {
       const day = planDays[dayIndex];
-      if (day.isRestDay || day.isExamEve) continue;
+      if (day.isRestDay || day.isExamEve || dayCapacityWeights[dayIndex] <= 0) continue;
 
       const dayWeightRatio = dayCapacityWeights[dayIndex] / totalActiveWeight;
       p2Accumulator += remainingP2TasksCount * dayWeightRatio;
-      let p2TasksToScheduleToday = Math.floor(p2Accumulator);
+      let p2TasksToScheduleToday = Math.max(firstStudyDay ? 1 : 0, Math.floor(p2Accumulator));
+      firstStudyDay = false;
       p2Accumulator -= p2TasksToScheduleToday;
 
       const isLastActiveDay = !planDays

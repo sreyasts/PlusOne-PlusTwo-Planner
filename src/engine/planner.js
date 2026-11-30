@@ -505,6 +505,7 @@ function _executeCorePlanAlgorithm(
     totalActiveWeight,
     subjectWeights,
     schedulingWeights: officialContext.enabled ? officialContext.schedulingWeights : subjectWeights,
+    startWithStudy: capacityOptions.startWithStudy === true,
     prioritizeTermsBeforeChristmas: Boolean(officialContext.enabled && officialContext.hasChristmasMilestone && deadlineStr > '2026-12-20'),
   });
   diagnostics.granularity = granularity;
