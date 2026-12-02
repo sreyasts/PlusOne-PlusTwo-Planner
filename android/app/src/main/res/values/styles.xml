@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">HSS Planner</string>
+    <style name="Theme.HssPlanner" parent="android:style/Theme.Material.Light.NoActionBar" />
+</resources>

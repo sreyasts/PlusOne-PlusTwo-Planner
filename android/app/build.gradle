@@ -1,0 +1,100 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application' version '8.11.1'
+    id 'org.jetbrains.kotlin.android' version '2.2.10'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10'
+}
+
+def nativeConfigFile = file('google-services.json')
+def nativeConfig = nativeConfigFile.exists() ? new JsonSlurper().parse(nativeConfigFile) : null
+def packageId = 'org.hssplanner.study'
+def projectId = 'mission-plustwo'
+def firebaseClient = nativeConfig?.client?.find {
+    it.client_info.android_client_info.package_name == packageId
+}
+if (nativeConfig != null && (nativeConfig.project_info.project_id != projectId || !firebaseClient)) {
+    throw new GradleException("google-services.json must register ${packageId} in ${projectId}.")
+}
+
+android {
+    namespace packageId
+    compileSdk 36
+
+    defaultConfig {
+        applicationId packageId
+        minSdk 26
+        targetSdk 36
+        versionCode 2
+        versionName '0.2.0'
+        resValue 'string', 'native_firebase_app_id', firebaseClient?.client_info?.mobilesdk_app_id ?: ''
+        resValue 'string', 'native_firebase_api_key', firebaseClient?.api_key?.first()?.current_key ?: ''
+        resValue 'string', 'native_google_client_id',
+            firebaseClient?.oauth_client?.find { it.client_type == 3 }?.client_id ?: ''
+        resValue 'string', 'native_firebase_project', projectId
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    buildFeatures { compose = true }
+}
+
+def repo = providers.environmentVariable('HSS_WEB_SOURCE')
+    .map { file(it) }
+    .getOrElse(rootProject.projectDir.parentFile)
+def engine = new File(repo, 'src/engine/cs-study.js')
+def catalog = new File(repo, 'src/data/cs-study-catalog.json')
+def centum = new File(repo, 'public/study-materials/plus-two-cs')
+def timetable = new File(repo, 'src/data/dhse-exam-timetables.js')
+def setupExams = new File(repo, 'src/data/setup-exams.js')
+def outputAssetDir = layout.buildDirectory.dir('generated/studyAssets')
+def prepareStudyAssets = tasks.register('prepareStudyAssets') {
+    inputs.files(engine, catalog, timetable, setupExams)
+    inputs.dir(centum)
+    outputs.dir(outputAssetDir)
+    doLast {
+        if (![engine, catalog, timetable, setupExams].every { it.exists() }) {
+            throw new GradleException('Set HSS_WEB_SOURCE to the web planner root containing the shared selector, catalog, and exam timetables.')
+        }
+        def output = outputAssetDir.get().asFile
+        output.mkdirs()
+        def source = engine.getText('UTF-8')
+        if (source =~ /(?m)^\s*import\s/) {
+            throw new GradleException('The Android study selector must remain a standalone JavaScript module.')
+        }
+        new File(output, 'cs-study.js').setText(
+            source.replaceAll(/(?m)^\s*export\s*\{[^}]*\};?/, '').replaceAll(/(?m)^\s*export\s+/, '\n'),
+            'UTF-8'
+        )
+        def examSource = timetable.getText('UTF-8') + '\n' +
+            setupExams.getText('UTF-8').replaceFirst(/(?m)^import [^\r\n]+\r?\n/, '')
+        new File(output, 'exam-timetable.js').setText(examSource.replaceAll(/(?m)^export\s+/, ''), 'UTF-8')
+        new File(output, 'cs-study-catalog.json').bytes = catalog.bytes
+        project.sync {
+            from centum
+            include 'chapter-??.pdf'
+            into new File(output, 'plus-two-cs')
+        }
+    }
+}
+android.sourceSets.main.assets.srcDir(outputAssetDir)
+tasks.named('preBuild').configure { dependsOn prepareStudyAssets }
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.03.01')
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.javascriptengine:javascriptengine:1.1.1'
+    implementation 'androidx.credentials:credentials:1.5.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
+    implementation platform('com.google.firebase:firebase-bom:34.2.0')
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore:27.1.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.9.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0'
+    testImplementation 'junit:junit:4.13.2'
+}
