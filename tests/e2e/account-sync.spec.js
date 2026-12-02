@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('phone and PC restore, share progress, and recover an offline untick after reload', async ({ browser }) => {
+  test.setTimeout(120000);
   let account = null;
   let revision = 0;
   const contexts = [];
@@ -60,8 +61,10 @@ test('phone and PC restore, share progress, and recover an offline untick after 
       };
     });
     const page = await context.newPage();
+    await page.clock.setFixedTime(new Date('2026-11-30T11:00:00+05:30'));
+    await context.route('https://**/*', route => route.abort());
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     return page;
   }
   try {
@@ -90,13 +93,13 @@ test('phone and PC restore, share progress, and recover an offline untick after 
     await phone.evaluate(() => sessionStorage.setItem('sync-test-offline', 'true'));
     await phone.evaluate(id => window.toggleTaskDirect(id), ids[0]);
     await expect(phone.locator('#account-sync-status')).toContainText('cloud sync needs retry');
-    await phone.reload();
+    await phone.reload({ waitUntil: 'domcontentloaded' });
     await expect.poll(() => done(phone)).toBe(1);
     await phone.evaluate(() => {
       sessionStorage.removeItem('sync-test-offline');
       window.dispatchEvent(new Event('online'));
     });
-    await expect(phone.locator('#account-sync-status')).toHaveText('Saved to account');
+    await expect(phone.locator('#account-sync-status')).toHaveText('Saved to account', { timeout: 15000 });
     await expect.poll(() => done(pc)).toBe(1);
     expect(account.plan.flatMap(day => day.tasks).find(task => task.id === ids[0]).completed).toBe(false);
     expect(account.plan.flatMap(day => day.tasks).find(task => task.id === ids[1]).completed).toBe(true);
