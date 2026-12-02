@@ -113,6 +113,20 @@ describe('Computer Science session selection', () => {
     expect(offline.steps.map(step => step.type)).toEqual(['practice']);
   });
 
+  it('uses an explicitly available multi-hour window without moving the underlying task', () => {
+    const entry = makeEntry('+2', 9);
+    entry.videos = [
+      makeVideo({ id: 'longlesson0', durationSeconds: 7200, endSeconds: 7200 }),
+      makeVideo({ id: 'shortvideo0', durationSeconds: 300, endSeconds: 300 }),
+    ];
+    const defaults = { daysToExam: 365, availableMinutes: 180, offline: false };
+    expect(choose(entry, defaults).steps[0].video.id).toBe('shortvideo0');
+    const expanded = choose(entry, { ...defaults, useFullBudget: true });
+    expect(expanded.totalMinutes).toBe(123);
+    expect(expanded.taskId).toBe(makeTask(entry).id);
+    expect(expanded.steps[0].video.id).toBe('longlesson0');
+  });
+
   it.each([
     { publishedAt: '2022-11-29' },
     { publishedAt: '2027-01-01' },
@@ -204,6 +218,15 @@ describe('Computer Science exam sprint', () => {
     expect(result).toMatchObject({ mode: 'targeted', coveredChapters: 3 });
     expect(result.parts.flatMap(part => part.units.flatMap(unit => unit.steps.map(step => step.type))))
       .toEqual(['practice', 'practice', 'practice']);
+  });
+
+  it('can schedule the sprint for a future slot when there is no usable study time today', () => {
+    const plan = sprint({
+      allowFutureStart: true,
+      days: [{ date: today, minutes: 1 }, { date: tomorrow, minutes: 90 }],
+    });
+    expect(plan.parts.map(part => part.date)).toEqual([tomorrow]);
+    expect(plan.totalMinutes).toBeLessThanOrEqual(90);
   });
 
   it('never starts after the exam, outside the sprint window, or without enough time today', () => {

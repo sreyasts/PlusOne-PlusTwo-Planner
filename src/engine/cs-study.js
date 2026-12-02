@@ -14,8 +14,8 @@ function videoMinutes(video) {
   return Math.ceil((video.endSeconds - video.startSeconds) / 60);
 }
 
-function fitSession(entry, task, { availableMinutes, offline, today, mode }) {
-  const budget = Math.min(availableMinutes, task?.estimatedMinutes ?? Infinity);
+function fitSession(entry, task, { availableMinutes, useFullBudget, offline, today, mode }) {
+  const budget = useFullBudget ? availableMinutes : Math.min(availableMinutes, task?.estimatedMinutes ?? Infinity);
   const practice = { ...entry.practice, type: 'practice', title: 'Try it yourself' };
   if (!(practice.minutes > 0) || practice.minutes > budget) return null;
 
@@ -54,7 +54,7 @@ function fitSession(entry, task, { availableMinutes, offline, today, mode }) {
 
 export function selectCsStudySession({
   catalog, grade, daysToExam, availableMinutes, tasks, curriculum, completedEntryIds = [],
-  offline = false, today = new Date().toISOString().slice(0, 10),
+  offline = false, useFullBudget = false, today = new Date().toISOString().slice(0, 10),
 } = {}) {
   if (!Number.isFinite(availableMinutes) || availableMinutes <= 0 || daysToExam < 0) return null;
   const mode = daysToExam <= 21 ? 'review' : 'learn';
@@ -64,7 +64,7 @@ export function selectCsStudySession({
     (grade === 'dual' || grade === entry.grade) &&
     (!curriculum || (typeof curriculum === 'string' ? curriculum : curriculum[entry.grade]) === entry.curriculum) &&
     !completed.has(entry.id));
-  const context = { availableMinutes, mode, offline, today };
+  const context = { availableMinutes, useFullBudget, mode, offline, today };
   const withMarathonSegments = entry => !offline ? {
     ...entry,
     videos: [...(entry.videos || []), ...(catalog?.marathons || [])
@@ -101,7 +101,7 @@ function examDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value) ? date.getTime() : NaN;
 }
 
-function sprintWindows(days, today, daysToExam) {
+function sprintWindows(days, today, daysToExam, allowFutureStart) {
   const start = examDate(today);
   const windows = new Map();
   for (const day of days) {
@@ -110,12 +110,12 @@ function sprintWindows(days, today, daysToExam) {
     const minutes = Math.min(1440, Math.floor(day.minutes));
     windows.set(day.date, Math.max(windows.get(day.date) || 0, minutes));
   }
-  const first = windows.get(today);
-  if (!first) return [];
+  const firstDate = windows.has(today) ? today : allowFutureStart ? [...windows.keys()].sort()[0] : undefined;
+  if (!firstDate) return [];
   const future = [...windows]
-    .filter(([date]) => date !== today)
+    .filter(([date]) => date > firstDate)
     .sort(([aDate, aMinutes], [bDate, bMinutes]) => bMinutes - aMinutes || aDate.localeCompare(bDate))[0];
-  return [{ date: today, minutes: first }, ...(future ? [{ date: future[0], minutes: future[1] }] : [])];
+  return [{ date: firstDate, minutes: windows.get(firstDate) }, ...(future ? [{ date: future[0], minutes: future[1] }] : [])];
 }
 
 function marathonVideoForEntry(entry, marathon, mode) {
@@ -209,10 +209,10 @@ function packSprint(entries, windows, marathon, today, offline, reservations, co
 
 export function selectCsExamSprint({
   catalog, grade, today, daysToExam, days = [], curriculum, taskIds, term = 3,
-  completedEntryIds = [], weakEntryIds = [], offline = false,
+  completedEntryIds = [], weakEntryIds = [], offline = false, allowFutureStart = false,
 } = {}) {
   if (!['+1', '+2'].includes(grade) || !Number.isInteger(daysToExam) || daysToExam < 0 || daysToExam > 7) return null;
-  const windows = sprintWindows(days, today, daysToExam);
+  const windows = sprintWindows(days, today, daysToExam, allowFutureStart);
   if (!windows.length) return null;
 
   const scope = taskIds && new Set(taskIds);
@@ -240,6 +240,10 @@ export function selectCsExamSprint({
     Array.isArray(marathon.segments) && marathon.video?.language === 'ml' &&
     pending.some(entry => entry.curriculum === marathon.curriculum && marathon.segments.some(segment => segment.entryId === entry.id)));
   const schedules = windows.length === 2 ? [windows.slice(0, 1), windows] : [windows];
+  if (allowFutureStart && windows.length === 2 &&
+      !pending.some(entry => entry.practice?.minutes <= windows[0].minutes)) {
+    schedules.push(windows.slice(1));
+  }
   const packs = schedules.flatMap(schedule => {
     const reservations = reserveChapterPractice(schedule, representatives);
     return [

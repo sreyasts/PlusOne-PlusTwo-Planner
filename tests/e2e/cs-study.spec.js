@@ -47,6 +47,7 @@ async function openPlanner(page, { grade, width = 390, includeCs = true, restDay
 
 for (const { grade, width } of [{ grade: '+1', width: 320 }, { grade: '+2', width: 1280 }]) {
   test(`${grade} opens with one guided lesson and keeps practice separate from the timetable`, async ({ page }) => {
+    test.setTimeout(90000);
     const { entry, computerScience, physics } = await openPlanner(page, { grade, width });
     const region = page.locator('[data-cs-study]');
     const start = region.getByRole('button', { name: 'Watch Malayalam lesson', exact: true });
@@ -149,6 +150,8 @@ test('a rest day shows optional guided study without moving the timetable', asyn
   await openPlanner(page, { grade: '+2', restDay: true });
   const region = page.locator('[data-cs-study]');
   await expect(region).toContainText('Next scheduled CS lesson · 30 Nov');
+  await region.getByText('Upcoming CS lessons', { exact: true }).click();
+  await expect(region.locator('details[open] li').first()).toContainText('30 Nov');
   const original = await page.evaluate(key => localStorage.getItem(key), storageKey);
   await region.getByRole('button', { name: 'Study Computer Science now' }).click();
   await expect(region.getByRole('button', { name: 'Watch Malayalam lesson' })).toBeVisible();

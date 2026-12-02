@@ -874,7 +874,13 @@ export function prepareOfficialTimetableContext({
   };
 }
 
-function getRevisionTopicForSubject(activeSub, chSummary = '') {
+function getRevisionTopicForSubject(activeSub, chSummary = '', grade) {
+  if (activeSub === 'English' || activeSub === 'Part I English') {
+    return 'Recall key ideas and examples from your assigned texts. Attempt one comprehension question and one timed writing task, then check the format and revise your answer.';
+  }
+  if (['Malayalam', 'Hindi', 'Other language'].includes(activeSub) || activeSub.startsWith('Part II Languages')) {
+    return 'Summarize an assigned text from memory. Practise a written answer in your second language, then check grammar, spelling, and whether you addressed the full question.';
+  }
   if (activeSub === 'Physics') {
     return `Comprehensive Derivations, Formula Sheet & Circuit Diagrams ${chSummary}`.trim();
   }
@@ -885,7 +891,12 @@ function getRevisionTopicForSubject(activeSub, chSummary = '') {
     return `Calculus, Vectors & 3D High-Yield Problem Sets with Step-by-Step Solutions ${chSummary}`.trim();
   }
   if (activeSub === 'Computer Science') {
-    return `Python / C++, Data Structures, Web Technologies, SQL Queries & Theory Rapid Retrieval ${chSummary}`.trim();
+    const topics = grade === '+1'
+      ? 'Trace Python code and revise the assigned theory topics'
+      : grade === '+2'
+        ? 'Practise C++ tracing, web code, SQL queries and the assigned theory topics'
+        : 'Practise the programming and theory topics in your grade’s syllabus';
+    return `${topics} ${chSummary}`.trim();
   }
   if (activeSub === 'Botany') {
     return `Diagrams, Key Terminologies, Reproduction & Biotechnology Quick Flashcards ${chSummary}`.trim();
@@ -1034,7 +1045,7 @@ export function applyOfficialExamOverlay({
             grade: defaultGrade,
             subject: subName,
             chapterName: `Exam Eve Blitz: ${subName} (Tomorrow ${tomorrowExam.session} · ${tomorrowExam.time})`,
-            topicTitle: getRevisionTopicForSubject(subName, subSummary),
+            topicTitle: getRevisionTopicForSubject(subName, subSummary, defaultGrade),
             taskType: 'EXAM_EVE',
             isRevision: true,
             isExamEveTask: true,
@@ -1054,9 +1065,11 @@ export function applyOfficialExamOverlay({
           grade: defaultGrade,
           subject: primarySub,
           chapterName: `Exam Day (${todayPaper.session} · ${todayPaper.time}): ${todayPaper.paperTitle}`,
-          topicTitle: nextExamAfterToday
-            ? `Morning formula quick-scan before ${todayPaper.time} exam, then light evening start for ${nextExamAfterToday.paperTitle} (${nextExamAfterToday.date}).`
-            : `Final morning formula & key-points quick-scan before your ${todayPaper.time} ${todayPaper.examCycleShortName} paper.`,
+          topicTitle: todayPaper.isLanguagePaper
+            ? 'Before the exam, skim your writing formats and recall key points from the prescribed texts.'
+            : nextExamAfterToday
+              ? `Quick review before ${todayPaper.time}, then a light start on ${nextExamAfterToday.paperTitle} (${nextExamAfterToday.date}).`
+              : `Review your key points before the ${todayPaper.time} exam.`,
           taskType: 'MOCK',
           isRevision: true,
           isModelExam: todayPaper.examCycle === 'model',
@@ -1085,7 +1098,7 @@ export function applyOfficialExamOverlay({
           chapterName: isFinalPreWindowPyq
             ? `PYQ & Mock Sprint: ${activeSub} (Exam on ${nextExamAfterToday.date})`
             : `Gap-Day Deep Revision: ${activeSub} (Exam on ${nextExamAfterToday.date})`,
-          topicTitle: getRevisionTopicForSubject(activeSub, chSummary),
+          topicTitle: getRevisionTopicForSubject(activeSub, chSummary, defaultGrade),
           taskType: isFinalPreWindowPyq ? 'PYQ' : 'REVISION',
           isRevision: true,
           isSpacedRetrieval: true,
@@ -1107,7 +1120,7 @@ export function applyOfficialExamOverlay({
           grade: defaultGrade,
           subject: activeSub,
           chapterName: `Targeted Revision: ${activeSub} (Day ${rPos + 1}/${revisionIndices.length})`,
-          topicTitle: getRevisionTopicForSubject(activeSub, chSummary),
+          topicTitle: getRevisionTopicForSubject(activeSub, chSummary, defaultGrade),
           taskType: rPos === revisionIndices.length - 1 ? 'MOCK' : 'REVISION',
           isRevision: true,
           isSpacedRetrieval: true,
@@ -1127,8 +1140,8 @@ export function applyOfficialExamOverlay({
       const day = planDays[i];
       if (!day || day.isRestDay || day.isRevisionDay) continue;
       const tomorrowExam = day.upcomingOfficialExam;
-      if (tomorrowExam && tomorrowExam.subjects && tomorrowExam.subjects.length > 0) {
-        const primarySub = tomorrowExam.subjects[0];
+      if (tomorrowExam && (tomorrowExam.subjects?.length || tomorrowExam.isLanguagePaper)) {
+        const primarySub = tomorrowExam.subjects?.[0] || tomorrowExam.paperTitle;
         const safeSub = primarySub.replace(/[^a-zA-Z0-9]+/g, '_');
         const alreadyHasEve = (day.tasks || []).some((t) => t.isExamEveTask && t.subject === primarySub);
         if (!alreadyHasEve) {
@@ -1137,7 +1150,7 @@ export function applyOfficialExamOverlay({
             grade: defaultGrade,
             subject: primarySub,
             chapterName: `${tomorrowExam.examCycleShortName} Eve: ${tomorrowExam.paperTitle} (${tomorrowExam.session} · ${tomorrowExam.time})`,
-            topicTitle: getRevisionTopicForSubject(primarySub),
+            topicTitle: getRevisionTopicForSubject(primarySub, '', defaultGrade),
             taskType: 'EXAM_EVE',
             isRevision: true,
             isExamEveTask: true,

@@ -155,12 +155,12 @@ export function connectCsStudyProgress(db, uid) {
 
 export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDays, examTerm = 3, examTaskIds, extraCsDays = [], today, isML, db, uid }) {
   if (!root) return;
-  if (budgetDay !== today) {
-    dailyBudget = loadBudget(today);
-    budgetDay = today;
-  }
-
   const owner = uid || 'guest';
+  const budgetScope = `${owner}:${today}`;
+  if (budgetDay !== budgetScope) {
+    dailyBudget = loadBudget(budgetScope);
+    budgetDay = budgetScope;
+  }
   let openExtraLesson = false;
   const t = (english, malayalam) => isML ? malayalam : english;
   const render = (focus = false, playNow = false) => {
@@ -172,15 +172,15 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
       record.phase === 'done' && new Date(record.updatedAt).toLocaleDateString('sv-SE') < today).map(record => record.entryId);
     const offline = navigator.onLine === false;
     const sprint = examDays?.length ? resolveExamSprint({
-      owner, goal: JSON.stringify([grade, deadline, examTerm, examTaskIds, catalog.schemaVersion, catalog.marathons?.length]),
+      owner, goal: JSON.stringify([grade, deadline, examTerm, examTaskIds, catalog.schemaVersion, catalog.revision]),
       completedEntryIds,
       options: {
-        catalog, grade, today, daysToExam, term: examTerm, taskIds: examTaskIds, offline,
+        catalog, grade, today, daysToExam, term: examTerm, taskIds: examTaskIds, offline, allowFutureStart: true,
         completedEntryIds: doneBeforeToday,
         weakEntryIds: records.filter(record => record.result === 'review-again').map(record => record.entryId),
-        days: examDays.map(day => day.date === today && dailyBudget
-          ? { ...day, minutes: Math.min(day.minutes, dailyBudget) }
-          : day),
+        days: dailyBudget
+          ? [{ date: today, minutes: dailyBudget }, ...examDays.filter(day => day.date !== today)]
+          : examDays,
       },
     }) : null;
     const sprintPart = sprint?.parts.find(part => part.date === today);
@@ -188,7 +188,7 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
     const selectLesson = (lessonTasks, daysLeft) => selectCsStudySession({
       catalog, grade, daysToExam: daysLeft, today, tasks: lessonTasks, completedEntryIds,
       availableMinutes: dailyBudget ?? lessonTasks.reduce((max, task) => Math.max(max, task.estimatedMinutes || 0), 0),
-      offline,
+      useFullBudget: dailyBudget !== undefined, offline,
     });
     const scheduled = sprint ? nextUnit && { ...nextUnit, totalMinutes: nextUnit.minutes } :
       selectLesson(tasks, daysToExam);
@@ -245,6 +245,67 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
       link.href = href;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
+      return link;
+    }
+
+    function showTimeControl(minimumMinutes = 0) {
+      const timing = add('details', '', 'cs-study-timing');
+      add('summary', t('Change session time', 'പഠനസമയം മാറ്റുക'), '', timing);
+      const label = add('label', t('Minutes available', 'ലഭ്യമായ മിനിറ്റ്'), '', timing);
+      const select = add('select', '', '', label);
+      for (const minutes of ['', 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240]) {
+        const option = add('option', minutes === '' ? t('Use my plan', 'പ്ലാൻ സമയം') : String(minutes), '', select);
+        option.value = minutes;
+      }
+      select.value = dailyBudget ?? '';
+      select.onchange = () => {
+        select.setCustomValidity('');
+        const nextBudget = select.value ? Number(select.value) : undefined;
+        if (nextBudget && nextBudget < minimumMinutes) {
+          select.setCustomValidity(t('Choose enough time for one practice question.', 'ഒരു ചോദ്യം ചെയ്യാൻ വേണ്ട സമയം തിരഞ്ഞെടുക്കുക.'));
+          select.reportValidity();
+          return;
+        }
+        saveBudget(budgetScope, nextBudget);
+        render(true);
+      };
+    }
+
+    function showUpcomingLessons() {
+      if (!extraCsDays.some(day => day.date > today)) return;
+      const details = add('details', '', 'cs-study-sprint-details');
+      add('summary', t('Upcoming CS lessons', 'അടുത്ത കമ്പ്യൂട്ടർ സയൻസ് പാഠങ്ങൾ'), '', details);
+      details.addEventListener('toggle', () => {
+        if (!details.open || details.childElementCount > 1) return;
+        const seen = new Set(completedEntryIds);
+        if (session) seen.add(session.entryId);
+        const upcoming = [];
+        for (const day of extraCsDays) {
+          if (day.date <= today) continue;
+          for (const task of day.tasks) {
+            const selected = selectCsStudySession({
+              catalog, grade, today, daysToExam, tasks: [task], availableMinutes: task.estimatedMinutes,
+              completedEntryIds: [...seen], offline,
+            });
+            if (!selected) continue;
+            seen.add(selected.entryId);
+            upcoming.push({ date: day.date, selected });
+            if (upcoming.length === 5) break;
+          }
+          if (upcoming.length === 5) break;
+        }
+        if (!upcoming.length) {
+          add('p', t('No more guided lessons are scheduled.', 'കൂടുതൽ പാഠങ്ങൾ ഷെഡ്യൂൾ ചെയ്തിട്ടില്ല.'), '', details);
+          return;
+        }
+        const list = add('ol', '', '', details);
+        for (const { date, selected } of upcoming) {
+          const lessonDate = new Date(`${date}T12:00:00`).toLocaleDateString(isML ? 'ml-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+          const video = selected.steps.find(step => step.type === 'watch')?.video;
+          const material = video?.channel || t('Notes and practice', 'നോട്ട്സും പരിശീലനവും');
+          add('li', `${lessonDate} · ${selected.title} · ${selected.totalMinutes} ${t('min', 'മിനിറ്റ്')} · ${material}`, '', list);
+        }
+      });
     }
 
     if (!session && !sprint) {
@@ -261,6 +322,7 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
         openExtraLesson = true;
         render(true);
       }, false);
+      showUpcomingLessons();
       if (focus) heading.focus();
       return;
     }
@@ -296,6 +358,7 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
         const nextPart = sprint.parts.find(part => part.date > today);
         if (sprintPart) add('p', t('Today’s sprint is complete.', 'ഇന്നത്തെ പരീക്ഷാ തയ്യാറെടുപ്പ് പൂർത്തിയായി.'));
         if (nextPart) add('p', `${t('Next sprint part', 'അടുത്ത ഭാഗം')} · ${nextPart.date}`);
+        showTimeControl();
         if (focus) sprintHeading.focus();
         return;
       }
@@ -312,26 +375,8 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
       add('p', t('Guided Computer Science · Learn, practice and review', 'കമ്പ്യൂട്ടർ സയൻസ് · പഠിക്കാം, പരിശീലിക്കാം, ആവർത്തിക്കാം'));
       if (watch) add('p', `${t('Malayalam video', 'മലയാളം വീഡിയോ')} · ${lesson.video.channel}`);
       button(watch ? t('Watch Malayalam lesson', 'മലയാളം വീഡിയോ കാണുക') : t('Start study', 'പഠനം തുടങ്ങുക'), main);
-      const timing = add('details', '', 'cs-study-timing');
-      add('summary', t('Change session time', 'പഠനസമയം മാറ്റുക'), '', timing);
-      const label = add('label', t('Minutes available', 'ലഭ്യമായ മിനിറ്റ്'), '', timing);
-      const select = add('select', '', '', label);
-      for (const minutes of ['', 5, 10, 15, 20, 30, 45, 60, 90]) {
-        const option = add('option', minutes === '' ? t('Use my plan', 'പ്ലാൻ സമയം') : String(minutes), '', select);
-        option.value = minutes;
-      }
-      select.value = dailyBudget ?? '';
-      select.onchange = () => {
-        select.setCustomValidity('');
-        const nextBudget = select.value ? Number(select.value) : undefined;
-        if (nextBudget && nextBudget < practice.minutes && !sprint) {
-          select.setCustomValidity(t('Choose enough time for one practice question.', 'ഒരു ചോദ്യം ചെയ്യാൻ വേണ്ട സമയം തിരഞ്ഞെടുക്കുക.'));
-          select.reportValidity();
-          return;
-        }
-        saveBudget(today, nextBudget);
-        render(true);
-      };
+      showTimeControl(sprint ? 0 : practice.minutes);
+      if (!sprint) showUpcomingLessons();
     } else if (state.phase === 'learn' && lesson) {
       let playControl;
       if (lesson.type === 'watch') {
@@ -379,6 +424,9 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
         if (practice.sourceUrl?.startsWith('https://')) {
           documentLink(t('Original paper', 'യഥാർത്ഥ ചോദ്യപേപ്പർ'), practice.sourceUrl);
         }
+        if (practice.answerKeyUrl?.startsWith('https://') && practice.answerKeyUrl !== practice.sourceUrl) {
+          documentLink(t('Answer key', 'ഉത്തരസൂചിക'), practice.answerKeyUrl);
+        }
         const prompt = t('Copy Gemini review prompt', 'Gemini പരിശീലന നിർദേശം പകർത്തുക');
         if (navigator.clipboard) button(prompt, async function () {
           try {
@@ -388,6 +436,9 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
               : '';
             await navigator.clipboard.writeText(`Help me prepare for Kerala DHSE ${entry.grade} Computer Science, topic: ${entry.title}.${source} If you can inspect that exact segment, summarize the syllabus points, examples and misconceptions it actually covers. If you cannot inspect it, say so and use the topic only. Then quiz me one question at a time in Malayalam using English technical terms. Include recall, a worked or code-tracing problem, and an exam-style question. Wait after each question for my answer. Mark my answer by points, explain any missing step, and give me one short revision task. Clearly label generated exam-style questions.`);
             this.textContent = t('Copied', 'പകർത്തി');
+            if (!root.querySelector('[data-gemini-review]')) {
+              documentLink(t('Open Gemini', 'Gemini തുറക്കുക'), 'https://gemini.google.com/').dataset.geminiReview = '';
+            }
           } catch {
             this.textContent = t('Copy unavailable', 'പകർത്താൻ കഴിഞ്ഞില്ല');
           }
