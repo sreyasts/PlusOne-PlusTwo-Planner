@@ -427,6 +427,9 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
         if (practice.answerKeyUrl?.startsWith('https://') && practice.answerKeyUrl !== practice.sourceUrl) {
           documentLink(t('Answer key', 'ഉത്തരസൂചിക'), practice.answerKeyUrl);
         }
+        if (practice.alsoAsked?.length) {
+          add('p', `${t('Also asked in', 'ഇവയിലും ചോദിച്ചിട്ടുണ്ട്')} ${practice.alsoAsked.join(' · ')}`);
+        }
         const prompt = t('Copy Gemini review prompt', 'Gemini പരിശീലന നിർദേശം പകർത്തുക');
         if (navigator.clipboard) button(prompt, async function () {
           try {

@@ -229,6 +229,19 @@ describe('Computer Science exam sprint', () => {
     expect(plan.totalMinutes).toBeLessThanOrEqual(90);
   });
 
+  it('can exercise the whole scope in one day or spread it across all available days', () => {
+    const acrossDays = sprint({
+      offline: true,
+      days: [today, tomorrow, '2026-12-01'].map(date => ({ date, minutes: 3 })),
+    });
+    expect(acrossDays.parts.map(part => part.date)).toEqual([today, tomorrow, '2026-12-01']);
+    expect(acrossDays.coveredTopics).toBe(3);
+
+    const sameDay = sprint({ offline: true, days: [{ date: today, minutes: 9 }] });
+    expect(sameDay.parts).toHaveLength(1);
+    expect(sameDay.coveredTopics).toBe(3);
+  });
+
   it('never starts after the exam, outside the sprint window, or without enough time today', () => {
     expect(sprint({ daysToExam: -1 })).toBeNull();
     expect(sprint({ daysToExam: 8 })).toBeNull();

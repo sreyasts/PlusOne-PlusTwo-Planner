@@ -112,10 +112,9 @@ function sprintWindows(days, today, daysToExam, allowFutureStart) {
   }
   const firstDate = windows.has(today) ? today : allowFutureStart ? [...windows.keys()].sort()[0] : undefined;
   if (!firstDate) return [];
-  const future = [...windows]
-    .filter(([date]) => date > firstDate)
-    .sort(([aDate, aMinutes], [bDate, bMinutes]) => bMinutes - aMinutes || aDate.localeCompare(bDate))[0];
-  return [{ date: firstDate, minutes: windows.get(firstDate) }, ...(future ? [{ date: future[0], minutes: future[1] }] : [])];
+  return [...windows].filter(([date]) => date >= firstDate)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([date, minutes]) => ({ date, minutes }));
 }
 
 function marathonVideoForEntry(entry, marathon, mode) {
@@ -144,21 +143,16 @@ function sprintUnit(entry, marathon, availableMinutes, today, offline) {
 function reserveChapterPractice(windows, entries) {
   const candidates = entries.filter(entry => entry.practice?.minutes > 0);
   const total = candidates.reduce((sum, entry) => sum + entry.practice.minutes, 0);
-  const [first, second] = windows;
-  if (total > first.minutes + (second?.minutes || 0)) return new Map();
-  if (!second) return new Map(candidates.map(entry => [entry.id, 0]));
-
-  const subsets = new Map([[0, []]]);
-  for (const entry of candidates) {
-    for (const [minutes, ids] of [...subsets]) {
-      const next = minutes + entry.practice.minutes;
-      if (next <= first.minutes && !subsets.has(next)) subsets.set(next, [...ids, entry.id]);
-    }
+  if (total > windows.reduce((sum, day) => sum + day.minutes, 0)) return new Map();
+  const rooms = windows.map(day => day.minutes);
+  const reservations = new Map();
+  for (const entry of [...candidates].sort((left, right) => right.practice.minutes - left.practice.minutes)) {
+    const index = rooms.findIndex(minutes => minutes >= entry.practice.minutes);
+    if (index < 0) return new Map();
+    rooms[index] -= entry.practice.minutes;
+    reservations.set(entry.id, index);
   }
-  const best = Math.max(...[...subsets.keys()].filter(minutes => minutes > 0 && total - minutes <= second.minutes));
-  if (!Number.isFinite(best)) return new Map();
-  const today = new Set(subsets.get(best));
-  return new Map(candidates.map(entry => [entry.id, today.has(entry.id) ? 0 : 1]));
+  return reservations;
 }
 
 function packSprint(entries, windows, marathon, today, offline, reservations, compact = false) {
@@ -177,9 +171,9 @@ function packSprint(entries, windows, marathon, today, offline, reservations, co
     const reservedIndex = reservations.get(entry.id);
     if (reservedIndex !== undefined) reserve[reservedIndex] -= minutes;
     const rooms = windows.map((window, index) => window.minutes - parts[index].minutes - reserve[index]);
-    const firstRoom = rooms[0];
-    const index = reservedIndex ?? (!parts[0].units.length && firstRoom >= minutes
-      ? 0 : rooms.indexOf(Math.max(...rooms)));
+    const firstFit = rooms.findIndex(room => room >= minutes);
+    if (reservedIndex === undefined && firstFit < 0) continue;
+    const index = reservedIndex ?? (!parts[0].units.length || compact ? firstFit : rooms.indexOf(Math.max(...rooms)));
     const budget = compact ? Math.min(rooms[index], minutes) : rooms[index];
     const unit = sprintUnit(entry, marathon, budget, today, offline);
     if (!unit) continue;
@@ -190,7 +184,7 @@ function packSprint(entries, windows, marathon, today, offline, reservations, co
     chapters.add(entry.chapterNumber);
   }
 
-  if (!parts[0].units.length) return null;
+  if (!included.size) return null;
   const units = parts.flatMap(part => part.units);
   const marathonUnits = marathon
     ? units.filter(unit => unit.steps.some(step => step.video?.id === marathon.video.id)).length
@@ -223,9 +217,11 @@ export function selectCsExamSprint({
     (!scope || entry.taskIds?.some(id => scope.has(id))));
   const complete = new Set(completedEntryIds);
   const weak = new Set(weakEntryIds);
+  const repeats = entry => entry.practice?.origin === 'pyq' ? entry.practice.alsoAsked?.length ?? 0 : 0;
   const priority = (left, right) => Number(weak.has(right.id)) - Number(weak.has(left.id)) ||
     (right.practice?.origin === 'pyq' ? right.practice.marks || 1 : 0) -
     (left.practice?.origin === 'pyq' ? left.practice.marks || 1 : 0) ||
+    repeats(right) - repeats(left) ||
     left.chapterNumber - right.chapterNumber;
   const pending = all.filter(entry => !complete.has(entry.id)).sort(priority);
   const uniqueChapters = new Set();
@@ -239,11 +235,8 @@ export function selectCsExamSprint({
     marathon.grade === grade && (!currentCurriculum || marathon.curriculum === currentCurriculum) &&
     Array.isArray(marathon.segments) && marathon.video?.language === 'ml' &&
     pending.some(entry => entry.curriculum === marathon.curriculum && marathon.segments.some(segment => segment.entryId === entry.id)));
-  const schedules = windows.length === 2 ? [windows.slice(0, 1), windows] : [windows];
-  if (allowFutureStart && windows.length === 2 &&
-      !pending.some(entry => entry.practice?.minutes <= windows[0].minutes)) {
-    schedules.push(windows.slice(1));
-  }
+  if (!allowFutureStart && !pending.some(entry => entry.practice?.minutes <= windows[0].minutes)) return null;
+  const schedules = windows.map((_, index) => windows.slice(0, index + 1));
   const packs = schedules.flatMap(schedule => {
     const reservations = reserveChapterPractice(schedule, representatives);
     return [
