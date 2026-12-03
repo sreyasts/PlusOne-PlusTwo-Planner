@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { build, chapters } from '../android/planner-runtime.js';
 
 // Run only against an explicitly configured emulator; never use production data.
 assert.ok(process.env.FIRESTORE_EMULATOR_HOST, 'Start the Firestore emulator first');
@@ -9,9 +10,9 @@ const encode = value => {
   if (value === null) return { nullValue: null };
   if (typeof value === 'string') return { stringValue: value };
   if (typeof value === 'boolean') return { booleanValue: value };
-  if (typeof value === 'number') return { integerValue: String(value) };
+  if (typeof value === 'number') return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
   if (Array.isArray(value)) return { arrayValue: { values: value.map(encode) } };
-  return { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([key, item]) => [key, encode(item)])) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined).map(([key, item]) => [key, encode(item)])) } };
 };
 function token(uid) {
   const b64 = data => Buffer.from(JSON.stringify(data)).toString('base64url');
@@ -72,4 +73,52 @@ await check('signed-out user cannot write study progress', 403, studyPath, null,
 await check('invalid study phase is rejected', 403, studyPath, 'student', { ...studyProgress, phase: 'invalid' });
 await check('study progress cannot spoof its entry ID', 403, studyPath, 'student', { ...studyProgress, entryId: 'other' });
 await check('unexpected study fields are rejected', 403, studyPath, 'student', { ...studyProgress, extra: true });
-console.log('22 Firestore emulator checks passed');
+const nativeUid = 'android-student';
+const accountPath = `users/${nativeUid}`;
+const archivePath = `user_archives/${nativeUid}`;
+const previousPath = `${accountPath}/archives/android-previous-plan`;
+const initialTime = '2026-12-03T05:00:00.000Z';
+const laterTime = '2026-12-03T06:00:00.000Z';
+
+function nativePlan(grade, secondLanguage) {
+  const options = { grade, term: 2, startDate: '2026-12-03', deadlineDate: '2026-12-17',
+    examCycle: 'christmas', secondLanguage, dailyMinutes: 210 };
+  const chapter = chapters(options).find(item => item.subject === 'Computer Science');
+  const plan = build({ ...options, chapterIds: [chapter.id] });
+  assert.ok(plan.plan.some(day => day.officialExams?.some(paper => paper.paperTitle === secondLanguage)));
+  return { ...plan, uid: nativeUid, ownerUid: nativeUid, createdAt: initialTime, lastModified: initialTime,
+    lastSynced: initialTime, clientSessionId: 'android-contract', displayName: 'Student', userEmail: null };
+}
+
+async function commitNativePlan(plan, archivedPath, archivedPlan) {
+  const prefix = `projects/${project}/databases/(default)/documents/`;
+  const writes = [
+    [archivedPath, { ownerUid: nativeUid, state: archivedPlan, resetAt: laterTime, grade: archivedPlan.grade,
+      stream: archivedPlan.stream, completedCount: 1, totalCount: archivedPlan.totalConfiguredTasks }],
+    [accountPath, { ...plan, lastModified: laterTime, lastSynced: laterTime }],
+  ].map(([path, value]) => ({ update: { name: prefix + path, fields: encode(value).mapValue.fields } }));
+  const response = await fetch(`${base}:commit`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token(nativeUid)}` },
+    body: JSON.stringify({ writes }),
+  });
+  assert.equal(response.status, 200, await response.text());
+}
+
+const plusTwo = nativePlan('+2', 'Malayalam');
+const restoredTask = plusTwo.plan.flatMap(day => day.tasks).find(task => !task.isRevision && !task.isExamEveTask);
+assert.ok(restoredTask);
+restoredTask.completed = true;
+const plusOne = nativePlan('+1', 'Hindi');
+await check('Android-generated Plus Two plan passes deployed-schema rules', 200, accountPath, nativeUid, plusTwo);
+await commitNativePlan(plusOne, archivePath, plusTwo);
+await check('Android account archive is owner-only', 403, archivePath, 'another-student');
+const preview = await (await request(archivePath, nativeUid)).json();
+assert.equal(preview.fields.state.mapValue.fields.grade.stringValue, '+2');
+await commitNativePlan(plusTwo, previousPath, plusOne);
+const restored = await (await request(accountPath, nativeUid)).json();
+assert.equal(restored.fields.grade.stringValue, '+2');
+assert.equal(restored.fields.secondLanguage.stringValue, 'Malayalam');
+assert.ok(restored.fields.plan.arrayValue.values.some(day => day.mapValue.fields.tasks?.arrayValue.values
+  ?.some(task => task.mapValue.fields.id.stringValue === restoredTask.id && task.mapValue.fields.completed?.booleanValue)));
+console.log('PASS Android archives, replaces, and restores generated account timetables with progress');
+console.log('Firestore emulator checks passed');

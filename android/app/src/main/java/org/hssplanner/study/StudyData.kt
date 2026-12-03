@@ -27,6 +27,17 @@ internal data class StudyExamOption(
     val papers: List<StudyExamPaper>,
 )
 
+internal data class StudyPlanChapter(val id: String, val name: String, val subject: String)
+
+private fun JSONObject.toMap(): Map<String, Any?> = keys().asSequence().associateWith { get(it).toFirestoreValue() }
+
+private fun Any.toFirestoreValue(): Any? = when (this) {
+    JSONObject.NULL -> null
+    is JSONObject -> toMap()
+    is JSONArray -> List(length()) { get(it).toFirestoreValue() }
+    else -> this
+}
+
 internal data class StudyProgress(
     val entryId: String,
     val phase: String,
@@ -81,6 +92,7 @@ internal data class StudyStep(
     val question: String?,
     val answer: String?,
     val sourceUrl: String?,
+    val answerKeyUrl: String?,
     val reference: String?,
     val marks: Int?,
 )
@@ -97,7 +109,8 @@ internal data class StudySession(
     val notesChapter: Int?,
 )
 
-internal data class StudySprintPart(val date: LocalDate, val minutes: Int, val units: Int)
+internal data class StudySprintTopic(val title: String, val channel: String?, val window: String?)
+internal data class StudySprintPart(val date: LocalDate, val minutes: Int, val topics: List<StudySprintTopic>)
 internal data class StudySprint(
     val title: String?,
     val minutes: Int,
@@ -127,7 +140,7 @@ private fun JSONObject.toSession(): StudySession {
             }
             StudyStep(step.getString("type"), step.getString("title"), step.getInt("minutes"),
                 video, step.optionalText("body"), step.optionalText("question"),
-                step.optionalText("answer"), step.optionalText("sourceUrl"),
+                step.optionalText("answer"), step.optionalText("sourceUrl"), step.optionalText("answerKeyUrl"),
                 step.optionalText("reference"), step.optInt("marks").takeIf { it > 0 })
         }, optionalText("fallbackNote"), optionalText("sourceUrl"), optInt("notesChapter").takeIf { it in 1..12 })
 }
@@ -140,8 +153,18 @@ private fun JSONObject.toAgenda(): StudyAgenda {
             plan.getInt("coveredTopics"), plan.getInt("totalTopics"),
             List(parts.length()) { index ->
                 val part = parts.getJSONObject(index)
-                StudySprintPart(LocalDate.parse(part.getString("date")), part.getInt("minutes"),
-                    part.getJSONArray("units").length())
+                val units = part.getJSONArray("units")
+                StudySprintPart(LocalDate.parse(part.getString("date")), part.getInt("minutes"), List(units.length()) { position ->
+                    val unit = units.getJSONObject(position)
+                    val steps = unit.getJSONArray("steps")
+                    val video = (0 until steps.length()).firstNotNullOfOrNull { steps.getJSONObject(it).optJSONObject("video") }
+                    val window = video?.let {
+                        val start = it.getInt("startSeconds").studyTimestamp()
+                        val end = it.getInt("endSeconds").studyTimestamp()
+                        "$start to $end"
+                    }
+                    StudySprintTopic(unit.getString("title"), video?.optionalText("channel"), window)
+                })
             })
     }
     return StudyAgenda(optJSONObject("session")?.toSession(), sprint)
@@ -220,6 +243,40 @@ internal class StudyEngine(private val context: Context) : Closeable {
     private var isolate: androidx.javascriptengine.JavaScriptIsolate? = null
     private val mutex = kotlinx.coroutines.sync.Mutex()
 
+    suspend fun planChapters(grade: String, term: Int): List<StudyPlanChapter> {
+        val request = JSONObject().put("grade", grade).put("term", term)
+        val result = JSONArray(evaluatePlanner("chapters", request))
+        return List(result.length()) { index ->
+            val item = result.getJSONObject(index)
+            StudyPlanChapter(item.getString("id"), item.getString("name"), item.getString("subject"))
+        }
+    }
+
+    suspend fun buildPlan(
+        settings: StudySettings,
+        start: LocalDate,
+        term: Int,
+        chapterIds: Set<String>,
+    ): Map<String, Any?> {
+        val request = JSONObject().put("grade", settings.grade).put("term", term)
+            .put("startDate", start.toString()).put("deadlineDate", requireNotNull(settings.exam).toString())
+            .put("examCycle", settings.examCycle).put("secondLanguage", settings.secondLanguage)
+            .put("dailyMinutes", settings.minutes).put("chapterIds", JSONArray(chapterIds.toList()))
+        return JSONObject(evaluatePlanner("build", request)).toMap()
+    }
+
+    private suspend fun evaluatePlanner(method: String, request: JSONObject): String {
+        mutex.lock()
+        try {
+            val evaluator = isolate ?: start()
+            return evaluator.evaluateJavaScriptAsync(
+                "JSON.stringify(nativePlanner.$method(JSON.parse(${JSONObject.quote(request.toString())})))"
+            ).await()
+        } finally {
+            mutex.unlock()
+        }
+    }
+
     suspend fun exams(grade: String, secondLanguage: String, today: LocalDate): List<StudyExamOption> {
         mutex.lock()
         try {
@@ -278,6 +335,8 @@ internal class StudyEngine(private val context: Context) : Closeable {
         sprintTerm: Int?,
         sprintTaskIds: Set<String>?,
         offline: Boolean,
+        useFullBudget: Boolean,
+        allowFutureStart: Boolean,
     ): StudyAgenda {
         mutex.lock()
         try {
@@ -293,7 +352,7 @@ internal class StudyEngine(private val context: Context) : Closeable {
                     JSONObject().put("date", date.toString()).put("minutes", minutes)
                 }))
                 .put("today", today.toString())
-                .put("offline", offline)
+                .put("offline", offline).put("useFullBudget", useFullBudget).put("allowFutureStart", allowFutureStart)
             if (tasks != null) args.put("tasks", tasks)
             if (sprintTerm != null) args.put("term", sprintTerm)
             if (sprintTaskIds != null) args.put("taskIds", JSONArray(sprintTaskIds.toList()))
@@ -334,6 +393,9 @@ internal class StudyEngine(private val context: Context) : Closeable {
             val evaluator = connected.createIsolate()
             evaluator.evaluateJavaScriptAsync(engine + "\n" + timetable + "\nconst studyCatalog = JSON.parse(" +
                 JSONObject.quote(catalog) + ");\n'ok';").await()
+            context.assets.open("planner-runtime.js").bufferedReader().use { reader ->
+                evaluator.evaluateJavaScriptAsync(reader.readText() + "\n'ok';").await()
+            }
             sandbox = connected
             isolate = evaluator
             return evaluator

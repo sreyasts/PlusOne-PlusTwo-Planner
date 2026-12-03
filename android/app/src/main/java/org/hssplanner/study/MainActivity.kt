@@ -128,6 +128,11 @@ private fun StudyHome(today: LocalDate) {
     var chooseForUser by remember { mutableStateOf<FirebaseUser?>(null) }
     val uid = user?.uid?.takeIf { useAccountPlan }
     var accountPlanLoaded by remember(uid) { mutableStateOf(false) }
+    var editTimetable by remember(uid) { mutableStateOf(false) }
+    var viewTimetable by remember(uid) { mutableStateOf(false) }
+    var timetableAction by remember(uid) { mutableStateOf(false) }
+    var recoveryPreview by remember(uid) { mutableStateOf<RecoveryPreview?>(null) }
+    var timetableMessage by remember(uid) { mutableStateOf<String?>(null) }
     var cloudData by remember(uid) { mutableStateOf<Map<String, Any>?>(null) }
     var synced by remember(uid) { mutableStateOf(false) }
     var accountMessage by remember { mutableStateOf<String?>(null) }
@@ -182,8 +187,7 @@ private fun StudyHome(today: LocalDate) {
     val completedBeforeToday = progress.values.filter { it.phase == "done" && it.savedBeforeToday() }.map { it.entryId }.toSet()
     val weak = progress.values.filter { it.result == "review-again" && it.savedBeforeToday() }.map { it.entryId }.toSet()
     val sprintDays = if (days == null || days !in 0L..7L) emptyMap() else if (cloud != null) {
-        cloud.sprintDays.mapValues { (date, minutes) -> if (date == today && quickMinutes != null)
-            minOf(minutes, profile.minutes) else minutes }
+        quickMinutes?.let { cloud.sprintDays + (today to it) } ?: cloud.sprintDays
     } else {
         (0L..days).associate { offset -> today.plusDays(offset) to if (offset == 0L) profile.minutes else settings.minutes }
     }
@@ -255,7 +259,8 @@ private fun StudyHome(today: LocalDate) {
             agenda = engine.agenda(profile, today, days.toInt(), completed, completedBeforeToday, weak,
                 if (extraStudy) cloud?.upcomingTasks else cloud?.tasksToday,
                 if (extraStudy) emptyMap() else sprintDays,
-                cloud?.sprintTerm ?: chosenExam?.term, cloud?.sprintTaskIds, !online)
+                cloud?.sprintTerm ?: chosenExam?.term, cloud?.sprintTaskIds, !online,
+                useFullBudget = quickMinutes != null || uid == null, allowFutureStart = true)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -275,6 +280,26 @@ private fun StudyHome(today: LocalDate) {
         pendingVersion += 1
     }
 
+    fun startTimetableAction(action: suspend () -> String?) {
+        if (timetableAction) return
+        timetableAction = true
+        val originalUid = uid
+        scope.launch {
+            try {
+                val message = action()
+                if (user?.uid == originalUid && useAccountPlan) timetableMessage = message
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (user?.uid == originalUid && useAccountPlan) timetableMessage =
+                    if (error.hasTimetableChange()) "Your timetable changed. Open a fresh preview and try again."
+                    else "Couldn’t save or load the account timetable. Check your connection and try again."
+            } finally {
+                timetableAction = false
+            }
+        }
+    }
+
     fun openPlan(accountUser: FirebaseUser, useAccount: Boolean) {
         if (user?.uid != accountUser.uid) return
         store.chooseAccountPlan(accountUser.uid, useAccount)
@@ -289,6 +314,50 @@ private fun StudyHome(today: LocalDate) {
             text = { Text("Your guest plan stays on this device. You can switch plans in Settings.") },
             confirmButton = { TextButton(onClick = { openPlan(signedIn, true) }) { Text("Open account plan") } },
             dismissButton = { TextButton(onClick = { openPlan(signedIn, false) }) { Text("Keep guest plan") } },
+        )
+    }
+
+    if (editTimetable && uid != null && account != null) {
+        val expected = remember { cloudData }
+        AccountPlanEditor(engine, today, expected?.let { AccountRecovery(it, it["lastModified"] as? String) },
+            close = { editTimetable = false },
+            create = { planSettings, term, chapters ->
+                editTimetable = false
+                startTimetableAction {
+                    val timetable = engine.buildPlan(planSettings, today, term, chapters)
+                    if (user?.uid == uid && useAccountPlan) {
+                        account.createPlan(uid, expected, timetable)
+                        showSettings = false
+                        "Account timetable created."
+                    } else null
+                }
+            },
+        )
+    }
+    if (viewTimetable && cloudData != null) {
+        AccountTimetable(cloudData.orEmpty(), today) { viewTimetable = false }
+    }
+    recoveryPreview?.let { preview ->
+        if (uid != null && account != null) AlertDialog(
+            onDismissRequest = { recoveryPreview = null },
+            title = { Text("Restore this account timetable?") },
+            text = { Text(preview.recovery.description + ". This replaces the current account timetable.") },
+            confirmButton = { TextButton(onClick = {
+                recoveryPreview = null
+                startTimetableAction {
+                    account.restorePlan(uid, preview)
+                    showSettings = false
+                    "Timetable restored to your account."
+                }
+            }) { Text("Restore this copy") } },
+            dismissButton = { TextButton(onClick = { recoveryPreview = null }) { Text("Keep current plan") } },
+        )
+    }
+    timetableMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { timetableMessage = null },
+            title = { Text("Account timetable") }, text = { Text(message) },
+            confirmButton = { TextButton(onClick = { timetableMessage = null }) { Text("OK") } },
         )
     }
 
@@ -318,6 +387,18 @@ private fun StudyHome(today: LocalDate) {
                     today = today,
                     usingAccount = uid != null,
                     switchPlan = { user?.let { openPlan(it, !useAccountPlan) } },
+                    accountTimetableReady = accountPlanLoaded,
+                    timetableAction = timetableAction,
+                    createAccountPlan = { editTimetable = true },
+                    viewAccountPlan = if (cloudData != null) ({ viewTimetable = true }) else null,
+                    recovery = {
+                        if (uid != null && account != null) startTimetableAction {
+                            val preview = account.recovery(uid)
+                            if (user?.uid != uid || !useAccountPlan) null
+                            else if (preview == null) "There’s no recovery copy for this account."
+                            else { recoveryPreview = preview; null }
+                        }
+                    },
                     onSettings = { settings = it; store.save(it); quickMinutes = null },
                     reminder = reminder,
                     onReminder = {
@@ -374,7 +455,10 @@ private fun StudyHome(today: LocalDate) {
                     Text("Today", style = MaterialTheme.typography.displaySmall)
                     Text(if (uid != null) "Account plan · $todayAsDateTime" else "Guest plan · $todayAsDateTime",
                         style = MaterialTheme.typography.labelMedium)
-                    if (uid != null && cloud != null) Text("English · ${studySettings.secondLanguage}")
+                    if (uid != null && cloud != null) {
+                        Text("English · ${studySettings.secondLanguage}")
+                        TextButton(onClick = { viewTimetable = true }) { Text("View account timetable") }
+                    }
                     if (days != null && days >= 0) {
                         Text(if (days == 0L) "Exam day · ${profile.minutes} min available"
                             else "$days days to exam · ${profile.minutes} min available")
@@ -395,15 +479,17 @@ private fun StudyHome(today: LocalDate) {
                     ) { TextButton(onClick = { showSettings = true }) { Text("Settings") } }
                     uid != null && cloud == null -> MessageCard(
                         "No Computer Science plan on this account",
-                        "Open the web planner to create or recover your Plus One or Plus Two Computer Science plan.",
-                    ) { Button(onClick = { context.openHttps(Uri.parse("https://hss-planner.web.app/")) }) { Text("Open web planner") } }
+                        "Create a Plus One or Plus Two Computer Science timetable, or look for an account recovery copy.",
+                    ) {
+                        Button(onClick = { editTimetable = true }, enabled = !timetableAction) { Text("Create account plan") }
+                        TextButton(onClick = { showSettings = true }) { Text("Find a recovery copy") }
+                    }
                     days == null || days < 0 -> MessageCard(
                         if (days == null) "Set up your study plan" else "Choose your next exam",
-                        if (uid != null) "Choose your next exam in the web planner." else "Pick your class, exam date and daily study time.",
+                        if (uid != null) "Choose your next exam and the chapters you want to study." else "Pick your class, exam date and daily study time.",
                     ) { Button(onClick = {
-                        if (uid != null) context.openHttps(Uri.parse("https://hss-planner.web.app/"))
-                        else showSettings = true
-                    }) { Text(if (uid != null) "Open web planner" else "Set up study") } }
+                        if (uid != null) editTimetable = true else showSettings = true
+                    }, enabled = !timetableAction) { Text(if (uid != null) "Set up account plan" else "Set up study") } }
                     sessionLoading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
@@ -412,7 +498,7 @@ private fun StudyHome(today: LocalDate) {
                         Button(onClick = { retry++ }) { Text("Retry") }
                     }
                     active == null && sprint != null -> MessageCard(
-                        "Today’s sprint is complete",
+                        if (sprint.parts.any { it.date == today }) "Today’s sprint is complete" else "Your next sprint part",
                         sprint.parts.firstOrNull { it.date > today }?.let {
                             "Next part · ${it.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))}"
                         } ?: "Review a topic you want to strengthen before your exam.",
@@ -452,13 +538,17 @@ private fun StudySprintOverview(sprint: StudySprint, today: LocalDate) {
             Text("${sprint.coveredChapters}/${sprint.totalChapters} chapters · ${sprint.coveredTopics}/${sprint.totalTopics} topics")
             sprint.parts.forEachIndexed { index, part ->
                 val date = if (part.date == today) "Today" else part.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-                Text("Part ${index + 1} · $date · ${part.minutes} min · ${part.units} topics")
+                Text("Part ${index + 1} · $date · ${part.minutes} min · ${part.topics.size} topics")
+                part.topics.forEach { topic ->
+                    Text(listOfNotNull(topic.title, topic.channel, topic.window).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
 }
 
-private val checkpointDate = DateTimeFormatterBuilder().appendInstant(3).toFormatter()
+internal val checkpointDate = DateTimeFormatterBuilder().appendInstant(3).toFormatter()
 
 @Composable
 private fun rememberOnline(): Boolean {
@@ -481,6 +571,8 @@ private fun rememberOnline(): Boolean {
     return online
 }
 
+private val studyMinuteOptions = listOf(5, 10, 30, 60, 120, 180, 240)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TimeOptions(minutes: Int, onSelect: (Int) -> Unit) {
@@ -488,11 +580,11 @@ private fun TimeOptions(minutes: Int, onSelect: (Int) -> Unit) {
     Column {
         Text("Time available", style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (option in listOf(5, 10, 30, 60)) {
+            for (option in studyMinuteOptions) {
                 FilterChip(selected = minutes == option, onClick = { onSelect(option) }, label = { Text("$option min") })
             }
-            FilterChip(selected = minutes !in listOf(5, 10, 30, 60), onClick = { edit = true },
-                label = { Text(if (minutes in listOf(5, 10, 30, 60)) "Custom" else "$minutes min") })
+            FilterChip(selected = minutes !in studyMinuteOptions, onClick = { edit = true },
+                label = { Text(if (minutes in studyMinuteOptions) "Custom" else "$minutes min") })
         }
     }
     if (edit) {
@@ -594,6 +686,8 @@ private fun StudySessionCard(
                 }
                 practice?.sourceUrl?.let(Uri::parse)?.takeIf { it.scheme == "https" && !it.host.isNullOrBlank() }
                     ?.let { source -> TextButton(onClick = { context.openHttps(source) }) { Text("Original paper") } }
+                practice?.answerKeyUrl?.let(Uri::parse)?.takeIf { it.scheme == "https" && !it.host.isNullOrBlank() }
+                    ?.let { source -> TextButton(onClick = { context.openHttps(source) }) { Text("Official answer key") } }
                 TextButton(onClick = {
                     val video = session.steps.firstNotNullOfOrNull { it.video }
                     val source = video?.let {
@@ -676,6 +770,11 @@ private fun StudyConfiguration(
     today: LocalDate,
     usingAccount: Boolean,
     switchPlan: () -> Unit,
+    accountTimetableReady: Boolean,
+    timetableAction: Boolean,
+    createAccountPlan: () -> Unit,
+    viewAccountPlan: (() -> Unit)?,
+    recovery: () -> Unit,
     onSettings: (StudySettings) -> Unit,
     reminder: ReminderSettings,
     onReminder: (ReminderSettings) -> Unit,
@@ -688,8 +787,14 @@ private fun StudyConfiguration(
 ) {
     val context = LocalContext.current
     Text("Study settings", style = MaterialTheme.typography.headlineMedium)
-    if (usingAccount) Text("Class, exam and second language come from your web planner.")
-    else {
+    if (usingAccount) {
+        Text("Your account timetable is available on Android and the web.")
+        if (viewAccountPlan != null) TextButton(onClick = viewAccountPlan) { Text("View account timetable") }
+        OutlinedButton(onClick = createAccountPlan, enabled = accountTimetableReady && !timetableAction) {
+            Text("Create a new account plan")
+        }
+        TextButton(onClick = recovery, enabled = !timetableAction) { Text("Preview account recovery copy") }
+    } else {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((grade, title) in listOf("+1" to "Plus One", "+2" to "Plus Two")) {
                 FilterChip(settings.grade == grade, {
@@ -769,4 +874,7 @@ private fun StudyConfiguration(
     Spacer(Modifier.size(8.dp))
 }
 
-private fun LocalDate.studyDate(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+internal fun LocalDate.studyDate(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+private fun Throwable.hasTimetableChange(): Boolean =
+    this is TimetableChanged || cause?.takeIf { it !== this }?.hasTimetableChange() == true

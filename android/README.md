@@ -6,7 +6,7 @@ The exam sprint opens within seven days of the Computer Science paper when its d
 
 ## Build
 
-Use JDK 17, Android SDK 36, build tools 35.0.0 and the included Gradle wrapper. If the Android project sits in a separate worktree, set HSS_WEB_SOURCE to the root of the web planner checkout before building.
+Use JDK 17, Android SDK 36, build tools 35.0.0 and the included Gradle wrapper. Install the npm dependencies at the repository root first with `npm ci` so Gradle can bundle the web planning engine.
 
 ```powershell
 cd android
@@ -19,4 +19,4 @@ The debug APK is in `app/build/outputs/apk/debug/app-debug.apk`. Run `adb instal
 
 Register the Android app ID `org.hssplanner.study` and signing fingerprints in the existing `mission-plustwo` Firebase project. Enable Google sign-in and place the resulting `google-services.json` in `app/`. Use `gradlew.bat :app:signingReport` to see the fingerprints. The build remains usable in guest mode without this file.
 
-After sign-in, use Settings to switch between the guest and account plans. Android reads the account timetable from `users/{uid}` and shares per-topic checkpoints through `users/{uid}/csStudyProgress/{entryId}`. It keeps pending changes locally and retries when the connection returns. Create and restore the account timetable in the web planner. Reminders remain device-specific.
+After sign-in, use Settings to switch between the guest and account plans. Android creates, displays, and restores the same account timetable from `users/{uid}` and shares per-topic checkpoints through `users/{uid}/csStudyProgress/{entryId}`. It keeps pending changes locally and retries when the connection returns. Native creation uses the web planning engine and files the replaced timetable under the same account recovery document. A recovery preview shows the class, target date, and completed tasks before replacing anything. Reminders remain device-specific.

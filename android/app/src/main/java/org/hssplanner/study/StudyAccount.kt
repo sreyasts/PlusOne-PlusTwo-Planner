@@ -14,11 +14,15 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.Closeable
+import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
 
 internal data class CloudPlan(
     val grade: String,
@@ -33,11 +37,44 @@ internal data class CloudPlan(
     val sprintTaskIds: Set<String>?,
 )
 
+internal data class AccountRecovery(
+    val state: Map<String, Any?>,
+    val savedAt: String?,
+) {
+    val completedCount: Int get() = taskRows().count { it["completed"] == true }
+    val totalCount: Int get() = taskRows().count { it["isRevision"] != true && it["isExamEveTask"] != true }
+    val description: String get() {
+        val grade = when (state["grade"]) {
+            "+1" -> "Plus One"
+            "+2" -> "Plus Two"
+            else -> "Combined grades"
+        }
+        val stream = when (state["stream"]) {
+            "cs" -> "Computer Science"
+            "bio" -> "Biology"
+            "commerce" -> "Commerce"
+            "humanities" -> "Humanities"
+            else -> "Study plan"
+        }
+        return listOfNotNull(grade, stream, state["deadlineDate"]?.let { "target $it" },
+            "$completedCount completed tasks", savedAt?.take(10)?.let { "saved $it" }).joinToString(" · ")
+    }
+
+    private fun taskRows() = (state["plan"] as? List<*>).orEmpty()
+        .filterIsInstance<Map<*, *>>()
+        .flatMap { (it["tasks"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>() }
+}
+
+internal data class RecoveryPreview(val current: Map<String, Any>?, val archive: Map<String, Any>, val recovery: AccountRecovery)
+
+internal class TimetableChanged : IllegalStateException("The saved timetable changed. Open the preview again.")
+
 internal class StudyAccount private constructor(
     private val auth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val clientId: String,
 ) {
+    private val sessionId = "android-" + UUID.randomUUID()
     fun observeUser(onUser: (FirebaseUser?) -> Unit): Closeable {
         val listener = FirebaseAuth.AuthStateListener { onUser(it.currentUser) }
         auth.addAuthStateListener(listener)
@@ -79,10 +116,74 @@ internal class StudyAccount private constructor(
     }
 
     fun observePlan(uid: String, onData: (Map<String, Any>?) -> Unit): Closeable {
-        val registration = firestore.collection("users").document(uid).addSnapshotListener { snapshot, error ->
-            if (error == null) onData(snapshot?.data)
+        val registration = firestore.collection("users").document(uid).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            if (error == null && snapshot != null && (snapshot.exists() || !snapshot.metadata.isFromCache)) {
+                onData(snapshot.data)
+            }
         }
         return Closeable { registration.remove() }
+    }
+
+    suspend fun recovery(uid: String): RecoveryPreview? {
+        requireOwner(uid)
+        val current = firestore.collection("users").document(uid).get(Source.SERVER).await().data
+        val archive = firestore.collection("user_archives").document(uid).get(Source.SERVER).await().data ?: return null
+        requireOwner(uid)
+        val recovery = parseRecovery(archive, uid) ?: return null
+        return RecoveryPreview(current, archive, recovery)
+    }
+
+    suspend fun createPlan(uid: String, expected: Map<String, Any>?, plan: Map<String, Any?>) {
+        updatePlan(uid, expected, plan)
+    }
+
+    suspend fun restorePlan(uid: String, preview: RecoveryPreview) {
+        updatePlan(uid, preview.current, preview.recovery.state, expectedArchive = preview.archive)
+    }
+
+    private suspend fun updatePlan(
+        uid: String,
+        expected: Map<String, Any>?,
+        state: Map<String, Any?>,
+        expectedArchive: Map<String, Any>? = null,
+    ) {
+        requireOwner(uid)
+        val accountRef = firestore.collection("users").document(uid)
+        val archiveRef = firestore.collection("user_archives").document(uid)
+        val previousRef = accountRef.collection("archives").document("android-previous-plan")
+        val user = requireNotNull(auth.currentUser)
+        val now = checkpointDate.format(Instant.now())
+        firestore.runTransaction { transaction ->
+            requireOwner(uid)
+            val current = transaction.get(accountRef).data
+            if (current != expected) throw TimetableChanged()
+            if (expectedArchive != null && transaction.get(archiveRef).data != expectedArchive) throw TimetableChanged()
+            val payload = state.toMutableMap().apply {
+                this["uid"] = uid
+                this["ownerUid"] = uid
+                this["createdAt"] = now
+                this["lastModified"] = now
+                this["lastSynced"] = now
+                this["clientSessionId"] = sessionId
+                this["displayName"] = user.displayName?.take(150) ?: "Student"
+                this["userEmail"] = user.email
+                for (field in listOf("uid", "ownerUid", "createdAt")) {
+                    if (current?.containsKey(field) == true) this[field] = current[field]
+                }
+            }
+            if (current != null && (current["plan"] as? List<*>)?.isNotEmpty() == true) {
+                val archive = AccountRecovery(current, now)
+                val metadata = mapOf("ownerUid" to uid, "state" to current, "resetAt" to now,
+                    "grade" to current["grade"], "stream" to current["stream"],
+                    "completedCount" to archive.completedCount, "totalCount" to archive.totalCount)
+                transaction.set(if (expectedArchive == null) archiveRef else previousRef, metadata)
+            }
+            transaction.set(accountRef, payload)
+        }.await()
+    }
+
+    private fun requireOwner(uid: String) {
+        check(auth.currentUser?.uid == uid) { "Sign in again to access this account plan." }
     }
 
     suspend fun save(uid: String, checkpoint: StudyProgress): StudyProgress {
@@ -112,6 +213,16 @@ internal class StudyAccount private constructor(
             return StudyAccount(FirebaseAuth.getInstance(app), FirebaseFirestore.getInstance(app), clientId)
         }
     }
+}
+
+internal fun parseRecovery(archive: Map<String, Any>, uid: String): AccountRecovery? {
+    val state = (archive["state"] as? Map<*, *>)?.entries
+        ?.mapNotNull { (key, value) -> (key as? String)?.let { it to value } }
+        ?.toMap() ?: return null
+    val identities = listOfNotNull(archive["ownerUid"], state["ownerUid"], state["uid"])
+    if (identities.any { it != uid } || (state["plan"] as? List<*>)?.isNotEmpty() != true) return null
+    if (state["grade"] !in setOf("+1", "+2", "dual") || state["stream"] !is String) return null
+    return AccountRecovery(state, (archive["resetAt"] ?: state["lastModified"]) as? String)
 }
 
 internal fun parseCloudPlan(data: Map<String, Any>?, today: LocalDate, computerScienceDate: LocalDate? = null): CloudPlan? {
