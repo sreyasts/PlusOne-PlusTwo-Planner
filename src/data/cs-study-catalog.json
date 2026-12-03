@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 2,
+  "revision": 3,
   "marathons": [
     {
       "id": "plus-one-xylem-onam-2026",
@@ -767,7 +767,24 @@
         "reference": "March 2026, FY-130, question 25, retained syllabus concept, paraphrased",
         "marks": 3
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "fTBVToJ9inU",
+          "channel": "JishnuGeeks",
+          "publishedAt": "2026-01-31",
+          "durationSeconds": 1762,
+          "language": "ml",
+          "startSeconds": 767,
+          "endSeconds": 1019,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions trace a complete sorted-list example, compute the middle index, advance the left bound, reduce the right bound and locate the target.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 326,
+            "checkedOn": "2026-12-03"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-digital-footprint",
@@ -1183,7 +1200,24 @@
         "answer": "[2, 4, 1, 5]. The adjacent swaps move 5 one position at a time to the end.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "fTBVToJ9inU",
+          "channel": "JishnuGeeks",
+          "publishedAt": "2026-01-31",
+          "durationSeconds": 1762,
+          "language": "ml",
+          "startSeconds": 1253,
+          "endSeconds": 1343,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions demonstrate comparing adjacent values, swapping an out-of-order pair and moving the largest remaining value to the right before the next pass.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 326,
+            "checkedOn": "2026-12-03"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-computer-e-waste",

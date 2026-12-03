@@ -9,7 +9,7 @@ const storageKey = 'plusTwoMissionState_v2';
 
 test.use({ timezoneId: 'Asia/Kolkata' });
 
-async function openPlanner(page, { grade, width = 390, includeCs = true, restDay = false, offline = false, ownerUid, sprintMinutes }) {
+async function openPlanner(page, { grade, width = 390, includeCs = true, restDay = false, offline = false, ownerUid, sprintMinutes, extraSprintDays = 0 }) {
   const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
   const entryId = grade === '+1' ? 'plus-one-python-execution' : 'plus-two-sql-select-update';
   const entry = catalog.entries.find(item => item.id === entryId);
@@ -22,6 +22,12 @@ async function openPlanner(page, { grade, width = 390, includeCs = true, restDay
   if (sprintMinutes) {
     const [secondTask, afterExamTask] = syllabus.filter(task => task.subject === 'Computer Science' && task.id !== computerScience.id);
     plan.push({ date: '2026-12-02', dayNumber: 4, tasks: [{ ...secondTask, estimatedMinutes: sprintMinutes[1] }] });
+    const extraTasks = syllabus.filter(task => task.subject === 'Computer Science' &&
+      ![computerScience.id, secondTask.id, afterExamTask.id].includes(task.id));
+    for (let index = 0; index < extraSprintDays; index++) {
+      plan.push({ date: `2026-12-0${index + 3}`, dayNumber: index + 5,
+        tasks: [{ ...extraTasks[index], estimatedMinutes: sprintMinutes[1] }] });
+    }
     plan.push({ date: '2026-12-07', dayNumber: 9, tasks: [{ ...afterExamTask, estimatedMinutes: 180 }] });
   }
 
@@ -144,6 +150,15 @@ test('a two-part sprint names the selected Malayalam marathon and retains that p
   await page.reload();
   await expect(planSummary).toBeVisible();
   await expect(region.getByRole('button', { name: 'Continue to practice', exact: true })).toBeVisible();
+});
+
+test('a tight exam sprint uses more than two days when the calendar has time', async ({ page }) => {
+  await openPlanner(page, { grade: '+2', sprintMinutes: [20, 20], extraSprintDays: 3 });
+  const region = page.locator('[data-cs-study]');
+  await region.getByText('View sprint plan', { exact: true }).click();
+  const parts = region.getByText(/^Part \d+ · .* · \d+ min$/);
+  expect(await parts.count()).toBeGreaterThan(2);
+  expect((await parts.allTextContents()).every(line => Number(line.match(/(\d+) min$/)[1]) <= 20)).toBe(true);
 });
 
 test('a rest day shows optional guided study without moving the timetable', async ({ page }) => {
