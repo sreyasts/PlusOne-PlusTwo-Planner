@@ -253,21 +253,48 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
       add('summary', t('Change session time', 'പഠനസമയം മാറ്റുക'), '', timing);
       const label = add('label', t('Minutes available', 'ലഭ്യമായ മിനിറ്റ്'), '', timing);
       const select = add('select', '', '', label);
-      for (const minutes of ['', 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240]) {
-        const option = add('option', minutes === '' ? t('Use my plan', 'പ്ലാൻ സമയം') : String(minutes), '', select);
+      const presets = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
+      for (const minutes of ['', ...presets, 'custom']) {
+        const label = minutes === '' ? t('Use my plan', 'പ്ലാൻ സമയം') :
+          minutes === 'custom' ? t('Enter minutes', 'മിനിറ്റ് നൽകുക') : String(minutes);
+        const option = add('option', label, '', select);
         option.value = minutes;
       }
-      select.value = dailyBudget ?? '';
-      select.onchange = () => {
-        select.setCustomValidity('');
-        const nextBudget = select.value ? Number(select.value) : undefined;
+      const custom = add('label', t('Exact minutes', 'കൃത്യമായ മിനിറ്റ്'), '', timing);
+      const input = add('input', '', '', custom);
+      input.type = 'number';
+      input.min = String(Math.max(1, minimumMinutes));
+      input.max = '1440';
+      input.value = dailyBudget ?? '';
+      input.required = true;
+      const apply = add('button', t('Apply time', 'സമയം ഉപയോഗിക്കുക'), 'cs-study-secondary', timing);
+      apply.type = 'button';
+      select.value = dailyBudget === undefined ? '' : presets.includes(dailyBudget) ? String(dailyBudget) : 'custom';
+      function applyBudget(nextBudget, control) {
+        control.setCustomValidity('');
         if (nextBudget && nextBudget < minimumMinutes) {
-          select.setCustomValidity(t('Choose enough time for one practice question.', 'ഒരു ചോദ്യം ചെയ്യാൻ വേണ്ട സമയം തിരഞ്ഞെടുക്കുക.'));
-          select.reportValidity();
+          control.setCustomValidity(t('Choose enough time for one practice question.', 'ഒരു ചോദ്യം ചെയ്യാൻ വേണ്ട സമയം തിരഞ്ഞെടുക്കുക.'));
+          control.reportValidity();
           return;
         }
         saveBudget(budgetScope, nextBudget);
         render(true);
+      }
+      function showCustom() {
+        const visible = select.value === 'custom';
+        custom.hidden = !visible;
+        apply.hidden = !visible;
+        return visible;
+      }
+      showCustom();
+      select.onchange = () => {
+        select.setCustomValidity('');
+        if (showCustom()) input.focus();
+        else applyBudget(select.value ? Number(select.value) : undefined, select);
+      };
+      apply.onclick = () => {
+        input.setCustomValidity('');
+        if (input.reportValidity()) applyBudget(input.valueAsNumber, input);
       };
     }
 
@@ -290,9 +317,7 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
             if (!selected) continue;
             seen.add(selected.entryId);
             upcoming.push({ date: day.date, selected });
-            if (upcoming.length === 5) break;
           }
-          if (upcoming.length === 5) break;
         }
         if (!upcoming.length) {
           add('p', t('No more guided lessons are scheduled.', 'കൂടുതൽ പാഠങ്ങൾ ഷെഡ്യൂൾ ചെയ്തിട്ടില്ല.'), '', details);

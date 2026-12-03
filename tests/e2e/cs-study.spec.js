@@ -172,6 +172,11 @@ test('offline notes and a five-minute override work without rewriting the planne
   await region.getByRole('button', { name: 'Review again', exact: true }).click();
 
   await region.getByText('Change session time', { exact: true }).click();
+  await region.getByLabel('Minutes available').selectOption('custom');
+  await region.getByLabel('Exact minutes').fill('185');
+  await region.getByRole('button', { name: 'Apply time' }).click();
+  await region.getByText('Change session time', { exact: true }).click();
+  await expect(region.getByLabel('Exact minutes')).toHaveValue('185');
   await region.getByLabel('Minutes available').selectOption('5');
   await expect(region).toContainText('4 min');
   await page.reload();
