@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "revision": 2,
   "marathons": [
     {
       "id": "plus-one-xylem-onam-2026",
@@ -157,13 +158,17 @@
       "outcomes": ["Identify the main units of a computer", "Explain how instructions and data are stored"],
       "note": {
         "minutes": 3,
-        "body": "A stored-program computer keeps program instructions and data in memory. The control unit fetches and decodes an instruction. The arithmetic logic unit performs operations such as addition or comparison. Input supplies the data. Output presents the result. Trace these units for a program that takes two numbers and displays their sum."
+        "body": "A stored-program computer keeps program instructions and data in memory. The control unit fetches and decodes an instruction. The arithmetic logic unit performs operations such as addition or comparison. Input supplies the data. Output presents the result. Trace these units for a program that takes two numbers and displays their sum. Exam answer: the stored-program model is associated with John von Neumann."
       },
       "practice": {
         "minutes": 3,
-        "question": "A program reads two numbers and prints their sum. Which unit performs the addition, and what two kinds of information are held in memory while the program runs?",
-        "answer": "The arithmetic logic unit performs the addition. Memory holds program instructions and data.",
-        "origin": "original"
+        "question": "Who is credited with introducing the stored-program concept in computers?",
+        "answer": "The marking key credits John von Neumann. In this model, a computer stores instructions and data in memory.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GmQk-KOMiHd-eQTtdWMnR0k5Lbgl5V0U/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1Njs1JX1p0arpcUhJTgoQ_hAX0TlsS_QC/view",
+        "reference": "March 2026, FY-130, question 1, retained syllabus concept, paraphrased",
+        "marks": 1
       },
       "videos": [
         {
@@ -198,13 +203,17 @@
       "outcomes": ["Use place values to convert a binary number to decimal", "Use remainders or place values to convert decimal to binary"],
       "note": {
         "minutes": 3,
-        "body": "From right to left, binary places are worth 1, 2, 4, 8, 16 and so on. Add just the values with a 1. For decimal to binary, divide by 2 repeatedly and read the remainders last to first. For example, binary 1101 is 8 + 4 + 1 = 13 in decimal."
+        "body": "From right to left, binary places are worth 1, 2, 4, 8, 16 and so on. Add just the values with a 1. For decimal to binary, divide by 2 repeatedly and read the remainders last to first. For example, binary 1101 is 8 + 4 + 1 = 13 in decimal. For octal or hexadecimal, use the same place-value method with powers of 8 or 16, or divide repeatedly by 8 or 16 and read remainders in reverse."
       },
       "practice": {
         "minutes": 3,
-        "question": "Convert binary 10110 to decimal, then convert decimal 25 to binary. Show one step that justifies each answer.",
-        "answer": "10110₂ = 16 + 4 + 2 = 22₁₀. 25₁₀ = 16 + 8 + 1 = 11001₂.",
-        "origin": "original"
+        "question": "Write decimal 97 in binary, octal and hexadecimal. Show how you obtained each form.",
+        "answer": "97 = 64 + 32 + 1, so binary is 1100001. Octal: 97 = 1 × 64 + 4 × 8 + 1, so 141. Hexadecimal: 97 = 6 × 16 + 1, so 61.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GmQk-KOMiHd-eQTtdWMnR0k5Lbgl5V0U/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1Njs1JX1p0arpcUhJTgoQ_hAX0TlsS_QC/view",
+        "reference": "March 2026, FY-130, question 20, retained syllabus concept, paraphrased",
+        "marks": 3
       },
       "videos": [
         {
@@ -396,7 +405,40 @@
         "answer": "14 (int), 20 (int), and '23' (str).",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "WvUCCj683zA",
+          "channel": "Ground Up",
+          "publishedAt": "2026-11-03",
+          "durationSeconds": 1553,
+          "language": "ml",
+          "startSeconds": 86,
+          "endSeconds": 253,
+          "mode": "learn",
+          "evidence": "Malayalam auto-captions teach arithmetic expressions, worked true-division and modulo examples, and reading the resulting value.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 1086,
+            "checkedOn": "2026-12-03"
+          }
+        },
+        {
+          "id": "vjoZqMjmPvA",
+          "channel": "Ground Up",
+          "publishedAt": "2026-10-23",
+          "durationSeconds": 168,
+          "language": "ml",
+          "startSeconds": 0,
+          "endSeconds": 168,
+          "mode": "review",
+          "evidence": "Malayalam auto-captions walk through precedence across Python operator groups and work a multi-operator expression.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 335,
+            "checkedOn": "2026-12-03"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-branches",
@@ -662,7 +704,40 @@
         "answer": "The get call returns 0. Use scores['CS'] = 85.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "i-mf_wBFDxY",
+          "channel": "Tech with Ranya",
+          "publishedAt": "2026-11-23",
+          "durationSeconds": 929,
+          "language": "ml",
+          "startSeconds": 340,
+          "endSeconds": 455,
+          "mode": "review",
+          "evidence": "Malayalam auto-captions demonstrate reading, adding and changing a dictionary value by its key.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 11,
+            "checkedOn": "2026-12-03"
+          }
+        },
+        {
+          "id": "i-mf_wBFDxY",
+          "channel": "Tech with Ranya",
+          "publishedAt": "2026-11-23",
+          "durationSeconds": 929,
+          "language": "ml",
+          "startSeconds": 150,
+          "endSeconds": 455,
+          "mode": "learn",
+          "evidence": "Malayalam auto-captions build a dictionary from key-value pairs, illustrate why reusing a key overwrites the previous value, and demonstrate reading and updating items.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 11,
+            "checkedOn": "2026-12-03"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-binary-search",
@@ -680,13 +755,17 @@
       ],
       "note": {
         "minutes": 3,
-        "body": "Binary search needs sorted data. Compare the target with the middle element. If they differ, keep only the half where the target can occur. Repeat until you find it or the interval becomes empty. Use low = 0, high = len(items) - 1 and mid = (low + high) // 2 for an index trace."
+        "body": "Binary search needs sorted data. Compare the target with the middle element. If they differ, keep only the half where the target can occur. Repeat until you find it or the interval becomes empty. Use low = 0, high = len(items) - 1 and mid = (low + high) // 2 for an index trace. Linear search instead checks elements one by one and works even if the items are unsorted."
       },
       "practice": {
         "minutes": 3,
-        "question": "Using a floor midpoint, search for 16 in [3, 7, 10, 13, 16, 20, 22]. Give the first two values compared and the final index.",
-        "answer": "First compare with 13 at index 3. Keep indices 4 to 6 and compare with 20 at index 5. The next comparison finds 16 at index 4.",
-        "origin": "original"
+        "question": "Compare linear search and binary search. State what order the data needs, how each method examines values, and their relative cost on a large list.",
+        "answer": "Linear search works on unsorted or sorted data and checks values in sequence, up to all values. Binary search needs sorted data and uses each midpoint to discard half the remaining interval, so it usually needs fewer comparisons on large lists.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GmQk-KOMiHd-eQTtdWMnR0k5Lbgl5V0U/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1Njs1JX1p0arpcUhJTgoQ_hAX0TlsS_QC/view",
+        "reference": "March 2026, FY-130, question 25, retained syllabus concept, paraphrased",
+        "marks": 3
       },
       "videos": []
     },
@@ -736,9 +815,13 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "For A = 1 and B = 0, give A AND B, A OR B and NOT A.",
-        "answer": "0, 1 and 0, respectively.",
-        "origin": "original"
+        "question": "One AND gate receives A and B. A second AND gate receives NOT B and C. An OR gate combines their outputs. Write the output of the NOT gate, each AND gate, and the final OR gate.",
+        "answer": "NOT output: B̅. Upper AND: A·B. Lower AND: B̅·C. Final OR: A·B + B̅·C.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GmQk-KOMiHd-eQTtdWMnR0k5Lbgl5V0U/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1Njs1JX1p0arpcUhJTgoQ_hAX0TlsS_QC/view",
+        "reference": "March 2026, FY-130, question 9, retained syllabus concept, paraphrased",
+        "marks": 2
       },
       "videos": [
         {
@@ -830,7 +913,26 @@
         "answer": "items[0] = 9 works because a list is mutable. The assignment to label[0] raises TypeError because strings are immutable.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "ydAmEixGmJQ",
+          "channel": "Ground Up",
+          "publishedAt": "2026-11-08",
+          "durationSeconds": 1301,
+          "language": "ml",
+          "startSeconds": 620,
+          "endSeconds": 723,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions define mutability and trace replacing an indexed list item, then contrast immutable numbers, strings and tuples.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 714,
+            "likes": 27,
+            "comments": 18,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-for-range",
@@ -856,7 +958,24 @@
         "answer": "15. The loop adds 2, 5 and 8.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "M-65vBiH6_M",
+          "channel": "Tech with Ranya",
+          "publishedAt": "2026-11-14",
+          "durationSeconds": 908,
+          "language": "ml",
+          "startSeconds": 499,
+          "endSeconds": 699,
+          "mode": "both",
+          "evidence": "Gemini playback review and Malayalam auto-captions agree on the demonstrated range() lesson. The instructor builds a for loop, uses one and then two and three arguments, and explains the excluded stop and the step.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 20,
+            "checkedOn": "2026-12-03"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-math-import",
@@ -926,7 +1045,24 @@
         "answer": "True. The original label is still 'PLUS TWO'.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "24uanyI2orM",
+          "channel": "Prof. GEORGE K V Mathematics Classes",
+          "publishedAt": "2024-01-01",
+          "durationSeconds": 399,
+          "language": "ml",
+          "startSeconds": 226,
+          "endSeconds": 348,
+          "mode": "both",
+          "evidence": "Gemini playback review and Malayalam auto-captions verify worked strip(), upper() and lower() examples. The adjacent practice covers the additional membership check.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 3490,
+            "checkedOn": "2026-12-03"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-list-operations",
@@ -1097,7 +1233,11 @@
         "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
         "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
         "reference": "March 2026, SY-230, question 30, paraphrased",
-        "marks": 5
+        "marks": 5,
+        "alsoAsked": [
+          "March 2024, SY-530, Q19 (compare array and structure)",
+          "March 2025, SY-430, Q19 (define and write a structure)"
+        ]
       },
       "videos": [
         {
@@ -1132,13 +1272,17 @@
       "outcomes": ["Distinguish abstraction, encapsulation, inheritance and polymorphism"],
       "note": {
         "minutes": 4,
-        "body": "Abstraction exposes relevant operations and hides implementation detail. Encapsulation groups state and behavior and can control access to the state. Inheritance lets a derived class build on an existing class. Polymorphism allows the same interface to have different behavior for different object types."
+        "body": "Abstraction exposes relevant operations and hides implementation detail. Encapsulation groups state and behavior and can control access to the state. Inheritance lets a derived class build on an existing class. Polymorphism allows the same interface to have different behavior for different object types. The two main types are compile-time (static) and run-time (dynamic) polymorphism."
       },
       "practice": {
         "minutes": 4,
-        "question": "A base class Shape defines an area operation. Circle and Rectangle provide their own implementations. Which principle explains the two implementations under the same operation? Which principle lets them derive from Shape?",
-        "answer": "Polymorphism explains the different behavior of area under a common interface. Inheritance lets Circle and Rectangle derive from Shape.",
-        "origin": "original"
+        "question": "Explain polymorphism in object-oriented programming and name its two main types.",
+        "answer": "Polymorphism lets code use a common interface with behavior that differs according to context or object type. Its two main types are compile-time (static) and run-time (dynamic) polymorphism.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1OL4m6Ef716sUdfhQb8R5SfzaFaXX4Xd5/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1ypDybtHO0WYapda1dteN8SFpmwstw4T1/view",
+        "reference": "First terminal 2026, SY-5030, question 23, paraphrased",
+        "marks": 3
       },
       "videos": [
         {
@@ -1177,9 +1321,16 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "An empty stack of capacity two receives PUSH 5, PUSH 7, PUSH 9, POP, POP, POP. State which operations fail and what the successful POPs return in order.",
-        "answer": "PUSH 9 fails with overflow. The successful POPs return 7 and then 5. The final POP fails with underflow.",
-        "origin": "original"
+        "question": "When does stack overflow occur, and when does stack underflow occur?",
+        "answer": "Overflow occurs when a push is attempted on a full fixed-capacity stack. Underflow occurs when a pop is attempted on an empty stack.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+        "reference": "March 2024, SY-530, question 11, paraphrased",
+        "marks": 2,
+        "alsoAsked": [
+          "First terminal 2026, SY-5030, Q13 (overflow and underflow)"
+        ]
       },
       "videos": [
         {
@@ -1222,11 +1373,34 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "A browser asks for /index.html and receives a page. Which machine or program acted as the client, what did it send, and what came back?",
-        "answer": "The browser is the client. It sent an HTTP request and the web server returned an HTTP response containing the page.",
-        "origin": "original"
+        "question": "Explain what travels from client to server and from server to client during an ordinary web request.",
+        "answer": "The client, often a browser, sends an HTTP request for a web resource. The server handles the request and sends an HTTP response, which can include HTML or data.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1OL4m6Ef716sUdfhQb8R5SfzaFaXX4Xd5/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1ypDybtHO0WYapda1dteN8SFpmwstw4T1/view",
+        "reference": "First terminal 2026, SY-5030, question 16, paraphrased",
+        "marks": 2
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "startSeconds": 9905,
+          "endSeconds": 9987,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions trace the browser request through the web server to an optional database query, then show the generated page returned to the browser.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-html-link",
@@ -1248,9 +1422,17 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "Write an unordered list with one item. Its text should be Lab guide and it should link to lab.html.",
-        "answer": "<ul>\n  <li><a href=\"lab.html\">Lab guide</a></li>\n</ul>",
-        "origin": "original"
+        "question": "Which HTML element creates a hyperlink on a web page? Give the tag name.",
+        "answer": "Use the anchor element, <a>. Its href attribute specifies the destination.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+        "reference": "March 2026, SY-230, question 2, paraphrased",
+        "marks": 1,
+        "alsoAsked": [
+          "March 2024, SY-530, Q14(a) (write an e-mail hyperlink)",
+          "March 2025, SY-430, Q2 (protocol for an e-mail hyperlink)"
+        ]
       },
       "videos": [
         {
@@ -1299,9 +1481,45 @@
         "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
         "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
         "reference": "March 2026, SY-230, question 23, paraphrased",
-        "marks": 3
+        "marks": 3,
+        "alsoAsked": [
+          "March 2025, SY-430, Q12 (complete a JavaScript while loop)"
+        ]
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "x9MEPHh_yDg",
+          "channel": "Xylem Plus Two",
+          "publishedAt": "2024-12-04",
+          "durationSeconds": 3800,
+          "language": "ml",
+          "startSeconds": 1251,
+          "endSeconds": 1273,
+          "mode": "review",
+          "evidence": "Malayalam auto-captions and Gemini playback review verify the while syntax and repeated condition test; the adjoining practice provides the worked trace.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 5580,
+            "checkedOn": "2026-12-03"
+          }
+        },
+        {
+          "id": "x9MEPHh_yDg",
+          "channel": "Xylem Plus Two",
+          "publishedAt": "2024-12-04",
+          "durationSeconds": 3800,
+          "language": "ml",
+          "startSeconds": 1180,
+          "endSeconds": 1273,
+          "mode": "learn",
+          "evidence": "Malayalam auto-captions and Gemini playback review verify iteration and the contrast between for and while control flow, ending before built-in functions.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 5580,
+            "checkedOn": "2026-12-03"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-hosting-models",
@@ -1329,7 +1547,10 @@
         "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
         "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
         "reference": "March 2026, SY-230, question 24, paraphrased",
-        "marks": 3
+        "marks": 3,
+        "alsoAsked": [
+          "March 2025, SY-430, Q13 (types of web hosting)"
+        ]
       },
       "videos": [
         {
@@ -1372,11 +1593,34 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "Student(student_id, name) and Enrollment(student_id, course_id) record students and their courses. Identify the primary key of Student and the foreign key that links Enrollment to Student.",
-        "answer": "Student.student_id is the primary key of Student. Enrollment.student_id is a foreign key referencing Student.student_id.",
-        "origin": "original"
+        "question": "What is a primary key in a relational database?",
+        "answer": "A primary key is a column or set of columns chosen to uniquely identify each row. Its values cannot be null.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+        "reference": "March 2024, SY-530, question 31(a)(i), paraphrased",
+        "marks": 1
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "startSeconds": 8667,
+          "endSeconds": 8727,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions connect candidate, primary and alternate keys, then explain using one table’s primary key as a foreign key in a related table.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-sql-table-constraints",
@@ -1406,7 +1650,26 @@
         "reference": "March 2026, SY-230, question 26, paraphrased",
         "marks": 3
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "startSeconds": 9122,
+          "endSeconds": 9221,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions work through the structure of CREATE TABLE, then show NOT NULL, PRIMARY KEY and DEFAULT before moving to data operations.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-php-form-request",
@@ -1428,9 +1691,13 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "An HTML form posts an input named city. Write a PHP expression that reads city and falls back to an empty string when it is missing.",
-        "answer": "$city = $_POST['city'] ?? '';",
-        "origin": "original"
+        "question": "Give two differences between the GET and POST methods when submitting a form to PHP.",
+        "answer": "A GET form sends values in the URL’s query string, available in $_GET, and its URL can usually be bookmarked. A POST form sends values in the request body, available in $_POST, and bookmarking the URL does not preserve that submitted body. Use HTTPS to protect either request in transit.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1N2tv3pO4EK_y0wY4_Rpo9a_TnMDFOZrj/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1MxUmeIU6Cv5oedtqxNOgBe7FhN2BdUxI/view",
+        "reference": "March 2025, SY-430, question 17, paraphrased",
+        "marks": 2
       },
       "videos": []
     },
@@ -1460,7 +1727,10 @@
         "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
         "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
         "reference": "March 2026, SY-230, question 28, paraphrased",
-        "marks": 3
+        "marks": 3,
+        "alsoAsked": [
+          "March 2025, SY-430, Q29 (explain cloud service models)"
+        ]
       },
       "videos": [
         {
@@ -1499,13 +1769,17 @@
       ],
       "note": {
         "minutes": 3,
-        "body": "Confidentiality means only authorized people can read information. Integrity means information stays correct and protected from unauthorized changes. Availability means authorized people can access it when needed. For example, regularly testing backups can help people recover access to a missing file."
+        "body": "Confidentiality means only authorized people can read information. Integrity means information stays correct and protected from unauthorized changes. Availability means authorized people can access it when needed. For example, regularly testing backups can help people recover access to a missing file. Cybercrime against individuals can put their privacy and identity at risk. Common examples are identity theft, phishing, cyberstalking and online harassment."
       },
       "practice": {
         "minutes": 3,
-        "question": "A stranger reads a private attendance file. Later an unauthorized person changes a student's attendance entry. Which security property was affected in each case?",
-        "answer": "The unauthorized reading affected confidentiality. The unauthorized change affected integrity.",
-        "origin": "original"
+        "question": "Briefly describe four examples of cybercrime against individuals.",
+        "answer": "Examples include identity theft (misusing another person's identity), phishing (deception to obtain private information), cyberstalking (repeated unwanted online monitoring or contact), and online harassment (using digital messages or posts to threaten or abuse someone).",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1N2tv3pO4EK_y0wY4_Rpo9a_TnMDFOZrj/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1MxUmeIU6Cv5oedtqxNOgBe7FhN2BdUxI/view",
+        "reference": "March 2025, SY-430, question 32(c), paraphrased",
+        "marks": 2
       },
       "videos": []
     },
@@ -1529,9 +1803,17 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "Trace int n = 5; int* p = &n; *p += 2; and state the final values of n and *p.",
-        "answer": "Both n and *p equal 7.",
-        "origin": "original"
+        "question": "Which C++ operator reads the value at the address stored in a pointer?",
+        "answer": "The unary * operator dereferences a valid pointer. For example, *p reads the value at the address in p.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+        "reference": "March 2024, SY-530, question 1, paraphrased",
+        "marks": 1,
+        "alsoAsked": [
+          "First terminal 2026, SY-5030, Q10 (pointer declarations and allocation)",
+          "March 2025, SY-430, Q20 (pointer arithmetic and dereferencing)"
+        ]
       },
       "videos": [
         {
@@ -1570,15 +1852,38 @@
       ],
       "note": {
         "minutes": 3,
-        "body": "A linear structure arranges items in sequence, as in a stack or queue. A non-linear structure organizes relationships differently, as in a tree. A fixed-size array sets its capacity in advance. A dynamic structure can grow or shrink as its implementation allows."
+        "body": "A linear structure arranges items in sequence, as in a stack or queue. A non-linear structure organizes relationships differently, as in a tree. A fixed-size array sets its capacity in advance. A dynamic structure can grow or shrink as its implementation allows. A data structure organizes data for access and updates."
       },
       "practice": {
         "minutes": 3,
-        "question": "Classify a tree and stack as linear or non-linear. In a fixed-size array of length 10, can an 11th element be inserted without replacing the array or going out of bounds?",
-        "answer": "A tree is non-linear and a stack is linear. A fixed-size array of length 10 has no valid location for an 11th element.",
-        "origin": "original"
+        "question": "Define a data structure in terms of what it does with data.",
+        "answer": "A data structure organizes and stores data so a program can access, manage and update it efficiently.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1OL4m6Ef716sUdfhQb8R5SfzaFaXX4Xd5/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1ypDybtHO0WYapda1dteN8SFpmwstw4T1/view",
+        "reference": "First terminal 2026, SY-5030, question 12, paraphrased",
+        "marks": 2
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "startSeconds": 1854,
+          "endSeconds": 1932,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions trace simple and compound collections, identify stacks, queues and linked lists as linear and trees and graphs as non-linear.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-queue-trace",
@@ -1600,9 +1905,16 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "An empty queue receives enqueue 11, enqueue 20, dequeue, enqueue 15, dequeue. State the two removed values and the remaining queue.",
-        "answer": "The removed values are 11 and 20 in that order. The queue contains 15.",
-        "origin": "original"
+        "question": "Which ordering rule does a queue follow?",
+        "answer": "First in, first out (FIFO). The value that enters first leaves first.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1N2tv3pO4EK_y0wY4_Rpo9a_TnMDFOZrj/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1MxUmeIU6Cv5oedtqxNOgBe7FhN2BdUxI/view",
+        "reference": "March 2025, SY-430, question 1, paraphrased",
+        "marks": 1,
+        "alsoAsked": [
+          "First terminal 2026, SY-5030, Q5 (insertion end of a queue)"
+        ]
       },
       "videos": [
         {
@@ -1645,11 +1957,34 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "What service helps a browser locate the server for a domain name? Is a timetable assembled separately for each signed-in learner typically static or dynamic?",
-        "answer": "DNS resolves the domain name. A timetable assembled for each learner is dynamic.",
-        "origin": "original"
+        "question": "What does a DNS server do when a browser receives a domain name?",
+        "answer": "A DNS server helps resolve a readable domain name to its corresponding IP address. The browser can use the resulting address to contact the destination.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1OL4m6Ef716sUdfhQb8R5SfzaFaXX4Xd5/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1ypDybtHO0WYapda1dteN8SFpmwstw4T1/view",
+        "reference": "First terminal 2026, SY-5030, question 17, paraphrased",
+        "marks": 2
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "startSeconds": 3157,
+          "endSeconds": 3271,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions explain the association of hostnames and IP addresses in DNS and contrast fixed static page content with dynamic content.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-html-table-cells",
@@ -1671,9 +2006,13 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "Write a table with a heading Lab results spanning two columns and a data row with cells Python and 18.",
-        "answer": "<table>\n  <tr><th colspan=\"2\">Lab results</th></tr>\n  <tr><td>Python</td><td>18</td></tr>\n</table>",
-        "origin": "original"
+        "question": "Write an HTML table. Put DETAILS OF STUDENTS in a heading spanning three columns. Then add column headings Chest No., Name and No. of attempts, and rows 123 / Rithu / 3 and 125 / Ananya / 2.",
+        "answer": "<table>\n  <tr><th colspan=\"3\">DETAILS OF STUDENTS</th></tr>\n  <tr><th>Chest No.</th><th>Name</th><th>No. of attempts</th></tr>\n  <tr><td>123</td><td>Rithu</td><td>3</td></tr>\n  <tr><td>125</td><td>Ananya</td><td>2</td></tr>\n</table>",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1N2tv3pO4EK_y0wY4_Rpo9a_TnMDFOZrj/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1MxUmeIU6Cv5oedtqxNOgBe7FhN2BdUxI/view",
+        "reference": "March 2025, SY-430, question 30(b), paraphrased",
+        "marks": 3
       },
       "videos": [
         {
@@ -1716,11 +2055,34 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "Write a POST form that sends the text field city to save.php. Include the label City and a submit button.",
-        "answer": "<form method=\"post\" action=\"save.php\">\n  <label for=\"city\">City</label>\n  <input id=\"city\" name=\"city\" type=\"text\">\n  <button type=\"submit\">Save</button>\n</form>",
-        "origin": "original"
+        "question": "Which HTML element is commonly used to create controls such as a text box or checkbox in a form?",
+        "answer": "Use the <input> element. Its type attribute selects the control, such as type=\"text\" or type=\"checkbox\".",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+        "reference": "March 2024, SY-530, question 2, paraphrased",
+        "marks": 1
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "startSeconds": 4599,
+          "endSeconds": 4667,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions introduce input controls and demonstrate the text field and submit input; the guided exercise adds the label and form handler.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-javascript-operators",
@@ -1742,11 +2104,35 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "With let a = '8'; let b = 2;, give the results of a + b and Number(a) + b.",
-        "answer": "a + b gives the string '82'. Number(a) + b gives the number 10.",
-        "origin": "original"
+        "question": "Which JavaScript operator joins two strings? Which function converts a numeric string to a number?",
+        "answer": "Use + to concatenate strings. Use Number(value) to convert a numeric string to a number.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+        "reference": "March 2024, SY-530, question 15, paraphrased",
+        "marks": 2,
+        "alsoAsked": [
+          "March 2025, SY-430, Q3 (convert a value to a number)"
+        ]
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "x9MEPHh_yDg",
+          "channel": "Xylem Plus Two",
+          "publishedAt": "2024-12-04",
+          "durationSeconds": 3800,
+          "language": "ml",
+          "startSeconds": 974,
+          "endSeconds": 1032,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions and Gemini playback review verify a worked string-plus example that joins two strings. The guided practice contrasts this with numeric addition.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 5580,
+            "checkedOn": "2026-12-03"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-javascript-form-validation",
@@ -1790,13 +2176,17 @@
       ],
       "note": {
         "minutes": 3,
-        "body": "The physical level describes how data is stored. The logical level describes the entities or tables, relationships and constraints. The view level presents selected data for a user's task. For instance, a student view may show assignment marks while omitting private administrative fields."
+        "body": "The physical level describes how data is stored. The logical level describes the entities or tables, relationships and constraints. The view level presents selected data for a user's task. For instance, a student view may show assignment marks while omitting private administrative fields. Physical data independence allows a storage change without changing the logical schema. Logical data independence allows changes to the logical schema without requiring corresponding changes in user views."
       },
       "practice": {
         "minutes": 3,
-        "question": "Match each item to a level: disk storage details, the table schema and a student's marks summary.",
-        "answer": "Disk storage details are physical. The table schema is logical. The marks summary is a view.",
-        "origin": "original"
+        "question": "Define data independence and name its two levels.",
+        "answer": "Data independence is the ability to change a lower-level database schema without requiring changes to the schema above it. The two levels are physical data independence and logical data independence.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+        "reference": "March 2024, SY-530, question 16, paraphrased",
+        "marks": 2
       },
       "videos": [
         {
@@ -1839,9 +2229,17 @@
       },
       "practice": {
         "minutes": 3,
-        "question": "Given Enrollment(course, student_id), list each course and its number of enrollments, including only courses with at least five enrollments.",
-        "answer": "SELECT course, COUNT(*) AS enrollments\nFROM Enrollment\nGROUP BY course\nHAVING COUNT(*) >= 5;",
-        "origin": "original"
+        "question": "Describe any three SQL aggregate functions.",
+        "answer": "COUNT(column) counts non-NULL values in the column. SUM(column) totals its numeric values. AVG(column) calculates the mean of its non-NULL numeric values. MIN and MAX are other valid examples.",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+        "reference": "March 2024, SY-530, question 27, paraphrased",
+        "marks": 3,
+        "alsoAsked": [
+          "March 2025, SY-430, Q16 (list SQL aggregate functions)",
+          "March 2026, SY-230, Q5 (count non-NULL values)"
+        ]
       },
       "videos": [
         {
@@ -1880,13 +2278,17 @@
       ],
       "note": {
         "minutes": 3,
-        "body": "An indexed array stores values at numeric positions. A foreach loop visits each value without a manual index. Initialize a total before the loop and add to it inside. For example, foreach ($sizes as $size) { $total += $size; } adds every element when $total starts at 0."
+        "body": "An indexed array stores values at numeric positions. A foreach loop visits each value without a manual index. Initialize a total before the loop and add to it inside. For example, foreach ($sizes as $size) { $total += $size; } adds every element when $total starts at 0. Use a counting for loop when you need to track an index or print a fixed numeric range."
       },
       "practice": {
         "minutes": 3,
-        "question": "For $marks = [12, 15, 9]; write a foreach loop that adds the marks. What total should it produce?",
-        "answer": "$total = 0;\nforeach ($marks as $mark) {\n    $total += $mark;\n}\nThe total is 36.",
-        "origin": "original"
+        "question": "A PHP loop starts with $A = 1. While $A <= 5, it outputs $A and increments it. What is the output if echo adds no spaces? Rewrite the loop using for.",
+        "answer": "The output is 12345. Equivalent code:\nfor ($A = 1; $A <= 5; $A++) {\n    echo $A;\n}",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+        "reference": "March 2026, SY-230, question 27, paraphrased",
+        "marks": 3
       },
       "videos": []
     },
@@ -1914,7 +2316,26 @@
         "answer": "Connect to MySQL, run SELECT, fetch the result rows, then display them.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "uAAHivEgYoA",
+          "channel": "Exam Winner Plus Two",
+          "publishedAt": "2026-03-01",
+          "durationSeconds": 12516,
+          "language": "ml",
+          "startSeconds": 9905,
+          "endSeconds": 9987,
+          "mode": "both",
+          "evidence": "Malayalam auto-captions use PHP three-tier architecture to follow a client request, a server-side query and the browser response.",
+          "reviewedAt": "2026-12-03",
+          "metrics": {
+            "views": 43709,
+            "likes": 1430,
+            "comments": 164,
+            "checkedOn": "2026-11-30"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-sql-select-update",
@@ -1932,9 +2353,16 @@
       },
       "practice": {
         "minutes": 4,
-        "question": "Given Product(id, name, stock), write one query to list the names of products with fewer than five in stock and another to set the stock of product 12 to 10.",
-        "answer": "SELECT name FROM Product WHERE stock < 5;\nUPDATE Product SET stock = 10 WHERE id = 12;",
-        "origin": "original"
+        "question": "Using Employee(EmpName, Designation, BasicPay, DA, GrossPay), write one query to show employees whose basic pay exceeds 50,000 and another to set DA to 20% of basic pay for managers.",
+        "answer": "SELECT * FROM Employee WHERE BasicPay > 50000;\nUPDATE Employee SET DA = BasicPay * 0.20 WHERE Designation = 'Manager';",
+        "origin": "pyq",
+        "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+        "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+        "reference": "March 2024, SY-530, question 28(b)–(c), paraphrased",
+        "marks": 2,
+        "alsoAsked": [
+          "March 2025, SY-430, Q31(c) (filter rows using SELECT and WHERE)"
+        ]
       },
       "videos": [
         {

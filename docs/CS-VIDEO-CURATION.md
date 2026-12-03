@@ -8,6 +8,9 @@ Use the Kerala DHSE grade, exam term, syllabus edition and outcomes from the [st
 2. Prefer current and previous calendar-year uploads. A slightly older upload can fill a verified gap. Exclude videos four or more years old.
 3. Record the raw public views, likes, comments, publication date and duration as observed, with the source and observation date. Use engagement to choose what to review first. Publish the resources based on syllabus fit, instructional quality and usable length. Creator analytics require authorization for audience watch time and retention. Follow YouTube’s API data retention and derived-metrics policies. [Video metadata](https://developers.google.com/youtube/data/reference/rest/v3/videos) · [Analytics authorization](https://developers.google.com/youtube/reporting/guides/authorization) · [YouTube Developer Policies](https://developers.google.com/youtube/terms/developer-policies)
 4. Verify the spoken language, exact start and end, and any on-screen code or calculations. Use a whole short lesson when it fits, or select a continuous range that contains an explanation and an example. Check the boundary with the official player. Keep the note and exercise available if the video becomes unavailable.
+5. Increment the catalog revision when publishing changed lessons or questions so saved sprints recalculate with the updated materials.
+
+Run `node scripts/verify-cs-video-links.mjs` before publishing. This checks each unique source against YouTube's metadata endpoint. Review language, timestamps and examples separately.
 
 ## Copy into Gemini or Ask YouTube
 
