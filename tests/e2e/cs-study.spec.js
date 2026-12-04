@@ -9,7 +9,7 @@ const storageKey = 'plusTwoMissionState_v2';
 
 test.use({ timezoneId: 'Asia/Kolkata' });
 
-async function openPlanner(page, { grade, width = 390, includeCs = true, restDay = false, offline = false, ownerUid, sprintMinutes, extraSprintDays = 0 }) {
+async function openPlanner(page, { grade, width = 390, includeCs = true, restDay = false, offline = false, ownerUid, sprintMinutes, extraSprintDays = 0, targetTerm = 3 }) {
   const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
   const entryId = grade === '+1' ? 'plus-one-python-execution' : 'plus-two-sql-select-update';
   const entry = catalog.entries.find(item => item.id === entryId);
@@ -42,7 +42,7 @@ async function openPlanner(page, { grade, width = 390, includeCs = true, restDay
     key: storageKey,
     state: {
       grade, stream: 'cs', startDate: date, deadlineDate: sprintMinutes ? '2026-12-06' : '2027-02-28', plan,
-      engineVersion: PLANNER_ENGINE_VERSION, personalization: { dailyHours: 3 }, ownerUid,
+      engineVersion: PLANNER_ENGINE_VERSION, personalization: { dailyHours: 3 }, ownerUid, targetTerm,
     },
     offline,
   });
@@ -159,6 +159,14 @@ test('a tight exam sprint uses more than two days when the calendar has time', a
   const parts = region.getByText(/^Part \d+ · .* · \d+ min$/);
   expect(await parts.count()).toBeGreaterThan(2);
   expect((await parts.allTextContents()).every(line => Number(line.match(/(\d+) min$/)[1]) <= 20)).toBe(true);
+});
+
+test('the revised Plus One Term 2 sprint offers a teacher-created mock paper', async ({ page }) => {
+  await openPlanner(page, { grade: '+1', sprintMinutes: [20, 20], targetTerm: 2 });
+  const region = page.locator('[data-cs-study]');
+  await region.getByText('View sprint plan', { exact: true }).click();
+  await expect(region.getByRole('link', { name: 'Extra practice · ACT Kerala Term 2 mock' }))
+    .toHaveAttribute('href', 'https://www.hsslive.in/2026/11/plusone-cs-question-builder.html');
 });
 
 test('a rest day shows optional guided study without moving the timetable', async ({ page }) => {

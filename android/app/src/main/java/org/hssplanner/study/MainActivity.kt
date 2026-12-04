@@ -519,14 +519,16 @@ private fun StudyHome(today: LocalDate) {
                     }
                     if (showTimeChoices) TimeOptions(profile.minutes) { quickMinutes = it; showTimeChoices = false }
                 }
-                if (sprint != null) StudySprintOverview(sprint, today)
+                if (sprint != null) StudySprintOverview(sprint, today,
+                    showTermTwoMock = online && profile.grade == "+1" && (cloud?.sprintTerm ?: chosenExam?.term) == 2)
             }
         }
     }
 }
 
 @Composable
-private fun StudySprintOverview(sprint: StudySprint, today: LocalDate) {
+private fun StudySprintOverview(sprint: StudySprint, today: LocalDate, showTermTwoMock: Boolean) {
+    val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(sprint.title ?: "Targeted review", style = MaterialTheme.typography.titleMedium)
@@ -536,6 +538,11 @@ private fun StudySprintOverview(sprint: StudySprint, today: LocalDate) {
         }
         if (expanded) {
             Text("${sprint.coveredChapters}/${sprint.totalChapters} chapters · ${sprint.coveredTopics}/${sprint.totalTopics} topics")
+            if (showTermTwoMock) {
+                TextButton(onClick = {
+                    context.openHttps(Uri.parse("https://www.hsslive.in/2026/11/plusone-cs-question-builder.html"))
+                }) { Text("Extra practice · ACT Kerala Term 2 mock") }
+            }
             sprint.parts.forEachIndexed { index, part ->
                 val date = if (part.date == today) "Today" else part.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
                 Text("Part ${index + 1} · $date · ${part.minutes} min · ${part.topics.size} topics")
@@ -735,6 +742,11 @@ private fun StudySessionCard(
                     val source = (if (showNotes) session.sourceUrl else next.sourceUrl)?.let(Uri::parse)
                     if (source?.scheme == "https" && !source.host.isNullOrBlank()) {
                         TextButton(onClick = { if (!context.openHttps(source)) error() }) { Text("Open source") }
+                    }
+                    if (shown == "learn" && session.grade == "+1") {
+                        TextButton(onClick = {
+                            if (!context.openHttps(Uri.parse("https://www.hsslive.in/2026/11/plusone-cs-notes-by-anagh.html"))) error()
+                        }) { Text("Revised Plus One teacher notes") }
                     }
                     Button(onClick = { save(nextStage, null) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Continue")

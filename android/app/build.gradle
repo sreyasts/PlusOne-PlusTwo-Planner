@@ -25,8 +25,8 @@ android {
         applicationId packageId
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName '0.3.0'
+        versionCode 4
+        versionName '0.3.1'
         resValue 'string', 'native_firebase_app_id', firebaseClient?.client_info?.mobilesdk_app_id ?: ''
         resValue 'string', 'native_firebase_api_key', firebaseClient?.api_key?.first()?.current_key ?: ''
         resValue 'string', 'native_google_client_id',

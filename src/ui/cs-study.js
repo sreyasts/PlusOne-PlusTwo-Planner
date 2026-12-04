@@ -1,6 +1,8 @@
 import catalog from '../data/cs-study-catalog.json';
 import { selectCsExamSprint, selectCsStudySession } from '../engine/cs-study.js';
 
+const revisedPlusOneNotes = 'https://www.hsslive.in/2026/11/plusone-cs-notes-by-anagh.html';
+const plusOneTermTwoMock = 'https://www.hsslive.in/2026/11/plusone-cs-question-builder.html';
 const sessionKey = 'hss:cs-study:v1';
 const budgetKey = 'hss:cs-study:time:v1';
 const phases = ['ready', 'learn', 'practice', 'review', 'done'];
@@ -361,6 +363,9 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
       add('summary', t('View sprint plan', 'പരീക്ഷാ പ്ലാൻ കാണുക'), '', details);
       add('p', `${t('Chapters included', 'ഉൾപ്പെടുത്തിയ അധ്യായങ്ങൾ')} ${sprint.coveredChapters}/${sprint.totalChapters}`, '', details);
       add('p', `${t('Topics included', 'ഉൾപ്പെടുത്തിയ വിഷയങ്ങൾ')} ${sprint.coveredTopics}/${sprint.totalTopics}`, '', details);
+      if (!offline && grade === '+1' && examTerm === 2) {
+        documentLink(t('Extra practice · ACT Kerala Term 2 mock', 'അധിക പരിശീലനം · ACT Kerala ടേം 2 മാതൃകാ പരീക്ഷ'), plusOneTermTwoMock, details);
+      }
       for (const [index, part] of sprint.parts.entries()) {
         add('p', `${t('Part', 'ഭാഗം')} ${index + 1} · ${part.date} · ${part.minutes} ${t('min', 'മിനിറ്റ്')}`, '', details);
         const list = add('ol', '', '', details);
@@ -435,6 +440,9 @@ export function mountCsStudy(root, { tasks, grade, deadline, daysToExam, examDay
         documentLink(t('Textbook source', 'പാഠപുസ്തകം'), entry.sourceUrl);
       }
       if (chapterPdf && !offline) documentLink(t('Chapter methods PDF', 'അധ്യായ രീതി PDF'), `${chapterPdf}#page=1`);
+      if (!offline && entry?.grade === '+1' && !watch) {
+        documentLink(t('Revised Plus One teacher notes', 'പരിഷ്കരിച്ച പ്ലസ് വൺ അധ്യാപക നോട്ട്സ്'), revisedPlusOneNotes);
+      }
       const continueControl = button(t('Continue to practice', 'പരിശീലനത്തിലേക്ക്'), () => advance('practice'), !playControl);
     } else {
       if (practice.origin === 'pyq' && practice.reference) {
