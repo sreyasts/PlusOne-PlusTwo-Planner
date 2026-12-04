@@ -1042,6 +1042,30 @@ header {
     -webkit-tap-highlight-color: transparent;
     outline: none;
 }
+#mobile-nav button svg {
+    padding: 3px 10px;
+    width: 42px;
+    height: 26px;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+html:not(.dark) #mobile-nav button.is-active {
+    color: #1B5E43 !important;
+    font-weight: 700;
+}
+html:not(.dark) #mobile-nav button.is-active svg {
+    background-color: rgba(27, 94, 67, 0.10);
+    border-color: rgba(27, 94, 67, 0.28);
+}
+html.dark #mobile-nav button.is-active {
+    color: #52B788 !important;
+    font-weight: 700;
+}
+html.dark #mobile-nav button.is-active svg {
+    background-color: rgba(82, 183, 136, 0.14);
+    border-color: rgba(82, 183, 136, 0.35);
+}
 body {
     padding-bottom: calc(5.5rem + var(--sab));
 }
