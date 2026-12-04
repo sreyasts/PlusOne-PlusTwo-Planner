@@ -499,6 +499,13 @@
                             </span>
                             <svg class="w-3.5 h-3.5 inline-block text-xs text-[#6E726A] dark:text-[#918D83]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
                         </button>
+                        <button type="button" onclick="openFirstUserTutorial(true); closeUserDropdown();" class="w-full min-h-[44px] py-2 px-3 hover:bg-[#E4EFE9] dark:hover:bg-[#1B5E43]/25 text-[#1B5E43] dark:text-[#52B788] font-bold rounded-xl transition flex items-center justify-between mb-2 cursor-pointer">
+                            <span class="flex items-center gap-2">
+                                <span>✨</span>
+                                <span>Interactive Study Guide</span>
+                            </span>
+                            <svg class="w-3.5 h-3.5 inline-block text-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+                        </button>
 
                         <a href="https://github.com/sreyasts/PlusOne-PlusTwo-Planner" target="_blank" rel="noopener noreferrer" class="w-full min-h-[44px] py-2 px-3 hover:bg-[#EDE8DC] dark:hover:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] font-medium rounded-xl transition flex items-center justify-between mb-1">
                             <span class="flex items-center gap-2">
@@ -1514,6 +1521,32 @@
             <div id="plan-gen-night-notice" class="hidden p-3 rounded-2xl bg-[#F6EEDC] dark:bg-[#9C6418]/20 border border-[#DEC59A] dark:border-[#DFAC54]/30 text-left text-xs text-[#9C6418] dark:text-[#DFAC54] flex items-start gap-2">
                 <svg class="w-4 h-4 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
                 <span id="plan-gen-night-notice-text">Late evening detected: Scheduling Day 1 starting fresh tomorrow morning.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive First-User Habit Onboarding Tutorial -->
+    <div id="first-user-tutorial-modal" class="fixed inset-0 bg-[#141513]/75 backdrop-blur-md hidden items-center justify-center z-50 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="tutorial-step-title">
+        <div class="w-full max-w-md bg-[#FBF9F4] dark:bg-[#1B1D1A] border border-[#D9D2C3] dark:border-[#31342E] rounded-3xl p-5 sm:p-7 shadow-2xl space-y-5 animate-fade-in-up my-auto">
+            <!-- Top Progress & Skip -->
+            <div class="flex items-center justify-between gap-2">
+                <div id="tutorial-progress-dots" class="flex items-center gap-1.5"></div>
+                <button type="button" onclick="closeFirstUserTutorial(true)" class="text-xs font-bold text-[#6E726A] hover:text-[#181B18] dark:text-[#918D83] dark:hover:text-[#EFECE4] px-2 py-1 rounded-lg cursor-pointer">
+                    Skip
+                </button>
+            </div>
+
+            <!-- Dynamic Step Content -->
+            <div id="tutorial-step-body" class="space-y-4"></div>
+
+            <!-- Footer Controls -->
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#D9D2C3] dark:border-[#31342E]">
+                <button type="button" id="tutorial-back-btn" onclick="prevTutorialStep()" class="min-h-[44px] px-4 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-bold text-[#474B45] dark:text-[#C4C0B6] cursor-pointer">
+                    Back
+                </button>
+                <button type="button" id="tutorial-next-btn" onclick="nextTutorialStep()" class="flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-[#1B5E43] hover:bg-[#144833] dark:bg-[#52B788] dark:hover:bg-[#67C79A] text-white dark:text-[#141513] font-bold text-sm transition active:scale-[0.98] cursor-pointer shadow-xs">
+                    Continue
+                </button>
             </div>
         </div>
     </div>

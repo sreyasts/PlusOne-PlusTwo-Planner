@@ -1901,6 +1901,173 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             }
         }
 
+        let tutorialStepIndex = 0;
+        let tutorialStreakLocked = false;
+        let tutorialDemoChecked = false;
+
+        function renderTutorialStep() {
+            const body = document.getElementById('tutorial-step-body');
+            const dots = document.getElementById('tutorial-progress-dots');
+            const backBtn = document.getElementById('tutorial-back-btn');
+            const nextBtn = document.getElementById('tutorial-next-btn');
+            if (!body || !dots || !nextBtn) return;
+
+            const isML = (typeof getAppLanguage === 'function') ? (getAppLanguage() === 'ml') : false;
+            const ctx = typeof getCurrentStudentAiContext === 'function' ? getCurrentStudentAiContext() : { grade: '+2', dailyHours: 3.5, daysRemaining: null };
+            const stepsCount = 4;
+
+            dots.innerHTML = Array.from({ length: stepsCount }, (_, i) => {
+                const active = i === tutorialStepIndex;
+                const done = i < tutorialStepIndex;
+                return `<span class="h-2 rounded-full transition-all ${active ? 'w-7 bg-[#1B5E43] dark:bg-[#52B788]' : (done ? 'w-2 bg-[#9DC3B2] dark:bg-[#52B788]/60' : 'w-2 bg-[#D9D2C3] dark:bg-[#31342E]')}"></span>`;
+            }).join('');
+
+            if (backBtn) {
+                backBtn.classList.toggle('hidden', tutorialStepIndex === 0);
+                backBtn.innerText = isML ? 'പിന്നോട്ട്' : 'Back';
+            }
+
+            if (tutorialStepIndex === 0) {
+                nextBtn.innerText = isML ? 'അടുത്തത് →' : 'Show Me How →';
+                body.innerHTML = `
+                    <div class="text-center space-y-3">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-[#E4EFE9] dark:bg-[#1B5E43]/30 border border-[#9DC3B2] flex items-center justify-center text-2xl">🔥</div>
+                        <h3 id="tutorial-step-title" class="font-serif text-xl font-bold text-[#181B18] dark:text-[#EFECE4]">
+                            ${isML ? 'ഇനി പഠന ടെൻഷൻ വേണ്ട' : 'Your Exam Stress Ends Today'}
+                        </h3>
+                        <p class="text-xs sm:text-sm text-[#474B45] dark:text-[#C4C0B6] leading-relaxed">
+                            ${isML
+                                ? `നിങ്ങളുടെ ${ctx.grade} സിലബസ് പൂർത്തിയാക്കാൻ ദിവസവും <strong>${ctx.dailyHours} മണിക്കൂർ</strong> മാത്രം മതി. ഞങ്ങൾ എല്ലാം കൃത്യമായി പ്ലാൻ ചെയ്തിട്ടുണ്ട്.`
+                                : `Your personalized ${ctx.grade} roadmap is ready — just <strong>${ctx.dailyHours}h/day</strong> to finish 100% before exams.`}
+                        </p>
+                        <button type="button" onclick="lockTutorialStreak()" class="w-full min-h-[48px] px-4 py-2.5 rounded-2xl border-2 transition cursor-pointer font-bold text-xs sm:text-sm ${tutorialStreakLocked ? 'bg-[#E4EFE9] dark:bg-[#1B5E43]/30 border-[#1B5E43] text-[#1B5E43] dark:text-[#52B788]' : 'bg-[#FFFFFF] dark:bg-[#222521] border-[#D9D2C3] dark:border-[#31342E] text-[#181B18] dark:text-[#EFECE4] hover:border-[#1B5E43]'}">
+                            ${tutorialStreakLocked
+                                ? (isML ? '✅ Day 1 സ്ട്രീക്ക് ലോക്ക് ചെയ്തു!' : '✅ Day 1 Commitment Locked!')
+                                : (isML ? '🔥 Day 1 സ്ട്രീക്ക് ലോക്ക് ചെയ്യാൻ ടാപ്പ് ചെയ്യുക' : '🔥 Tap to Lock In Your Day 1 Streak')}
+                        </button>
+                    </div>
+                `;
+            } else if (tutorialStepIndex === 1) {
+                nextBtn.innerText = isML ? 'അടുത്തത് →' : 'Next →';
+                body.innerHTML = `
+                    <div class="text-center space-y-3">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-[#E4EFE9] dark:bg-[#1B5E43]/30 border border-[#9DC3B2] flex items-center justify-center text-2xl">⚡</div>
+                        <h3 id="tutorial-step-title" class="font-serif text-xl font-bold text-[#181B18] dark:text-[#EFECE4]">
+                            ${isML ? 'ഓരോ ദിവസവും 1 ടാപ്പ് വിജയം' : 'One Small Win Every Day'}
+                        </h3>
+                        <p class="text-xs sm:text-sm text-[#474B45] dark:text-[#C4C0B6]">
+                            ${isML ? 'ഇന്നത്തെ പ്ലാനിലെ പാഠങ്ങൾ മാത്രം തീർത്താൽ മതി. താഴെ ടാപ്പ് ചെയ്തു നോക്കൂ:' : 'Only focus on Today’s list. Try tapping this sample chapter to feel the momentum:'}
+                        </p>
+                        <div onclick="toggleTutorialDemoTask()" class="p-3.5 rounded-2xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-3 ${tutorialDemoChecked ? 'bg-[#E4EFE9] dark:bg-[#1B5E43]/25 border-[#1B5E43]' : 'bg-[#FFFFFF] dark:bg-[#222521] border-[#D9D2C3] dark:border-[#31342E] hover:border-[#1B5E43]'}">
+                            <div>
+                                <span class="text-[10px] font-mono font-bold uppercase text-[#1B5E43] dark:text-[#52B788]">Physics · Today</span>
+                                <p class="text-xs sm:text-sm font-bold text-[#181B18] dark:text-[#EFECE4] ${tutorialDemoChecked ? 'line-through opacity-70' : ''}">Electric Charges &amp; Fields (30m)</p>
+                            </div>
+                            <span class="px-3 py-1.5 rounded-xl text-xs font-bold ${tutorialDemoChecked ? 'bg-[#1B5E43] text-white' : 'bg-[#EDE8DC] dark:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4]'}">
+                                ${tutorialDemoChecked ? '✓ Done!' : 'Mark done'}
+                            </span>
+                        </div>
+                        <div class="h-2 w-full rounded-full bg-[#EDE8DC] dark:bg-[#181A17] overflow-hidden">
+                            <div class="h-full bg-[#1B5E43] dark:bg-[#52B788] transition-all duration-300" style="width: ${tutorialDemoChecked ? '100%' : '18%'}"></div>
+                        </div>
+                    </div>
+                `;
+            } else if (tutorialStepIndex === 2) {
+                nextBtn.innerText = isML ? 'അടുത്തത് →' : 'Next →';
+                body.innerHTML = `
+                    <div class="text-center space-y-3">
+                        <div class="mx-auto flex items-center justify-center gap-2">
+                            ${CHATGPT_LOGO_SVG}
+                            ${GEMINI_LOGO_SVG}
+                        </div>
+                        <h3 id="tutorial-step-title" class="font-serif text-xl font-bold text-[#181B18] dark:text-[#EFECE4]">
+                            ${isML ? 'സംശയമുണ്ടോ? 1 ക്ലിക്കിൽ പഠിക്കാം' : 'Stuck on Any Chapter? 1-Click AI'}
+                        </h3>
+                        <p class="text-xs sm:text-sm text-[#474B45] dark:text-[#C4C0B6] leading-relaxed">
+                            ${isML
+                                ? 'ഏത് അധ്യായത്തിലും <strong>✨ Launch AI</strong> ടാപ്പ് ചെയ്യുക. ChatGPT അല്ലെങ്കിൽ Gemini നിങ്ങൾക്ക് പരീക്ഷാ മാർക്കിന് അനുസരിച്ച് പടിപടിയായി പഠിപ്പിച്ചു തരും.'
+                                : 'Tap <strong>✨ Launch AI</strong> on any chapter. We send your exact syllabus &amp; exam context to <strong>ChatGPT</strong> or <strong>Gemini</strong> so it teaches you step-by-step.'}
+                        </p>
+                    </div>
+                `;
+            } else {
+                nextBtn.innerText = isML ? '🚀 Day 1 ആരംഭിക്കാം' : '🚀 Start Day 1 Now';
+                body.innerHTML = `
+                    <div class="text-center space-y-3">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-[#F6EEDC] dark:bg-[#9C6418]/25 border border-[#DEC59A] flex items-center justify-center text-2xl">🛡️</div>
+                        <h3 id="tutorial-step-title" class="font-serif text-xl font-bold text-[#181B18] dark:text-[#EFECE4]">
+                            ${isML ? 'ഒരു ദിവസം വിട്ടുപോയാലും പേടിക്കണ്ട' : 'Missed a Day? Zero Guilt'}
+                        </h3>
+                        <p class="text-xs sm:text-sm text-[#474B45] dark:text-[#C4C0B6] leading-relaxed">
+                            ${isML
+                                ? 'എപ്പോഴെങ്കിലും പിന്നിലായാൽ <strong>Adjust Plan</strong> അമർത്തുക. ബാക്കിയുള്ള ദിവസങ്ങളിലേക്ക് ഞങ്ങൾ പ്ലാൻ സ്വയം ക്രമീകരിക്കും — ഒരിക്കലും ആദ്യം മുതൽ തുടങ്ങേണ്ടി വരില്ല.'
+                                : 'Life happens. Tap <strong>Adjust Plan</strong> anytime and we automatically rebalance your remaining chapters — you never have to start over.'}
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        function openFirstUserTutorial(forceReset = false) {
+            tutorialStepIndex = 0;
+            if (forceReset) {
+                tutorialStreakLocked = false;
+                tutorialDemoChecked = false;
+            }
+            renderTutorialStep();
+            const modal = document.getElementById('first-user-tutorial-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeFirstUserTutorial(completed = true) {
+            if (completed && typeof localStorage !== 'undefined') {
+                localStorage.setItem('hss_planner_tutorial_done', '1');
+            }
+            const modal = document.getElementById('first-user-tutorial-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function lockTutorialStreak() {
+            tutorialStreakLocked = true;
+            playStepCue();
+            renderTutorialStep();
+        }
+
+        function toggleTutorialDemoTask() {
+            tutorialDemoChecked = !tutorialDemoChecked;
+            if (tutorialDemoChecked) playAiLaunchCue();
+            else playStepCue();
+            renderTutorialStep();
+        }
+
+        function prevTutorialStep() {
+            if (tutorialStepIndex > 0) {
+                tutorialStepIndex -= 1;
+                playStepCue();
+                renderTutorialStep();
+            }
+        }
+
+        function nextTutorialStep() {
+            if (tutorialStepIndex < 3) {
+                tutorialStepIndex += 1;
+                playStepCue();
+                renderTutorialStep();
+                return;
+            }
+            playAiLaunchCue();
+            if (typeof confetti === 'function') {
+                try { confetti({ particleCount: 55, spread: 60, origin: { y: 0.7 } }); } catch(e) {}
+            }
+            closeFirstUserTutorial(true);
+        }
+
         function openExamPracticeForSelection() {
             const subSel = document.getElementById('exam-practice-subject');
             const chapSel = document.getElementById('exam-practice-chapter');
@@ -3056,8 +3223,12 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         localStorage.removeItem('has_seen_auth_modal');
                         localStorage.removeItem('has_dismissed_milestone_auth');
                     }
+                    const needsTutorial = typeof localStorage !== 'undefined' && !localStorage.getItem('hss_planner_tutorial_done');
+                    if (needsTutorial && typeof openFirstUserTutorial === 'function') {
+                        setTimeout(() => openFirstUserTutorial(false), 450);
+                    }
                     if (typeof schedulePostPlanAuthModal === 'function') {
-                        schedulePostPlanAuthModal(8000);
+                        schedulePostPlanAuthModal(needsTutorial ? 22000 : 8000);
                     }
                 }
             });
@@ -4381,8 +4552,12 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         localStorage.removeItem('has_seen_auth_modal');
                         localStorage.removeItem('has_dismissed_milestone_auth');
                     }
+                    const needsTutorial = typeof localStorage !== 'undefined' && !localStorage.getItem('hss_planner_tutorial_done');
+                    if (needsTutorial && typeof openFirstUserTutorial === 'function') {
+                        setTimeout(() => openFirstUserTutorial(false), 450);
+                    }
                     if (typeof schedulePostPlanAuthModal === 'function') {
-                        schedulePostPlanAuthModal(8000);
+                        schedulePostPlanAuthModal(needsTutorial ? 22000 : 8000);
                     }
                 }
             });
@@ -4535,8 +4710,12 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         localStorage.removeItem('has_seen_auth_modal');
                         localStorage.removeItem('has_dismissed_milestone_auth');
                     }
+                    const needsTutorial = typeof localStorage !== 'undefined' && !localStorage.getItem('hss_planner_tutorial_done');
+                    if (needsTutorial && typeof openFirstUserTutorial === 'function') {
+                        setTimeout(() => openFirstUserTutorial(false), 450);
+                    }
                     if (typeof schedulePostPlanAuthModal === 'function') {
-                        schedulePostPlanAuthModal(8000);
+                        schedulePostPlanAuthModal(needsTutorial ? 22000 : 8000);
                     }
                 }
             });
@@ -6604,6 +6783,12 @@ if (typeof window !== 'undefined') {
         launchAiForTaskId,
         launchAiForSyllabusChapter,
         copyAiStudioPrompt,
+        openFirstUserTutorial,
+        closeFirstUserTutorial,
+        lockTutorialStreak,
+        toggleTutorialDemoTask,
+        prevTutorialStep,
+        nextTutorialStep,
         playAiLaunchCue,
         playStepCue,
         updateExamPracticeChaptersDropdown: function updateExamPracticeChaptersDropdown() {
