@@ -5333,16 +5333,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         </div>
 
                         <!-- Live Plan Context Strip -->
-                        <div class="p-3.5 rounded-2xl bg-[#EDE8DC]/60 dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E] flex flex-wrap items-center justify-between gap-2 text-xs text-[#474B45] dark:text-[#C4C0B6]">
+                        <div class="p-3.5 rounded-2xl bg-[#EDE8DC]/60 dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E] text-xs text-center text-[#474B45] dark:text-[#C4C0B6]">
                             <span>Plan context included: ${ctx.progressPct !== null ? `${ctx.progressPct}% syllabus complete · ` : ''}${ctx.dailyHours}h/day${ctx.overdueCount > 0 ? ` · ${ctx.overdueCount} catch-up pending` : ' · On track'}</span>
-                            <button type="button" onclick="copyAiStudioPrompt()" class="font-bold text-[#1B5E43] dark:text-[#52B788] hover:underline cursor-pointer">Copy Prompt</button>
                         </div>
-
-                        <!-- Optional Prompt Preview -->
-                        <details class="rounded-2xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF]/70 dark:bg-[#222521]/60 p-3.5">
-                            <summary class="text-xs font-mono font-bold uppercase tracking-wider text-[#6E726A] dark:text-[#918D83] cursor-pointer select-none">Preview Personalized GPT-6 &amp; Gemini 4 Hydrogen Prompt</summary>
-                            <pre id="ai-studio-prompt-preview" class="mt-3 text-xs font-mono whitespace-pre-wrap text-[#181B18] dark:text-[#EFECE4] leading-relaxed max-h-60 overflow-y-auto">${escapeStudyText(payload.promptText)}</pre>
-                        </details>
                     </section>
                 `;
                 return;

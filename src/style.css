@@ -429,10 +429,10 @@ html:not(.dark) header {
     -webkit-backdrop-filter: blur(12px) !important;
 }
 html:not(.dark) #mobile-nav {
-    background-color: rgba(251, 249, 244, 0.96) !important;
+    background-color: #FBF9F4 !important;
     border-color: #D9D2C3 !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 html:not(.dark) #nav-desktop-tabs {
     background-color: #EDE8DC !important;
@@ -622,10 +622,10 @@ html.dark header {
     -webkit-backdrop-filter: blur(12px) !important;
 }
 html.dark #mobile-nav {
-    background-color: rgba(24, 27, 24, 0.96) !important;
-    border-color: #2D322C !important;
-    backdrop-filter: blur(12px) !important;
-    -webkit-backdrop-filter: blur(12px) !important;
+    background-color: #1B1D1A !important;
+    border-color: #31342E !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
 }
 html.dark #nav-desktop-tabs {
     background-color: #181B18 !important;
@@ -1036,6 +1036,11 @@ header {
 }
 #mobile-nav {
     padding-bottom: calc(0.5rem + var(--sab));
+    -webkit-tap-highlight-color: transparent;
+}
+#mobile-nav button {
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
 }
 body {
     padding-bottom: calc(5.5rem + var(--sab));

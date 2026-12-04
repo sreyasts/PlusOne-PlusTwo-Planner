@@ -1,5 +1,5 @@
-// HSS Planner Service Worker v7.3.0
-const CACHE_NAME = 'hss-planner-v7.3.0';
+// HSS Planner Service Worker v7.3.1
+const CACHE_NAME = 'hss-planner-v7.3.1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
