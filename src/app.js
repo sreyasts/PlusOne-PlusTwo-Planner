@@ -487,8 +487,9 @@ function loadInitialState() {
             initFirebaseAuth();
         }
 
-        /* Post-Plan Generation Auth Modal Trigger (8 Seconds after plan generation) */
-        function schedulePostPlanAuthModal(delayMs = 8000) {
+        /* Post-Plan Generation Auth Modal Trigger (a few seconds after plan generation) */
+        let pendingPostTutorialAuth = false;
+        function schedulePostPlanAuthModal(delayMs = 4500) {
             if (typeof window === 'undefined') return;
             if (currentUser) return;
             if (localStorage.getItem('mpt_was_logged_in') === 'true') return;
@@ -498,6 +499,11 @@ function loadInitialState() {
             if (authModalTimer) clearTimeout(authModalTimer);
             authModalTimer = setTimeout(() => {
                 authModalTimer = null;
+                const tutModal = typeof document !== 'undefined' ? document.getElementById('first-user-tutorial-modal') : null;
+                if (tutModal && !tutModal.classList.contains('hidden')) {
+                    pendingPostTutorialAuth = true;
+                    return;
+                }
                 if (!currentUser && appState && sessionStorage.getItem('auth_modal_dismissed') !== 'true') {
                     openAuthModal();
                 }
@@ -2031,6 +2037,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
             }
+            if (pendingPostTutorialAuth) {
+                pendingPostTutorialAuth = false;
+                schedulePostPlanAuthModal(2500);
+            }
         }
 
         function lockTutorialStreak() {
@@ -3228,7 +3238,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         setTimeout(() => openFirstUserTutorial(false), 450);
                     }
                     if (typeof schedulePostPlanAuthModal === 'function') {
-                        schedulePostPlanAuthModal(needsTutorial ? 22000 : 8000);
+                        schedulePostPlanAuthModal(4500);
                     }
                 }
             });
@@ -4557,7 +4567,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         setTimeout(() => openFirstUserTutorial(false), 450);
                     }
                     if (typeof schedulePostPlanAuthModal === 'function') {
-                        schedulePostPlanAuthModal(needsTutorial ? 22000 : 8000);
+                        schedulePostPlanAuthModal(4500);
                     }
                 }
             });
@@ -4715,7 +4725,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         setTimeout(() => openFirstUserTutorial(false), 450);
                     }
                     if (typeof schedulePostPlanAuthModal === 'function') {
-                        schedulePostPlanAuthModal(needsTutorial ? 22000 : 8000);
+                        schedulePostPlanAuthModal(4500);
                     }
                 }
             });
