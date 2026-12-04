@@ -5191,7 +5191,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 const todayGroups = compressSameDayTasks(orderedTasks, localToday);
                 const overdueGroups = daily.overdueGroups || compressPendingOverdueDays(daily.overdueDays);
                 const isPendingCompressed = overdueGroups.length < daily.overdueCount;
-                const hasFutureTasks = appState.plan.some(d => d.date > localToday && d.tasks.some(t => !t.completed));
                 const todayOfficialExams = Array.isArray(todayPlan?.officialExams) ? todayPlan.officialExams : [];
                 const nextOfficialExam = !todayOfficialExams.length && typeof getOfficialExamEventsForPlan === 'function'
                     ? getOfficialExamEventsForPlan({
@@ -5219,17 +5218,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     ${todayPlan.isExamEve ? `<p class="daily-advisory">${isML ? 'നാളത്തെ പരീക്ഷ' : 'Exam tomorrow'}: ${escapeStudyText(todayPlan.exclusiveSubject)}${todayPlan.upcomingOfficialExam ? ` (${escapeStudyText(todayPlan.upcomingOfficialExam.session)} · ${escapeStudyText(todayPlan.upcomingOfficialExam.time)})` : ''}</p>` : ''}
                     ${completedCount === tasks.length ? `
                         <div class="daily-finished" role="status">
-                            <div class="flex items-center justify-between flex-wrap gap-2.5">
-                                <div>
-                                    <strong class="text-[#1B5E43] dark:text-[#52B788] font-serif font-bold text-base">${isML ? '🎉 ഇന്നത്തെ പഠനം പൂർത്തിയായി!' : '🎉 Today is complete! Great work!'}</strong>
-                                    <p class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5">${hasFutureTasks ? (isML ? 'മുൻകൂട്ടി പഠിക്കാൻ തയ്യാറാണോ? നാളത്തെ ഭാഗങ്ങൾ ഇന്നത്തേക്ക് കൊണ്ടുവരാം.' : 'Want to keep momentum going? Fast-forward next chapters to Today.') : (isML ? 'മുഴുവൻ സിലബസും പൂർത്തിയായി.' : 'All portions finished!')}</p>
-                                </div>
-                                ${hasFutureTasks ? `
-                                    <button type="button" onclick="compactPlanToToday()" class="min-h-[44px] py-2 px-3.5 bg-[#9C6418] hover:bg-[#7E4F10] dark:bg-[#DFAC54] dark:hover:bg-[#E8BC6E] active:scale-95 text-white dark:text-[#141513] text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                        <span>${isML ? 'അടുത്ത ഭാഗങ്ങൾ ഇപ്പോൾ പഠിക്കാം' : 'Fast-Track Next Chapters to Today'}</span>
-                                    </button>
-                                ` : ''}
+                            <div>
+                                <strong class="text-[#1B5E43] dark:text-[#52B788] font-serif font-bold text-base">${isML ? '🎉 ഇന്നത്തെ പഠനം പൂർത്തിയായി!' : '🎉 Today is complete! Great work!'}</strong>
+                                <p class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5">${isML ? 'ഇന്നത്തെ ലക്ഷ്യം വിജയകരമായി പൂർത്തിയാക്കി. നാളെയുടെ ഭാഗങ്ങൾ താഴെ കാണാം.' : 'Great momentum! Take a break or preview tomorrow below.'}</p>
                             </div>
                         </div>` : ''}
                     <ol class="daily-tasks" aria-label="${isML ? 'ഇന്നത്തെ പഠനം' : 'Today’s timetable'}">
@@ -5256,12 +5247,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     <p>${todayPlan ? (isML ? 'ഇന്ന് വിശ്രമിക്കാം. നാളത്തെ പ്ലാൻ താഴെ കാണാം.' : 'Take a rest day. Tomorrow’s timetable is below.') : (isML ? 'മുഴുവൻ പ്ലാനിൽ നിങ്ങളുടെ പഠന തീയതികൾ കാണാം.' : 'Check Full Plan for your scheduled dates. Earlier unfinished work stays under Pending.')}</p>
                     <div class="flex items-center justify-center gap-2 mt-3 flex-wrap">
                         <button type="button" onclick="goToPlan()">${isML ? 'മുഴുവൻ പ്ലാൻ' : 'View full plan'}</button>
-                        ${appState.plan.some(d => d.tasks.some(t => !t.completed)) ? `
-                            <button type="button" onclick="compactPlanToToday()" class="min-h-[44px] bg-[#9C6418] hover:bg-[#7E4F10] dark:bg-[#DFAC54] dark:hover:bg-[#E8BC6E] text-white dark:text-[#141513] font-bold py-2 px-3.5 rounded-xl text-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer">
-                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                <span>${isML ? 'അടുത്ത ഭാഗങ്ങൾ ഇന്നത്തേക്ക് കൊണ്ടുവരിക' : 'Pull Next Chapters to Today'}</span>
-                            </button>
-                        ` : ''}
                     </div>
                 </div>`;
 

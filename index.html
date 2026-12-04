@@ -990,22 +990,6 @@
                     </div>
                 </div>
 
-                <!-- Schedule Acceleration / Finished Early -->
-                <div class="bg-[#F6EEDC] dark:bg-[#9C6418]/15 p-3.5 rounded-2xl border border-[#DEC59A] dark:border-[#DFAC54]/30">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label class="text-xs font-bold text-[#9C6418] dark:text-[#DFAC54] flex items-center gap-1.5">
-                            <svg class="w-4 h-4 text-[#9C6418] dark:text-[#DFAC54]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                            <span>Fast-Track Schedule</span>
-                        </label>
-                        <span class="text-[10px] bg-[#EFE4CA] dark:bg-[#9C6418]/40 text-[#9C6418] dark:text-[#DFAC54] font-bold px-2 py-0.5 rounded-full uppercase">Pacing Tool</span>
-                    </div>
-                    <p class="text-xs text-[#7E4F10] dark:text-[#DFAC54]/90 mb-2.5">Finished your studies early? Pull upcoming chapters directly into Today without waiting for tomorrow's date!</p>
-                    <button type="button" onclick="compactPlanToToday()" class="w-full min-h-[44px] py-2 px-3 bg-[#9C6418] hover:bg-[#7E4F10] active:scale-95 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                        <span>Fast-Forward Next Chapters to Today</span>
-                    </button>
-                </div>
-
                 <!-- 4. Data Management: Backup & Restore -->
                 <div class="bg-[#EDE8DC] dark:bg-[#181A17] p-3.5 rounded-2xl border border-[#D9D2C3] dark:border-[#31342E]">
                     <label id="settings-backup-label" class="text-xs font-bold text-[#181B18] dark:text-[#EFECE4] flex items-center gap-1.5 mb-1.5">
@@ -1223,16 +1207,10 @@
                             </select>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <button type="button" id="btn-pull-today" onclick="compactPlanToToday()" class="min-h-[44px] py-2 px-3 rounded-xl border border-amber-300 dark:border-amber-600/70 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-900 dark:text-amber-200 text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer">
-                                <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                <span id="btn-pull-today-label">Pull Next Tasks to Today</span>
-                            </button>
-                            <button type="button" id="btn-shift-today" onclick="closeRegenerateModal(); shiftPlanToToday();" class="min-h-[44px] py-2 px-3 rounded-xl border border-blue-300 dark:border-blue-600/70 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-blue-900 dark:text-blue-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
-                                <svg class="w-4 h-4 text-[#1B5E43] dark:text-[#52B788] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                <span id="btn-shift-today-label">Restart Start Date Today</span>
-                            </button>
-                        </div>
+                        <button type="button" id="btn-shift-today" onclick="closeRegenerateModal(); shiftPlanToToday();" class="w-full min-h-[44px] py-2 px-3 rounded-xl border border-blue-300 dark:border-blue-600/70 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-blue-900 dark:text-blue-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                            <svg class="w-4 h-4 text-[#1B5E43] dark:text-[#52B788] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <span id="btn-shift-today-label">Restart Start Date Today</span>
+                        </button>
 
                         <div class="bg-[#E4EFE9] dark:bg-[#1B5E43]/20 border border-[#9DC3B2] dark:border-[#52B788]/40 rounded-xl p-3 text-xs text-[#1B5E43] dark:text-[#52B788]">
                             <svg class="w-4 h-4 inline-block mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
