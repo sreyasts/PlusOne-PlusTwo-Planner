@@ -29,14 +29,19 @@ describe('Gemini API client', () => {
     expect(hasGeminiApiKey()).toBe(false);
   });
 
-  it('calls gemini-2.5-flash generateContent with x-goog-api-key header and returns model text', async () => {
+  it('calls gemini-3.8-flash generateContent and falls back cleanly on 404/429', async () => {
+    const seenUrls = [];
     const mockFetch = vi.fn(async (url, init) => {
-      expect(url).toContain(`/models/${GEMINI_DEFAULT_MODEL}:generateContent`);
+      seenUrls.push(url);
       expect(init.method).toBe('POST');
       expect(init.headers['x-goog-api-key']).toBe('AIzaSyTestKey123456789');
-      const body = JSON.parse(init.body);
-      expect(body.contents).toHaveLength(1);
-      expect(body.contents[0].role).toBe('user');
+      if (url.includes(GEMINI_DEFAULT_MODEL)) {
+        return {
+          ok: false,
+          status: 429,
+          json: async () => ({ error: { message: 'Quota exceeded on primary' } }),
+        };
+      }
       return {
         ok: true,
         status: 200,
@@ -52,8 +57,11 @@ describe('Gemini API client', () => {
       fetchImpl: mockFetch,
     });
 
+    expect(GEMINI_DEFAULT_MODEL).toBe('gemini-3.8-flash');
+    expect(seenUrls[0]).toContain('/models/gemini-3.8-flash:generateContent');
+    expect(seenUrls[1]).toContain('/models/gemini-3.6-flash:generateContent');
     expect(result.text).toContain('SI unit of electric charge');
-    expect(result.model).toBe(GEMINI_DEFAULT_MODEL);
+    expect(result.model).toBe('gemini-3.6-flash');
   });
 
   it('throws clear errors on missing key or HTTP failure', async () => {

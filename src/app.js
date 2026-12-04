@@ -1526,8 +1526,8 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             }
             if (label) {
                 label.innerText = isConnected
-                    ? 'Gemini 2.5 Flash Connected (Live In-App Ready)'
-                    : 'Gemini 2.5 Flash Live API (Optional Key)';
+                    ? 'Gemini 3.8 Flash Connected (Live In-App Ready)'
+                    : 'Gemini 3.8 Flash Live API (Optional Key)';
             }
             if (input && !input.value && isConnected) {
                 input.value = getStoredGeminiApiKey();
@@ -1734,7 +1734,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 const isUser = msg.role === 'user';
                 return `
                     <div class="p-2.5 rounded-xl ${isUser ? 'bg-[#E4EFE9] dark:bg-[#1B5E43]/30 ml-6 border border-[#9DC3B2]/60' : 'bg-[#FFFFFF] dark:bg-[#222521] mr-4 border border-[#D9D2C3] dark:border-[#31342E]'}">
-                        <span class="text-[10px] font-mono font-bold uppercase tracking-wider ${isUser ? 'text-[#1B5E43] dark:text-[#52B788]' : 'text-[#2F486D] dark:text-[#8BA7CE]'} block mb-1">${isUser ? 'You' : 'Gemini 2.5 Flash'}</span>
+                        <span class="text-[10px] font-mono font-bold uppercase tracking-wider ${isUser ? 'text-[#1B5E43] dark:text-[#52B788]' : 'text-[#2F486D] dark:text-[#8BA7CE]'} block mb-1">${isUser ? 'You' : 'Gemini 3.8 Flash'}</span>
                         <div class="text-xs text-[#181B18] dark:text-[#EFECE4] whitespace-pre-wrap leading-relaxed">${escapeStudyText(msg.text)}</div>
                     </div>
                 `;
@@ -1754,7 +1754,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const messagesEl = document.getElementById('gemini-live-messages');
             if (chatPanel) chatPanel.classList.remove('hidden');
             if (messagesEl) {
-                messagesEl.innerHTML = `<div class="p-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] border border-[#D9D2C3] dark:border-[#31342E] text-xs text-[#6E726A] dark:text-[#918D83] italic">Gemini 2.5 Flash is preparing your ${currentAiTutorMode === 'exam_practice' ? 'chapter questionnaire' : 'diagnostic question'}...</div>`;
+                messagesEl.innerHTML = `<div class="p-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] border border-[#D9D2C3] dark:border-[#31342E] text-xs text-[#6E726A] dark:text-[#918D83] italic">Gemini 3.8 Flash is preparing your ${currentAiTutorMode === 'exam_practice' ? 'chapter questionnaire' : 'diagnostic question'}...</div>`;
             }
 
             geminiLiveInFlight = true;
