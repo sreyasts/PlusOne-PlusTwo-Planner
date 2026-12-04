@@ -1,5 +1,5 @@
-// HSS Planner Service Worker v7.1.1 (Original Brand Logo Restored)
-const CACHE_NAME = 'hss-planner-v7.1.1';
+// HSS Planner Service Worker v7.2.3
+const CACHE_NAME = 'hss-planner-v7.2.3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -37,9 +37,15 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  const isNavigation = (event.request.mode === 'navigate' || event.request.destination === 'document');
+  const requestUrl = new URL(event.request.url);
+  const isNetworkFirst = (
+    event.request.mode === 'navigate' ||
+    event.request.destination === 'document' ||
+    requestUrl.pathname.endsWith('/manifest.json') ||
+    requestUrl.pathname.endsWith('/index.html')
+  );
 
-  if (isNavigation) {
+  if (isNetworkFirst) {
     event.respondWith(
       fetch(event.request)
         .then((networkResponse) => {

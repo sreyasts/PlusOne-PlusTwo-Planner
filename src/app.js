@@ -6923,10 +6923,16 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             }
         }
 
-        // Register Service Worker for PWA
+        // Register Service Worker for PWA with zero-cache SW updates + auto-refresh
         if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined') {
+            let swRefreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (swRefreshing) return;
+                swRefreshing = true;
+                window.location.reload();
+            });
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').then((reg) => {
+                navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
                     if (reg && typeof reg.update === 'function') {
                         reg.update();
                     }
