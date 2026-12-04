@@ -1,0 +1,797 @@
+[
+  {
+    "id": "plus-one-stored-program",
+    "grade": "+1",
+    "chapterNumber": 1,
+    "term": 1,
+    "title": "Explain the stored-program computer",
+    "practice": {
+      "minutes": 3,
+      "question": "Who is credited with introducing the stored-program concept in computers?",
+      "answer": "The marking key credits John von Neumann. In this model, a computer stores instructions and data in memory.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GmQk-KOMiHd-eQTtdWMnR0k5Lbgl5V0U/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1Njs1JX1p0arpcUhJTgoQ_hAX0TlsS_QC/view",
+      "reference": "March 2026, FY-130, question 1, retained syllabus concept, paraphrased",
+      "marks": 1
+    }
+  },
+  {
+    "id": "plus-one-number-base",
+    "grade": "+1",
+    "chapterNumber": 2,
+    "term": 1,
+    "title": "Convert between binary and decimal",
+    "practice": {
+      "minutes": 3,
+      "question": "Write decimal 97 in binary, octal and hexadecimal. Show how you obtained each form.",
+      "answer": "97 = 64 + 32 + 1, so binary is 1100001. Octal: 97 = 1 × 64 + 4 × 8 + 1, so 141. Hexadecimal: 97 = 6 × 16 + 1, so 61.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GmQk-KOMiHd-eQTtdWMnR0k5Lbgl5V0U/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1Njs1JX1p0arpcUhJTgoQ_hAX0TlsS_QC/view",
+      "reference": "March 2026, FY-130, question 20, retained syllabus concept, paraphrased",
+      "marks": 3
+    }
+  },
+  {
+    "id": "plus-one-cpu-instruction-cycle",
+    "grade": "+1",
+    "chapterNumber": 3,
+    "term": 1,
+    "title": "Trace the CPU instruction cycle",
+    "practice": {
+      "minutes": 3,
+      "question": "Put decode, execute and fetch in order. Name the CPU component that performs an addition when an ADD instruction executes.",
+      "answer": "Fetch → decode → execute. The arithmetic logic unit (ALU) performs the addition.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-execution",
+    "grade": "+1",
+    "chapterNumber": 4,
+    "term": 1,
+    "title": "Run Python in the shell and from a script",
+    "practice": {
+      "minutes": 3,
+      "question": "A script contains print(4 + 3) and then print(4 * 3) on separate lines. Without running it, write both output lines and name the Python mode you would use to save and rerun the program.",
+      "answer": "7 on the first line and 12 on the second. Use script mode and save the program in a .py file.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-input",
+    "grade": "+1",
+    "chapterNumber": 4,
+    "term": 1,
+    "title": "Read input and convert it before doing arithmetic",
+    "practice": {
+      "minutes": 3,
+      "question": "The user enters 8. What does print(input() + '3') display? Rewrite the expression so the result is 11.",
+      "answer": "It displays 83. Use print(int(input()) + 3).",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-expressions",
+    "grade": "+1",
+    "chapterNumber": 5,
+    "term": 1,
+    "title": "Trace Python expressions and types",
+    "practice": {
+      "minutes": 3,
+      "question": "Evaluate 2 + 3 * 4, (2 + 3) * 4 and '2' + '3'. Give the type of each result.",
+      "answer": "14 (int), 20 (int), and '23' (str).",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-branches",
+    "grade": "+1",
+    "chapterNumber": 6,
+    "term": 2,
+    "title": "Trace an if, elif and else chain",
+    "practice": {
+      "minutes": 3,
+      "question": "What is printed when mark is 75? What changes if it becomes 74?\nif mark >= 90:\n    print('A')\nelif mark >= 75:\n    print('B')\nelse:\n    print('C')",
+      "answer": "With mark = 75, it prints B. With mark = 74, it prints C because both conditions are false.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-function-return",
+    "grade": "+1",
+    "chapterNumber": 7,
+    "term": 2,
+    "title": "Use parameters and a return value",
+    "practice": {
+      "minutes": 3,
+      "question": "Define a function square(n) that returns the square of n. Predict the output of print(square(4) + 1).",
+      "answer": "def square(n):\n    return n * n\nThe call prints 17.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-string-slice",
+    "grade": "+1",
+    "chapterNumber": 8,
+    "term": 2,
+    "title": "Read Python string indices and slices",
+    "practice": {
+      "minutes": 3,
+      "question": "For word = 'COMPUTER', give word[2], word[-2] and word[1:4].",
+      "answer": "word[2] is 'M', word[-2] is 'E', and word[1:4] is 'OMP'.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-list-index",
+    "grade": "+1",
+    "chapterNumber": 9,
+    "term": 2,
+    "title": "Read and change Python list elements",
+    "practice": {
+      "minutes": 3,
+      "question": "Start with scores = [7, 8, 9, 10]. Execute scores[1] = 12 on paper. Give the final list and scores[1:3].",
+      "answer": "The final list is [7, 12, 9, 10]. scores[1:3] is [12, 9].",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-tuple",
+    "grade": "+1",
+    "chapterNumber": 10,
+    "term": 2,
+    "title": "Distinguish a tuple from a list",
+    "practice": {
+      "minutes": 3,
+      "question": "Let t = ('red', 'green', 'blue'). Give t[-1], and explain what happens at t[0] = 'black'. How would you write a one-item tuple holding 'red'?",
+      "answer": "t[-1] gives 'blue'. Assignment to a tuple element raises TypeError. The one-item tuple is ('red',).",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-dict",
+    "grade": "+1",
+    "chapterNumber": 11,
+    "term": 3,
+    "title": "Retrieve and update dictionary values",
+    "practice": {
+      "minutes": 3,
+      "question": "Given scores = {'CS': 80, 'Maths': 70}, what does scores.get('Physics', 0) return? Write the statement that changes the CS mark to 85.",
+      "answer": "The get call returns 0. Use scores['CS'] = 85.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-binary-search",
+    "grade": "+1",
+    "chapterNumber": 12,
+    "term": 3,
+    "title": "Trace binary search on a sorted list",
+    "practice": {
+      "minutes": 3,
+      "question": "Compare linear search and binary search. State what order the data needs, how each method examines values, and their relative cost on a large list.",
+      "answer": "Linear search works on unsorted or sorted data and checks values in sequence, up to all values. Binary search needs sorted data and uses each midpoint to discard half the remaining interval, so it usually needs fewer comparisons on large lists.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GmQk-KOMiHd-eQTtdWMnR0k5Lbgl5V0U/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1Njs1JX1p0arpcUhJTgoQ_hAX0TlsS_QC/view",
+      "reference": "March 2026, FY-130, question 25, retained syllabus concept, paraphrased",
+      "marks": 3
+    }
+  },
+  {
+    "id": "plus-one-digital-footprint",
+    "grade": "+1",
+    "chapterNumber": 13,
+    "term": 3,
+    "title": "Limit what an online post exposes",
+    "practice": {
+      "minutes": 3,
+      "question": "A student wants to post a project photo. A name badge and street address are visible. Name two checks that reduce unnecessary exposure.",
+      "answer": "Crop or blur the name and address before sharing. Check who can see the post, or share it only through the required school channel.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-boolean-gates",
+    "grade": "+1",
+    "chapterNumber": 2,
+    "term": 1,
+    "title": "Complete truth-table rows for basic gates",
+    "practice": {
+      "minutes": 3,
+      "question": "One AND gate receives A and B. A second AND gate receives NOT B and C. An OR gate combines their outputs. Write the output of the NOT gate, each AND gate, and the final OR gate.",
+      "answer": "NOT output: B̅. Upper AND: A·B. Lower AND: B̅·C. Final OR: A·B + B̅·C.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GmQk-KOMiHd-eQTtdWMnR0k5Lbgl5V0U/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1Njs1JX1p0arpcUhJTgoQ_hAX0TlsS_QC/view",
+      "reference": "March 2026, FY-130, question 9, retained syllabus concept, paraphrased",
+      "marks": 2
+    }
+  },
+  {
+    "id": "plus-one-memory-hierarchy",
+    "grade": "+1",
+    "chapterNumber": 3,
+    "term": 1,
+    "title": "Choose between cache, RAM, ROM and storage",
+    "practice": {
+      "minutes": 3,
+      "question": "Which is meant for temporary working data while a program runs? Which stores saved files after shutdown?",
+      "answer": "RAM holds the program's current working data. Persistent storage, such as an SSD, keeps saved files.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-mutability",
+    "grade": "+1",
+    "chapterNumber": 5,
+    "term": 1,
+    "title": "Recognize a mutable Python value",
+    "practice": {
+      "minutes": 3,
+      "question": "Given items = [1, 2] and label = 'CS', which statement works: items[0] = 9 or label[0] = 'P'? Explain.",
+      "answer": "items[0] = 9 works because a list is mutable. The assignment to label[0] raises TypeError because strings are immutable.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-for-range",
+    "grade": "+1",
+    "chapterNumber": 6,
+    "term": 2,
+    "title": "Trace a for loop with range",
+    "practice": {
+      "minutes": 3,
+      "question": "Without running it, give the printed result.\ntotal = 0\nfor n in range(2, 9, 3):\n    total += n\nprint(total)",
+      "answer": "15. The loop adds 2, 5 and 8.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-math-import",
+    "grade": "+1",
+    "chapterNumber": 7,
+    "term": 2,
+    "title": "Call a function from a standard library module",
+    "practice": {
+      "minutes": 3,
+      "question": "Write two lines that import math and display the square root of 81. Which name is the module and which is the function?",
+      "answer": "import math\nprint(math.sqrt(81))\nThe module is math and the function is sqrt.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-string-methods",
+    "grade": "+1",
+    "chapterNumber": 8,
+    "term": 2,
+    "title": "Combine a Python string method and membership",
+    "practice": {
+      "minutes": 3,
+      "question": "Let label = 'PLUS TWO'. Evaluate 'two' in label.lower() and then give the original value of label.",
+      "answer": "True. The original label is still 'PLUS TWO'.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-list-operations",
+    "grade": "+1",
+    "chapterNumber": 9,
+    "term": 2,
+    "title": "Use append, extend and pop",
+    "practice": {
+      "minutes": 3,
+      "question": "Trace items = [1]; items.extend([2, 3]); x = items.pop(); items.append(4). Give x and the final list.",
+      "answer": "x is 3. The final list is [1, 2, 4].",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-tuple-unpack",
+    "grade": "+1",
+    "chapterNumber": 10,
+    "term": 2,
+    "title": "Unpack and search a Python tuple",
+    "practice": {
+      "minutes": 3,
+      "question": "Let t = (4, 7, 4) and run a, b, c = t. Give the value of b, t.count(4) and t.index(4).",
+      "answer": "b is 7, t.count(4) is 2 and t.index(4) is 0.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-set-operations",
+    "grade": "+1",
+    "chapterNumber": 11,
+    "term": 3,
+    "title": "Find unions, intersections and differences with sets",
+    "practice": {
+      "minutes": 3,
+      "question": "Given A = {1, 2, 3} and B = {2, 4}, give A | B, A & B and A - B.",
+      "answer": "A | B = {1, 2, 3, 4}, A & B = {2}, and A - B = {1, 3}.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-python-bubble-pass",
+    "grade": "+1",
+    "chapterNumber": 12,
+    "term": 3,
+    "title": "Trace one pass of bubble sort",
+    "practice": {
+      "minutes": 3,
+      "question": "Trace one left-to-right pass through [5, 2, 4, 1]. Give the list at the end of that pass.",
+      "answer": "[2, 4, 1, 5]. The adjacent swaps move 5 one position at a time to the end.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-one-computer-e-waste",
+    "grade": "+1",
+    "chapterNumber": 13,
+    "term": 3,
+    "title": "Choose responsible ways to reuse or recycle electronics",
+    "practice": {
+      "minutes": 3,
+      "question": "A school has two old computers. One still works, and one no longer works. Suggest a separate responsible action for each, plus a step before either machine leaves the school.",
+      "answer": "Reuse or donate the working computer. Send the broken one to authorized recycling or a repair service. Back up needed files and securely remove personal data before handing over either machine.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-two-cpp-structure",
+    "grade": "+2",
+    "chapterNumber": 1,
+    "term": 1,
+    "title": "Group related fields in a C++ structure",
+    "practice": {
+      "minutes": 5,
+      "question": "Define a C++ structure with fields for a book ID, its title and its price. Then give two differences between arrays and structures.",
+      "answer": "struct Book { int id; char title[80]; float price; };\nAn array holds elements of one type and uses indices. A structure can hold members of different types and uses named members.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+      "reference": "March 2026, SY-230, question 30, paraphrased",
+      "marks": 5,
+      "alsoAsked": [
+        "March 2024, SY-530, Q19 (compare array and structure)",
+        "March 2025, SY-430, Q19 (define and write a structure)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-oop-principles",
+    "grade": "+2",
+    "chapterNumber": 2,
+    "term": 1,
+    "title": "Recognize the four OOP principles",
+    "practice": {
+      "minutes": 4,
+      "question": "Explain polymorphism in object-oriented programming and name its two main types.",
+      "answer": "Polymorphism lets code use a common interface with behavior that differs according to context or object type. Its two main types are compile-time (static) and run-time (dynamic) polymorphism.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1OL4m6Ef716sUdfhQb8R5SfzaFaXX4Xd5/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1ypDybtHO0WYapda1dteN8SFpmwstw4T1/view",
+      "reference": "First terminal 2026, SY-5030, question 23, paraphrased",
+      "marks": 3
+    }
+  },
+  {
+    "id": "plus-two-stack-trace",
+    "grade": "+2",
+    "chapterNumber": 3,
+    "term": 1,
+    "title": "Trace push and pop on a stack",
+    "practice": {
+      "minutes": 3,
+      "question": "When does stack overflow occur, and when does stack underflow occur?",
+      "answer": "Overflow occurs when a push is attempted on a full fixed-capacity stack. Underflow occurs when a pop is attempted on an empty stack.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+      "reference": "March 2024, SY-530, question 11, paraphrased",
+      "marks": 2,
+      "alsoAsked": [
+        "First terminal 2026, SY-5030, Q13 (overflow and underflow)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-web-request",
+    "grade": "+2",
+    "chapterNumber": 4,
+    "term": 1,
+    "title": "Trace an HTTP request from a browser",
+    "practice": {
+      "minutes": 3,
+      "question": "Explain what travels from client to server and from server to client during an ordinary web request.",
+      "answer": "The client, often a browser, sends an HTTP request for a web resource. The server handles the request and sends an HTTP response, which can include HTML or data.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1OL4m6Ef716sUdfhQb8R5SfzaFaXX4Xd5/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1ypDybtHO0WYapda1dteN8SFpmwstw4T1/view",
+      "reference": "First terminal 2026, SY-5030, question 16, paraphrased",
+      "marks": 2
+    }
+  },
+  {
+    "id": "plus-two-html-link",
+    "grade": "+2",
+    "chapterNumber": 5,
+    "term": 2,
+    "title": "Write a hyperlink and an unordered list",
+    "practice": {
+      "minutes": 3,
+      "question": "Which HTML element creates a hyperlink on a web page? Give the tag name.",
+      "answer": "Use the anchor element, <a>. Its href attribute specifies the destination.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+      "reference": "March 2026, SY-230, question 2, paraphrased",
+      "marks": 1,
+      "alsoAsked": [
+        "March 2024, SY-530, Q14(a) (write an e-mail hyperlink)",
+        "March 2025, SY-430, Q2 (protocol for an e-mail hyperlink)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-javascript-loop",
+    "grade": "+2",
+    "chapterNumber": 6,
+    "term": 2,
+    "title": "Trace and write a JavaScript while loop",
+    "practice": {
+      "minutes": 5,
+      "question": "Use a JavaScript while loop to display the integers from 1 through 100 in order.",
+      "answer": "let n = 1;\nwhile (n <= 100) {\n  document.write(n + ' ');\n  n++;\n}",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+      "reference": "March 2026, SY-230, question 23, paraphrased",
+      "marks": 3,
+      "alsoAsked": [
+        "March 2025, SY-430, Q12 (complete a JavaScript while loop)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-hosting-models",
+    "grade": "+2",
+    "chapterNumber": 7,
+    "term": 2,
+    "title": "Compare shared, VPS and dedicated hosting",
+    "practice": {
+      "minutes": 5,
+      "question": "Explain how shared, virtual private server (VPS) and dedicated web hosting differ.",
+      "answer": "Shared hosting pools a server among customers and offers less control. VPS hosting provides an isolated virtual environment on shared hardware. Dedicated hosting allocates an entire physical server to one customer.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+      "reference": "March 2026, SY-230, question 24, paraphrased",
+      "marks": 3,
+      "alsoAsked": [
+        "March 2025, SY-430, Q13 (types of web hosting)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-database-keys",
+    "grade": "+2",
+    "chapterNumber": 8,
+    "term": 2,
+    "title": "Identify primary and foreign keys",
+    "practice": {
+      "minutes": 3,
+      "question": "What is a primary key in a relational database?",
+      "answer": "A primary key is a column or set of columns chosen to uniquely identify each row. Its values cannot be null.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+      "reference": "March 2024, SY-530, question 31(a)(i), paraphrased",
+      "marks": 1
+    }
+  },
+  {
+    "id": "plus-two-sql-table-constraints",
+    "grade": "+2",
+    "chapterNumber": 9,
+    "term": 2,
+    "title": "Set table constraints with CREATE TABLE",
+    "practice": {
+      "minutes": 5,
+      "question": "A Bank table has Acc_No INT, Name VARCHAR(20), DoB DATE, Gender CHAR and Balance INT. Write CREATE TABLE with Acc_No as the primary key, a required Name and a default value of 'F' for Gender.",
+      "answer": "CREATE TABLE Bank (\n  Acc_No INT PRIMARY KEY,\n  Name VARCHAR(20) NOT NULL,\n  DoB DATE,\n  Gender CHAR DEFAULT 'F',\n  Balance INT\n);",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+      "reference": "March 2026, SY-230, question 26, paraphrased",
+      "marks": 3
+    }
+  },
+  {
+    "id": "plus-two-php-form-request",
+    "grade": "+2",
+    "chapterNumber": 10,
+    "term": 2,
+    "title": "Read a PHP form value safely",
+    "practice": {
+      "minutes": 3,
+      "question": "Give two differences between the GET and POST methods when submitting a form to PHP.",
+      "answer": "A GET form sends values in the URL’s query string, available in $_GET, and its URL can usually be bookmarked. A POST form sends values in the request body, available in $_POST, and bookmarking the URL does not preserve that submitted body. Use HTTPS to protect either request in transit.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1N2tv3pO4EK_y0wY4_Rpo9a_TnMDFOZrj/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1MxUmeIU6Cv5oedtqxNOgBe7FhN2BdUxI/view",
+      "reference": "March 2025, SY-430, question 17, paraphrased",
+      "marks": 2
+    }
+  },
+  {
+    "id": "plus-two-cloud-services",
+    "grade": "+2",
+    "chapterNumber": 11,
+    "term": 3,
+    "title": "Distinguish IaaS, PaaS and SaaS",
+    "practice": {
+      "minutes": 5,
+      "question": "Name the three cloud service models and give a short description or example of each.",
+      "answer": "IaaS rents infrastructure, such as virtual machines. PaaS provides a managed environment for deploying an application. SaaS provides a complete hosted application, such as webmail.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+      "reference": "March 2026, SY-230, question 28, paraphrased",
+      "marks": 3,
+      "alsoAsked": [
+        "March 2025, SY-430, Q29 (explain cloud service models)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-ict-privacy",
+    "grade": "+2",
+    "chapterNumber": 12,
+    "term": 3,
+    "title": "Distinguish confidentiality and integrity",
+    "practice": {
+      "minutes": 3,
+      "question": "Briefly describe four examples of cybercrime against individuals.",
+      "answer": "Examples include identity theft (misusing another person's identity), phishing (deception to obtain private information), cyberstalking (repeated unwanted online monitoring or contact), and online harassment (using digital messages or posts to threaten or abuse someone).",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1N2tv3pO4EK_y0wY4_Rpo9a_TnMDFOZrj/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1MxUmeIU6Cv5oedtqxNOgBe7FhN2BdUxI/view",
+      "reference": "March 2025, SY-430, question 32(c), paraphrased",
+      "marks": 2
+    }
+  },
+  {
+    "id": "plus-two-cpp-pointer",
+    "grade": "+2",
+    "chapterNumber": 1,
+    "term": 1,
+    "title": "Read addresses and values through a C++ pointer",
+    "practice": {
+      "minutes": 3,
+      "question": "Which C++ operator reads the value at the address stored in a pointer?",
+      "answer": "The unary * operator dereferences a valid pointer. For example, *p reads the value at the address in p.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+      "reference": "March 2024, SY-530, question 1, paraphrased",
+      "marks": 1,
+      "alsoAsked": [
+        "First terminal 2026, SY-5030, Q10 (pointer declarations and allocation)",
+        "March 2025, SY-430, Q20 (pointer arithmetic and dereferencing)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-data-structure-classification",
+    "grade": "+2",
+    "chapterNumber": 3,
+    "term": 1,
+    "title": "Classify linear, non-linear and fixed-size structures",
+    "practice": {
+      "minutes": 3,
+      "question": "Define a data structure in terms of what it does with data.",
+      "answer": "A data structure organizes and stores data so a program can access, manage and update it efficiently.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1OL4m6Ef716sUdfhQb8R5SfzaFaXX4Xd5/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1ypDybtHO0WYapda1dteN8SFpmwstw4T1/view",
+      "reference": "First terminal 2026, SY-5030, question 12, paraphrased",
+      "marks": 2
+    }
+  },
+  {
+    "id": "plus-two-queue-trace",
+    "grade": "+2",
+    "chapterNumber": 3,
+    "term": 1,
+    "title": "Trace enqueue and dequeue in a queue",
+    "practice": {
+      "minutes": 3,
+      "question": "Which ordering rule does a queue follow?",
+      "answer": "First in, first out (FIFO). The value that enters first leaves first.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1N2tv3pO4EK_y0wY4_Rpo9a_TnMDFOZrj/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1MxUmeIU6Cv5oedtqxNOgBe7FhN2BdUxI/view",
+      "reference": "March 2025, SY-430, question 1, paraphrased",
+      "marks": 1,
+      "alsoAsked": [
+        "First terminal 2026, SY-5030, Q5 (insertion end of a queue)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-dns-and-web-pages",
+    "grade": "+2",
+    "chapterNumber": 4,
+    "term": 1,
+    "title": "Explain DNS and static versus dynamic pages",
+    "practice": {
+      "minutes": 3,
+      "question": "What does a DNS server do when a browser receives a domain name?",
+      "answer": "A DNS server helps resolve a readable domain name to its corresponding IP address. The browser can use the resulting address to contact the destination.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1OL4m6Ef716sUdfhQb8R5SfzaFaXX4Xd5/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1ypDybtHO0WYapda1dteN8SFpmwstw4T1/view",
+      "reference": "First terminal 2026, SY-5030, question 17, paraphrased",
+      "marks": 2
+    }
+  },
+  {
+    "id": "plus-two-html-table-cells",
+    "grade": "+2",
+    "chapterNumber": 5,
+    "term": 2,
+    "title": "Write an HTML table with headers and a spanning cell",
+    "practice": {
+      "minutes": 3,
+      "question": "Write an HTML table. Put DETAILS OF STUDENTS in a heading spanning three columns. Then add column headings Chest No., Name and No. of attempts, and rows 123 / Rithu / 3 and 125 / Ananya / 2.",
+      "answer": "<table>\n  <tr><th colspan=\"3\">DETAILS OF STUDENTS</th></tr>\n  <tr><th>Chest No.</th><th>Name</th><th>No. of attempts</th></tr>\n  <tr><td>123</td><td>Rithu</td><td>3</td></tr>\n  <tr><td>125</td><td>Ananya</td><td>2</td></tr>\n</table>",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1N2tv3pO4EK_y0wY4_Rpo9a_TnMDFOZrj/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1MxUmeIU6Cv5oedtqxNOgBe7FhN2BdUxI/view",
+      "reference": "March 2025, SY-430, question 30(b), paraphrased",
+      "marks": 3
+    }
+  },
+  {
+    "id": "plus-two-html-form-controls",
+    "grade": "+2",
+    "chapterNumber": 5,
+    "term": 2,
+    "title": "Build a labeled input and submit button",
+    "practice": {
+      "minutes": 3,
+      "question": "Which HTML element is commonly used to create controls such as a text box or checkbox in a form?",
+      "answer": "Use the <input> element. Its type attribute selects the control, such as type=\"text\" or type=\"checkbox\".",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+      "reference": "March 2024, SY-530, question 2, paraphrased",
+      "marks": 1
+    }
+  },
+  {
+    "id": "plus-two-javascript-operators",
+    "grade": "+2",
+    "chapterNumber": 6,
+    "term": 2,
+    "title": "Distinguish JavaScript addition from concatenation",
+    "practice": {
+      "minutes": 3,
+      "question": "Which JavaScript operator joins two strings? Which function converts a numeric string to a number?",
+      "answer": "Use + to concatenate strings. Use Number(value) to convert a numeric string to a number.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+      "reference": "March 2024, SY-530, question 15, paraphrased",
+      "marks": 2,
+      "alsoAsked": [
+        "March 2025, SY-430, Q3 (convert a value to a number)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-javascript-form-validation",
+    "grade": "+2",
+    "chapterNumber": 6,
+    "term": 2,
+    "title": "Validate a value when a form submits",
+    "practice": {
+      "minutes": 3,
+      "question": "In a submit handler for a form with an input stored in the variable nameField, write the JavaScript check that prevents submission when the name is blank or whitespace.",
+      "answer": "if (nameField.value.trim() === '') {\n  event.preventDefault();\n}",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-two-database-abstraction",
+    "grade": "+2",
+    "chapterNumber": 8,
+    "term": 2,
+    "title": "Distinguish levels of database abstraction",
+    "practice": {
+      "minutes": 3,
+      "question": "Define data independence and name its two levels.",
+      "answer": "Data independence is the ability to change a lower-level database schema without requiring changes to the schema above it. The two levels are physical data independence and logical data independence.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+      "reference": "March 2024, SY-530, question 16, paraphrased",
+      "marks": 2
+    }
+  },
+  {
+    "id": "plus-two-sql-group-by",
+    "grade": "+2",
+    "chapterNumber": 9,
+    "term": 2,
+    "title": "Filter SQL groups with HAVING",
+    "practice": {
+      "minutes": 3,
+      "question": "Describe any three SQL aggregate functions.",
+      "answer": "COUNT(column) counts non-NULL values in the column. SUM(column) totals its numeric values. AVG(column) calculates the mean of its non-NULL numeric values. MIN and MAX are other valid examples.",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+      "reference": "March 2024, SY-530, question 27, paraphrased",
+      "marks": 3,
+      "alsoAsked": [
+        "March 2025, SY-430, Q16 (list SQL aggregate functions)",
+        "March 2026, SY-230, Q5 (count non-NULL values)"
+      ]
+    }
+  },
+  {
+    "id": "plus-two-php-loop-array",
+    "grade": "+2",
+    "chapterNumber": 10,
+    "term": 2,
+    "title": "Trace a PHP loop over an indexed array",
+    "practice": {
+      "minutes": 3,
+      "question": "A PHP loop starts with $A = 1. While $A <= 5, it outputs $A and increments it. What is the output if echo adds no spaces? Rewrite the loop using for.",
+      "answer": "The output is 12345. Equivalent code:\nfor ($A = 1; $A <= 5; $A++) {\n    echo $A;\n}",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1GpxdcbiaflvG6dE3blnt2ThgctKZvdo_/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1f-E-dEMCclLD91QzE0DK8_EWrVnXM4V1/view",
+      "reference": "March 2026, SY-230, question 27, paraphrased",
+      "marks": 3
+    }
+  },
+  {
+    "id": "plus-two-php-database-flow",
+    "grade": "+2",
+    "chapterNumber": 10,
+    "term": 2,
+    "title": "Trace a PHP database request",
+    "practice": {
+      "minutes": 3,
+      "question": "Put these steps in order for a page listing books: display the selected rows, connect to MySQL, fetch the result rows, run SELECT.",
+      "answer": "Connect to MySQL, run SELECT, fetch the result rows, then display them.",
+      "origin": "original"
+    }
+  },
+  {
+    "id": "plus-two-sql-select-update",
+    "grade": "+2",
+    "chapterNumber": 9,
+    "term": 2,
+    "title": "Filter and update rows with SQL",
+    "practice": {
+      "minutes": 4,
+      "question": "Using Employee(EmpName, Designation, BasicPay, DA, GrossPay), write one query to show employees whose basic pay exceeds 50,000 and another to set DA to 20% of basic pay for managers.",
+      "answer": "SELECT * FROM Employee WHERE BasicPay > 50000;\nUPDATE Employee SET DA = BasicPay * 0.20 WHERE Designation = 'Manager';",
+      "origin": "pyq",
+      "sourceUrl": "https://drive.google.com/file/d/1o_Q6B_fBRoEJ5sd1Vm_kaF3wDqqupnvA/view",
+      "answerKeyUrl": "https://drive.google.com/file/d/1bA2mGTvvZV-5jgYIcazUmcAZsGYot5g3/view",
+      "reference": "March 2024, SY-530, question 28(b)–(c), paraphrased",
+      "marks": 2,
+      "alsoAsked": [
+        "March 2025, SY-430, Q31(c) (filter rows using SELECT and WHERE)"
+      ]
+    }
+  }
+]

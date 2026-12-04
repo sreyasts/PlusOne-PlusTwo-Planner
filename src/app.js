@@ -1,3 +1,4 @@
+import { getCsPaperPractice, renderCsPaperPractice } from './ui/cs-paper-practice.js';
 /**
  * Mission PlusTwo (v6.1.0) - Core Application Logic
  * ESM Modular Architecture: Shipped code and tested engine are 100% unified.
@@ -2890,6 +2891,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             selectedExamCycle = typeof detectExamCycleForDeadline === 'function' ? detectExamCycleForDeadline(input.value) : null;
             updatePresetButtonsUI(input.value);
             renderOfficialSetupTimetablePreview(input.value);
+            const practiceMount = document.getElementById('setup-cs-paper-practice');
+            if (practiceMount) renderCsPaperPractice(practiceMount, getCsPaperPractice({
+                grade: selectedGrade, stream: selectedStream, today: getLocalDateStr(), target: input.value,
+                cycle: selectedExamCycle, term: document.getElementById('target-term')?.value,
+            }));
             const isML = getAppLanguage() === 'ml';
             const smartStart = typeof getSmartStartDate === 'function' ? getSmartStartDate() : { startDate: TODAY_STR, isLateEvening: false };
             const effectiveStart = smartStart.startDate;
@@ -5130,6 +5136,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             <div id="deadline-calc-label" class="p-3 rounded-2xl bg-[#E4EFE9]/60 dark:bg-[rgba(82,183,136,0.1)] border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.28)] text-xs text-[#181B18] dark:text-[#EFECE4]"></div>
                             <!-- Live Official DHSE Timetable Preview -->
                             <div id="setup-official-timetable-preview" class="hidden"></div>
+                            <section id="setup-cs-paper-practice" class="space-y-2 rounded-xl border p-4" aria-label="Computer Science paper practice" hidden></section>
 
                             
 
@@ -5267,6 +5274,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     </div>
                 </div>`;
 
+                const paperPractice = getCsPaperPractice({
+                    grade: appState.grade, stream: appState.stream, today: localToday,
+                    target: appState.deadlineDate, cycle: appState.examCycle, term: appState.targetTerm,
+                });
                 container.innerHTML = `
                     <section id="today-overview" class="study-overview" aria-labelledby="today-heading">
                         <div>
@@ -5280,6 +5291,8 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
                     <p class="study-date">${localToday}</p>
                     ${officialExamBannerHTML}
+                    ${paperPractice ? '<section id="today-cs-paper-practice" class="space-y-2 rounded-xl border p-4 my-3" aria-label="Computer Science paper practice"></section>' : ''}
+                    ${paperPractice?.short ? `<details id="today-timetable-options" class="study-tools" ${openSections.has('today-timetable-options') ? 'open' : ''}><summary>View my timetable</summary>` : ''}
                     ${daily.overdueCount ? `
                         <p class="pending-notice" role="status" onclick="openPendingWork(event)">
                             <svg class="w-3.5 h-3.5 mr-1 inline-block opacity-85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -5339,6 +5352,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         </details>
                     ` : ''}
 
+                    ${paperPractice?.short ? '</details>' : ''}
                     <details id="plan-tools" class="study-tools no-print" ${openSections.has('plan-tools') ? 'open' : ''}>
                         <summary>${isML ? 'പ്ലാൻ ഉപകരണങ്ങൾ' : 'Plan tools: print, share or reset'}</summary>
                         <!-- Quick Action Bar -->
@@ -5367,6 +5381,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     </details>
                 `;
 
+                if (paperPractice) renderCsPaperPractice(container.querySelector?.('#today-cs-paper-practice'), paperPractice);
                 (container.querySelectorAll?.('[data-pending-task]') ?? []).forEach(button => {
                     button.addEventListener('click', () => {
                         const groupIds = button.dataset.pendingTasks || button.dataset.pendingTask;
