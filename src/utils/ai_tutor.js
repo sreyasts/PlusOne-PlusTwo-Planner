@@ -5,7 +5,8 @@
  */
 
 import { normalizeGrade } from '../data/stream-profiles.js';
-import { GEMINI_WEB_APP_URL } from './gemini_client.js';
+
+export const GEMINI_WEB_APP_URL = 'https://gemini.google.com/app';
 
 export const AI_PROVIDERS = Object.freeze(['chatgpt', 'gemini']);
 
