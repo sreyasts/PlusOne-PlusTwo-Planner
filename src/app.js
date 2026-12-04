@@ -1378,31 +1378,8 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         }
 
         function goToAiStudioView(taskOverride = null, initialMode = null) {
-            if (taskOverride) {
-                aiStudioTask = taskOverride;
-            }
-            if (initialMode) {
-                aiStudioMode = initialMode;
-            }
-            if (!aiStudioTask) {
-                const grade = appState?.grade || (typeof selectedGrade !== 'undefined' ? selectedGrade : '+2');
-                const stream = appState?.stream || (typeof selectedStream !== 'undefined' ? selectedStream : 'cs');
-                const subjects = typeof getStreamSubjects === 'function' ? getStreamSubjects(stream, grade) : ['Physics'];
-                const todayFirst = appState?.plan?.flatMap(d => d.tasks || []).find(t => !t.completed) || appState?.plan?.flatMap(d => d.tasks || [])[0];
-                if (todayFirst) {
-                    aiStudioTask = todayFirst;
-                } else {
-                    const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
-                    const firstChap = syllabus.find(c => c.subject === (subjects[0] || 'Physics')) || syllabus[0];
-                    aiStudioTask = {
-                        subject: firstChap?.subject || subjects[0] || 'Physics',
-                        chapterTitle: firstChap?.chapterName || 'Chapter 1',
-                        grade,
-                        part: 1,
-                        totalParts: firstChap?.totalParts || 2,
-                    };
-                }
-            }
+            if (taskOverride) aiStudioTask = taskOverride;
+            if (initialMode) aiStudioMode = initialMode;
             playStepCue();
             currentView = 'ai';
             updateActiveNavButtons();
@@ -1796,88 +1773,118 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
         let aiStudioTask = null;
         let aiStudioMode = 'tutor';
+        let aiStudioMinutes = '';
+
+        function getAiStudioTimetablePicks() {
+            const today = getLocalDateStr();
+            const pending = (appState?.plan || []).flatMap(day => (day.tasks || [])
+                .filter(task => !task.completed && !task.isRevision && !task.isExamEveTask)
+                .map(task => ({ ...task, planDate: day.date })));
+            const upcoming = pending.filter(task => task.planDate >= today)
+                .sort((left, right) => left.planDate.localeCompare(right.planDate));
+            const chapters = new Map();
+            for (const task of upcoming) {
+                if (task.chapId && !chapters.has(task.chapId)) chapters.set(task.chapId, task);
+                if (chapters.size === 3) break;
+            }
+            return [...chapters.values()];
+        }
+
+        function getAiStudioSelection() {
+            const planGrade = appState?.grade || selectedGrade;
+            const choice = aiStudioTask || getAiStudioTimetablePicks()[0];
+            const grade = (choice?.grade || planGrade) === '+1' ? '+1' : '+2';
+            const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
+            const subjects = [...new Set(getStreamSubjects(appState?.stream || selectedStream, grade))];
+            if (choice?.subject && syllabus.some(chapter => chapter.subject === choice.subject) && !subjects.includes(choice.subject)) {
+                subjects.push(choice.subject);
+            }
+            const subject = subjects.includes(choice?.subject) ? choice.subject : subjects[0];
+            const chapters = [...new Map(syllabus.filter(chapter => chapter.subject === subject)
+                .map(chapter => [chapter.chapId, chapter])).values()];
+            const chapter = chapters.find(item => item.chapId === choice?.chapId)
+                || chapters.find(item => item.chapterName === (choice?.chapterTitle || choice?.chapterName))
+                || chapters[0];
+            return { grade, subject, subjects, chapters, chapter };
+        }
 
         function launchAiForTaskId(taskId) {
             const task = appState?.plan?.flatMap(day => day.tasks || []).find(item => item.id === taskId);
-            if (!task) {
-                goToAiStudioView(null, 'tutor');
-                return;
-            }
-            goToAiStudioView({
-                subject: task.subject,
-                chapterTitle: task.chapterTitle || task.chapterName || task.title || 'Chapter 1',
-                grade: task.grade || appState?.grade || '+2',
-                part: task.part || 'Full Chapter Coverage',
-                totalParts: task.totalParts,
-                topicTitle: task.topicTitle,
-            }, 'tutor');
+            goToAiStudioView(task, 'tutor');
         }
 
         function launchAiForSyllabusChapter(subject, chapterName, grade) {
-            goToAiStudioView({
-                subject,
-                chapterTitle: chapterName,
-                grade: grade || appState?.grade || '+2',
-                part: 'Full Chapter Coverage',
-            }, 'tutor');
+            goToAiStudioView({ subject, chapterTitle: chapterName, grade }, 'tutor');
         }
 
         function setAiStudioMode(mode) {
+            const { grade, subject, chapter } = getAiStudioSelection();
+            aiStudioTask = { grade, subject, chapId: chapter?.chapId };
             playStepCue();
             aiStudioMode = mode === 'exam_notes' ? 'exam_notes' : 'tutor';
             renderApp();
+            document.getElementById('ai-studio-mode')?.focus();
         }
 
         function setAiStudioChapter(chapId) {
-            const grade = appState?.grade || (typeof selectedGrade !== 'undefined' ? selectedGrade : '+2');
+            const { grade, subject, chapters } = getAiStudioSelection();
+            if (!chapters.some(chapter => chapter.chapId === chapId)) return;
+            aiStudioTask = { grade, subject, chapId };
+            renderApp();
+            document.getElementById('ai-studio-chapter')?.focus();
+        }
+
+        function getAiStudioContext({ grade, subject, chapter }) {
+            const today = getLocalDateStr();
+            const stream = appState?.stream || selectedStream;
+            const cycle = DHSE_EXAM_CYCLES[appState?.examCycle];
+            const target = appState?.deadlineDate;
+            const exam = !cycle?.isTentativeSubjectOrder && getOfficialExamEventsForPlan({
+                grade, stream, startDate: today, examCycle: cycle?.id,
+                deadlineDate: cycle ? undefined : target || today,
+                includeLanguages: false,
+            }).find(paper => !paper.isTentativeSubjectOrder && paper.subjects.includes(subject));
+            const blocks = (appState?.plan || []).filter(day => day.date >= today)
+                .flatMap(day => (day.tasks || []).filter(task => task.chapId && task.chapId === chapter?.chapId && !task.isRevision));
+            const plannedMinutes = blocks.find(task => !task.completed && task.estimatedMinutes > 0)?.estimatedMinutes;
+            const minutes = aiStudioMinutes === '' ? plannedMinutes : Number(aiStudioMinutes);
+            const daysToTarget = target ? calculateDaysBetween(today, target) : null;
+            const daysToPaper = exam ? calculateDaysBetween(today, exam.date) : null;
+            const urgency = [daysToTarget, daysToPaper].filter(days => Number.isFinite(days) && days >= 0);
             const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
-            const subSel = document.getElementById('ai-studio-subject');
-            const subject = subSel?.value || aiStudioTask?.subject || 'Physics';
-            const chaps = syllabus.filter(c => c.subject === subject);
-            const chap = chaps.find(c => c.chapId === chapId) || chaps[0];
-            if (chap) {
-                aiStudioTask = {
-                    subject: chap.subject,
-                    chapterTitle: chap.chapterName || chap.chapterTitle,
-                    grade,
-                    part: 'Full Chapter Coverage',
-                };
-                renderApp();
-            }
+            return {
+                grade, subject, stream, today, target, daysToTarget, exam, daysToPaper,
+                window: cycle?.isTentativeSubjectOrder ? `${cycle.startDate} to ${cycle.endDate}` : '',
+                urgent: urgency.length > 0 && Math.min(...urgency) <= 7,
+                minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null,
+                topics: syllabus.filter(task => task.chapId === chapter?.chapId).map(task => task.topicTitle).filter(Boolean),
+            };
         }
 
         function setAiStudioSubject(subject) {
-            const grade = appState?.grade || (typeof selectedGrade !== 'undefined' ? selectedGrade : '+2');
-            const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
-            const chap = syllabus.find(c => c.subject === subject);
-            aiStudioTask = {
-                subject,
-                chapterTitle: chap?.chapterName || chap?.chapterTitle || 'Core Unit',
-                grade,
-                part: 'Full Chapter Coverage',
-            };
+            const { grade, subjects } = getAiStudioSelection();
+            if (!subjects.includes(subject)) return;
+            aiStudioTask = { grade, subject };
             renderApp();
+            document.getElementById('ai-studio-subject')?.focus();
         }
 
         function getAiStudioPayload() {
-            const isML = (typeof getAppLanguage === 'function') ? (getAppLanguage() === 'ml') : false;
-            const ctx = getCurrentStudentAiContext();
-            const grade = ctx.grade || '+2';
-            const stream = ctx.stream || 'cs';
-            const streamSubjects = typeof getStreamSubjects === 'function' ? getStreamSubjects(stream, grade) : ['Physics', 'Chemistry', 'Mathematics', 'Computer Science'];
-            const activeSyllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
-            const activeSubject = aiStudioTask?.subject || streamSubjects[0] || 'Physics';
-            const firstChap = activeSyllabus.find(c => c.subject === activeSubject) || activeSyllabus[0];
-            const task = aiStudioTask || {
-                subject: activeSubject,
-                chapterTitle: firstChap?.chapterName || 'Chapter 1',
+            const selection = getAiStudioSelection();
+            const { grade, subject, chapter } = selection;
+            const task = {
                 grade,
+                subject,
+                chapterTitle: chapter ? `Chapter ${chapter.chapNumber}: ${chapter.chapterName}` : 'Core Syllabus Unit',
                 part: 'Full Chapter Coverage',
             };
-            return getAiPromptPayload(task, aiStudioMode, isML);
+            const options = { language: getAppLanguage() === 'ml' ? 'ml' : 'en', studentContext: { selectedLesson: getAiStudioContext(selection) } };
+            return aiStudioMode === 'exam_notes' ? generateExamNotesPrompt(task, options) : generateAiTutorPrompt(task, options);
         }
 
         function launchAiStudioProvider(provider) {
+            const timeInput = document.getElementById('ai-studio-minutes');
+            if (timeInput && !timeInput.reportValidity()) return;
             const payload = getAiStudioPayload();
             const isML = (typeof getAppLanguage === 'function') ? (getAppLanguage() === 'ml') : false;
             playAiLaunchCue();
@@ -1888,13 +1895,13 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 showAppToast(isML ? 'നിങ്ങളുടെ പ്രോംപ്റ്റുമായി ChatGPT തുറക്കുന്നു!' : 'Opening ChatGPT with your personalized prompt!', 'fa-arrow-up-right-from-square text-emerald-400');
                 return;
             }
-            if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(payload.promptText).catch(() => {});
-            }
+            const copied = navigator.clipboard?.writeText(payload.promptText);
             if (typeof window !== 'undefined' && window.open) {
                 window.open(GEMINI_WEB_APP_URL, '_blank', 'noopener,noreferrer');
             }
-            showAppToast(isML ? 'Gemini പ്രോംപ്റ്റ് കോപ്പി ചെയ്തു! Paste (Ctrl+V) ചെയ്യുക' : 'Prompt copied! Paste (Ctrl+V) in Gemini.', 'fa-sparkles text-blue-400');
+            const copyFailed = () => showAppToast('Couldn’t copy the prompt. Use the browser’s clipboard permission and try again.');
+            if (!copied) copyFailed();
+            else copied.then(() => showAppToast(isML ? 'പ്രോംപ്റ്റ് കോപ്പി ചെയ്തു. Gemini-ൽ പേസ്റ്റ് ചെയ്യുക.' : 'Prompt copied. Paste it into Gemini.', 'fa-sparkles text-blue-400'), copyFailed);
         }
 
         function copyAiStudioPrompt() {
@@ -5353,10 +5360,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     </div>
                         <!-- Clean Bottom Controls -->
                     <div class="study-tool-recovery border-t border-[#D9D2C3] dark:border-[#31342E] text-xs text-[#6E726A] dark:text-[#918D83] no-print">
-                        <button onclick="openRegenerateModal()" class="min-h-[44px] text-[#474B45] dark:text-[#C4C0B6] hover:text-[#181B18] dark:hover:text-[#EFECE4] font-medium transition inline-flex items-center gap-1.5 cursor-pointer">
-                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
-                            <span>${isML ? ML_I18N.dashboard.fellBehind : 'Fell behind? Recalculate remaining portions'}</span>
-                        </button>
                         <button onclick="resetApp()" class="min-h-[44px] text-[#6E726A] dark:text-[#918D83] hover:text-[#B8432E] dark:hover:text-[#E57A65] transition underline inline-flex items-center cursor-pointer">
                             ${isML ? ML_I18N.dashboard.resetPlan : 'Reset Plan'}
                         </button>
@@ -5387,55 +5390,16 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
             // View 1.5: Dedicated 1-Click AI Study Launcher (ChatGPT & Gemini)
             if (currentView === 'ai') {
-                const ctx = getCurrentStudentAiContext();
-                const grade = ctx.grade || '+2';
-                const stream = ctx.stream || 'cs';
-                const streamSubjects = typeof getStreamSubjects === 'function' ? getStreamSubjects(stream, grade) : ['Physics', 'Chemistry', 'Mathematics', 'Computer Science'];
-                const activeSyllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
-                const activeSubject = aiStudioTask?.subject || streamSubjects[0] || 'Physics';
-                const subjectChaps = [...new Map(activeSyllabus.filter(c => c.subject === activeSubject).map(c => [c.chapId, c])).values()];
-                const activeChapterName = aiStudioTask?.chapterTitle || subjectChaps[0]?.chapterName || 'Chapter 1';
+                const { grade, subject, subjects, chapters, chapter } = getAiStudioSelection();
+                const timing = getAiStudioContext({ grade, subject, chapter });
                 const isNotesMode = aiStudioMode === 'exam_notes';
-                const timetablePicks = (appState?.plan || [])
-                    .flatMap(d => (d.tasks || []).map(t => ({ ...t, planDate: d.date })))
-                    .filter(t => !t.completed)
-                    .slice(0, 4);
+                const timetablePicks = getAiStudioTimetablePicks();
 
                 container.innerHTML = `
                     <section id="ai-studio-view" class="max-w-3xl mx-auto bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-5 sm:p-8 border border-[#D9D2C3] dark:border-[#31342E] shadow-xs space-y-5 animate-fade-in-up" aria-label="1-Click AI Study Coach">
-                        <div class="flex flex-wrap items-start justify-between gap-3">
-                            <div class="flex items-center gap-3 min-w-0">
-                                ${GEMINI_LOGO_SVG}
-                                <div class="min-w-0">
-                                    <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#181B18] dark:text-[#EFECE4]">AI Study Coach</h2>
-                                    <p class="text-xs sm:text-sm text-[#6E726A] dark:text-[#918D83]">${escapeStudyText(`${ctx.grade} ${ctx.streamLabel}`)} · Personalized for ChatGPT &amp; Gemini</p>
-                                </div>
-                            </div>
-                            <span class="px-3 py-1 rounded-full bg-[#E4EFE9] dark:bg-[#1B5E43]/30 border border-[#9DC3B2] text-[11px] font-mono font-bold text-[#1B5E43] dark:text-[#52B788]">
-                                ${escapeStudyText(ctx.examLabel)}${ctx.daysRemaining !== null ? ` · ${ctx.daysRemaining}d left` : ''}
-                            </span>
-                        </div>
-
-                        ${timetablePicks.length ? `
-                            <div class="space-y-2">
-                                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6E726A] dark:text-[#918D83] block">Up Next in Your Timetable</span>
-                                <div class="flex flex-wrap gap-2">
-                                    ${timetablePicks.map(t => {
-                                        const isActiveChip = (aiStudioTask?.chapterTitle || '') === (t.chapterTitle || t.chapterName) && activeSubject === t.subject;
-                                        return `<button type="button" onclick="launchAiForTaskId('${escapeStudyText(t.id)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${isActiveChip ? 'bg-[#1B5E43] text-white border-[#1B5E43]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#181B18] dark:text-[#EFECE4] border-[#D9D2C3] dark:border-[#31342E] hover:border-[#1B5E43]'}">${escapeStudyText(t.subject)}: ${escapeStudyText((t.chapterTitle || t.chapterName || '').replace(/^Chapter\s+\d+:\s*/i, ''))}</button>`;
-                                    }).join('')}
-                                </div>
-                            </div>
-                        ` : ''}
-
-                        <!-- Study Mode Switcher (Teaches First by Default) -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-[#EDE8DC] dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E]">
-                            <button type="button" onclick="setAiStudioMode('tutor')" class="min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${!isNotesMode ? 'bg-[#FFFFFF] dark:bg-[#222521] text-[#1B5E43] dark:text-[#52B788] shadow-xs' : 'text-[#474B45] dark:text-[#C4C0B6]'}">
-                                📚 Learn &amp; Master Chapter
-                            </button>
-                            <button type="button" onclick="setAiStudioMode('exam_notes')" class="min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${isNotesMode ? 'bg-[#FFFFFF] dark:bg-[#222521] text-[#2F486D] dark:text-[#8BA7CE] shadow-xs' : 'text-[#474B45] dark:text-[#C4C0B6]'}">
-                                📝 Board Exam Notes &amp; Important Qs
-                            </button>
+                        <div>
+                            <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#181B18] dark:text-[#EFECE4]">AI Coach</h2>
+                            <p class="mt-1 text-sm text-[#6E726A] dark:text-[#918D83]">Choose a chapter to study with ChatGPT or Gemini.</p>
                         </div>
 
                         <!-- Subject & Chapter Pickers -->
@@ -5443,35 +5407,69 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             <label class="space-y-1.5 block">
                                 <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6E726A] dark:text-[#918D83] block">Subject</span>
                                 <select id="ai-studio-subject" onchange="setAiStudioSubject(this.value)" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-sm font-bold text-[#181B18] dark:text-[#EFECE4] outline-none">
-                                    ${streamSubjects.map(sub => `<option value="${escapeStudyText(sub)}" ${sub === activeSubject ? 'selected' : ''}>${escapeStudyText(sub)}</option>`).join('')}
+                                    ${subjects.map(sub => `<option value="${escapeStudyText(sub)}" ${sub === subject ? 'selected' : ''}>${escapeStudyText(sub)}</option>`).join('')}
                                 </select>
                             </label>
                             <label class="space-y-1.5 block">
                                 <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6E726A] dark:text-[#918D83] block">Chapter</span>
                                 <select id="ai-studio-chapter" onchange="setAiStudioChapter(this.value)" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-sm font-semibold text-[#181B18] dark:text-[#EFECE4] outline-none">
-                                    ${subjectChaps.map(ch => `<option value="${escapeStudyText(ch.chapId)}" ${ch.chapterName === activeChapterName ? 'selected' : ''}>Ch ${ch.chapNumber}: ${escapeStudyText(ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, '').replace(/^\d+\.\s*/, ''))}</option>`).join('')}
+                                    ${chapters.map(ch => `<option value="${escapeStudyText(ch.chapId)}" ${ch.chapId === chapter?.chapId ? 'selected' : ''}>Ch ${ch.chapNumber}: ${escapeStudyText(ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, '').replace(/^\d+\.\s*/, ''))}</option>`).join('')}
                                 </select>
                             </label>
+                        </div>
+
+                        <label class="flex flex-wrap items-center gap-2.5 text-sm font-semibold">
+                            <span>Help with</span>
+                            <select id="ai-studio-mode" onchange="setAiStudioMode(this.value)" class="min-h-[44px] rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-white dark:bg-[#222521] px-3">
+                                <option value="tutor">Learn the chapter</option>
+                                <option value="exam_notes" ${isNotesMode ? 'selected' : ''}>Exam revision</option>
+                            </select>
+                        </label>
+                        <p id="ai-studio-selection" aria-live="polite" class="text-sm font-semibold text-[#1B5E43] dark:text-[#52B788]">
+                            ${escapeStudyText(`${grade === '+1' ? 'Plus One' : 'Plus Two'} · ${subject} · ${chapter ? `Chapter ${chapter.chapNumber}: ${chapter.chapterName}` : 'Core Syllabus Unit'}`)}
+                        </p>
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                            <label for="ai-studio-minutes">Minutes available</label>
+                            <input id="ai-studio-minutes" type="number" min="1" max="1440" step="1" value="${escapeStudyText(aiStudioMinutes)}" placeholder="${timing.minutes ?? 'Optional'}" class="min-h-[44px] w-28 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-white dark:bg-[#222521] px-3">
+                            ${timing.exam ? `<span>${escapeStudyText(`${subject} paper · ${timing.exam.date} · ${timing.daysToPaper === 0 ? 'Today' : `${timing.daysToPaper} days left`}`)}</span>` : timing.window ? `<span>${escapeStudyText(`Model exam window · ${timing.window}`)}</span>` : ''}
+                            ${timing.target ? `<span>${escapeStudyText(`Study target · ${timing.target}`)}</span>` : ''}
                         </div>
 
                         <!-- Primary 1-Click Launchers -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                             <button type="button" id="ai-studio-chatgpt-btn" onclick="launchAiStudioProvider('chatgpt')" class="min-h-[54px] px-5 py-3 rounded-2xl bg-[#10A37F] hover:bg-[#0D8A6A] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 shadow-sm transition active:scale-[0.98] cursor-pointer">
                                 ${CHATGPT_LOGO_SVG}
-                                <span>Launch in ChatGPT</span>
+                                <span>Open in ChatGPT</span>
                             </button>
                             <button type="button" id="ai-studio-gemini-btn" onclick="launchAiStudioProvider('gemini')" class="min-h-[54px] px-5 py-3 rounded-2xl bg-[#1A73E8] hover:bg-[#155CC0] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 shadow-sm transition active:scale-[0.98] cursor-pointer">
                                 ${GEMINI_LOGO_SVG}
-                                <span>Launch in Gemini</span>
+                                <span>Copy prompt &amp; open Gemini</span>
                             </button>
                         </div>
 
-                        <!-- Live Plan Context Strip -->
-                        <div class="p-3.5 rounded-2xl bg-[#EDE8DC]/60 dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E] text-xs text-center text-[#474B45] dark:text-[#C4C0B6]">
-                            <span>Plan context included: ${ctx.progressPct !== null ? `${ctx.progressPct}% syllabus complete · ` : ''}${ctx.overdueCount > 0 ? `${ctx.overdueCount} catch-up pending` : 'On track'}</span>
-                        </div>
+                        ${timetablePicks.length ? `
+                            <details id="ai-timetable-picks" class="border-t border-[#D9D2C3] dark:border-[#31342E] pt-3">
+                                <summary class="min-h-[44px] py-2 cursor-pointer font-semibold text-sm">Up next in your timetable</summary>
+                                <div class="flex flex-wrap gap-2">
+                                    ${timetablePicks.map(task => `
+                                        <button type="button" data-ai-timetable-task="${escapeStudyText(task.id)}"
+                                            aria-pressed="${chapter?.chapId === task.chapId}"
+                                            class="min-h-[44px] px-3 rounded-xl text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] hover:border-[#1B5E43] aria-pressed:bg-[#E4EFE9] dark:aria-pressed:bg-[#1B5E43]/30">
+                                            ${escapeStudyText(`${task.subject} · Chapter ${task.chapNumber}: ${task.chapterName || task.chapterTitle}`)}
+                                        </button>`).join('')}
+                                </div>
+                            </details>` : ''}
                     </section>
                 `;
+                container.querySelector('#ai-studio-minutes')?.addEventListener('input', event => {
+                    aiStudioMinutes = event.target.value;
+                });
+                container.querySelectorAll('[data-ai-timetable-task]').forEach(button => {
+                    button.addEventListener('click', () => {
+                        launchAiForTaskId(button.dataset.aiTimetableTask);
+                        document.getElementById('ai-studio-chapter')?.focus();
+                    });
+                });
                 return;
             }
 

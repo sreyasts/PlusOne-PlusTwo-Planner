@@ -35,7 +35,7 @@ export const DHSE_SUBJECT_EXAM_TIPS_BY_GRADE = Object.freeze({
   '+2': Object.freeze({
     Physics: 'State SI units in all numerical finals, state Gauss/Ampere laws accurately, and draw ray/circuit diagrams with directional arrows.',
     Chemistry: 'Mention standard reagents for named organic reactions, state Le Chatelier/Kohlrausch conditions, and balance redox/stoichiometry equations.',
-    Mathematics: 'Show all intermediate algebraic steps, state domain/range constraints, and always include integration constant + C.',
+    Mathematics: 'Show all intermediate steps and state any relevant domain or range constraints.',
     Biology: 'Include clear labeled biological diagrams (e.g. nephron, transverse sections), precise botanical terminology, and flowcharts for hormone cascades.',
     Botany: 'Focus on cycle diagrams (Calvin/Krebs), genetic crosses with Punnett squares, and biotechnological steps (PCR, restriction enzymes, ecological pyramids).',
     Zoology: 'Highlight human reproduction/gametogenesis charts, inheritance/DNA replication pathways, and immunological antibody structure diagrams.',
@@ -77,8 +77,11 @@ export const DHSE_SUBJECT_EXAM_TIPS = Object.freeze({
  * @param {string|number} [grade='+2']
  * @returns {string}
  */
-export function getSubjectExamTip(subject, grade = '+2') {
+export function getSubjectExamTip(subject, grade = '+2', chapter = '') {
   const normGrade = normalizeGrade(grade);
+  if (subject === 'Mathematics' && normGrade === '+2' && /^(?:Chapter\s+\d+:\s*)?Integrals$/i.test(chapter.trim())) {
+    return 'Show the intermediate steps and include the constant of integration + C for indefinite integrals.';
+  }
   return (
     DHSE_SUBJECT_EXAM_TIPS_BY_GRADE[normGrade]?.[subject]
     || DHSE_SUBJECT_EXAM_TIPS[subject]
@@ -88,6 +91,24 @@ export function getSubjectExamTip(subject, grade = '+2') {
 
 export function formatStudentSituationContext(studentContext, language = 'en') {
   if (!studentContext || typeof studentContext !== 'object') return '';
+  if (studentContext.selectedLesson) {
+    const { grade, stream, subject, today, target, daysToTarget, exam, daysToPaper, window, urgent, minutes, topics } = studentContext.selectedLesson;
+    const streamName = { cs: 'Computer Science', bio: 'Biology Science', commerce: 'Commerce', humanities: 'Humanities' }[stream] || stream;
+    const countdown = days => days === 0 ? 'today' : days < 0 ? 'date passed' : `${days} days remaining`;
+    return [
+      `Study context as of ${today}: Kerala DHSE ${grade} · ${streamName} stream · ${subject}.`,
+      target && `Personal study target: ${target} (${countdown(daysToTarget)}).`,
+      exam && `Confirmed ${subject} paper: ${exam.date} at ${exam.time} IST (${countdown(daysToPaper)}).`,
+      window && `Published model exam window: ${window}. The individual paper date is unconfirmed.`,
+      minutes && `Available for this session: ${minutes} minutes. Fit the explanation and practice into that total. If necessary, shorten the requested sections and state which parts should wait for a later session.`,
+      topics.length && `Selected chapter syllabus: ${topics.join('; ')}.`,
+      'Stay within the selected chapter. Treat the personal target and the confirmed paper date as separate deadlines.',
+      urgent ? 'The deadline is close. Start with high-value essentials, show a worked example, and give one short check. State what to study next if the session is too short.' :
+        'Build understanding before revision. Use an example and practice that suit this subject and the selected chapter.',
+      'Label any generated questions as practice. Only attribute a question or marking scheme to DHSE if you can verify it.',
+      '',
+    ].filter(Boolean).join('\n');
+  }
   const streamLabel = studentContext.streamLabel || studentContext.stream || 'Higher Secondary';
   const gradeLabel = studentContext.grade || '+2';
   const examLabel = studentContext.examLabel || studentContext.examCycle || 'DHSE Board Exam';
@@ -154,7 +175,7 @@ export function generateAiTutorPrompt(task, options = {}) {
   const grade = normalizeGrade(task?.grade || options?.grade || '+2');
   const part = formatPartLabel(task);
   const language = options.language || 'en';
-  const examTip = getSubjectExamTip(subject, grade);
+  const examTip = getSubjectExamTip(subject, grade, chapter);
   const contextBlock = formatStudentSituationContext(options.studentContext, language);
 
   let promptText;
@@ -223,7 +244,7 @@ export function generateExamNotesPrompt(task, options = {}) {
   const grade = normalizeGrade(task?.grade || options?.grade || '+2');
   const part = task?.part ? formatPartLabel(task) : 'Full Chapter Coverage';
   const language = options.language || 'en';
-  const examTip = getSubjectExamTip(subject, grade);
+  const examTip = getSubjectExamTip(subject, grade, chapter);
   const contextBlock = formatStudentSituationContext(options.studentContext, language);
 
   const promptText = language === 'ml'
@@ -246,7 +267,7 @@ export function generateExamNotesPrompt(task, options = {}) {
         ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
         'Include:',
         '1. CRISP REVISION SHEET: All must-know definitions, formulas (with SI units), and quick memory hooks.',
-        '2. TOP EXPECTED DHSE BOARD QUESTIONS & MODEL ANSWERS: Give the most likely 2-mark, 3-mark, and 4/5-mark SCERT questions with complete step-by-step full-marks model answers.',
+        '2. EXAM-STYLE QUESTIONS & MODEL ANSWERS: Use question formats and mark values appropriate to this chapter. Give step-by-step answers and distinguish verified past questions from original practice.',
         '3. EXAMINER TRAPS TO AVOID: Common mistakes where Kerala HSS students lose marks and how to avoid them.',
         '',
         `EXAMINER FOCUS TIP: ${examTip}`,
@@ -281,7 +302,7 @@ export function generateExamPracticePrompt(task, options = {}) {
   const grade = normalizeGrade(task?.grade || options?.grade || '+2');
   const part = task?.part ? formatPartLabel(task) : 'Full Chapter Coverage';
   const language = options.language || 'en';
-  const examTip = getSubjectExamTip(subject, grade);
+  const examTip = getSubjectExamTip(subject, grade, chapter);
   const contextBlock = formatStudentSituationContext(options.studentContext, language);
 
   let promptText;

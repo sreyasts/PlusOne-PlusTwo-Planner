@@ -50,7 +50,8 @@ describe('Socratic AI Study Companion & Prompt Generator', () => {
   });
 
   it('provides sensible examiner tips for all DHSE subjects', () => {
-    expect(DHSE_SUBJECT_EXAM_TIPS.Mathematics).toContain('integration constant + C');
+    expect(DHSE_SUBJECT_EXAM_TIPS.Mathematics).toContain('domain or range');
+    expect(getSubjectExamTip('Mathematics', '+2', 'Chapter 7: Integrals')).toContain('constant of integration + C');
     expect(DHSE_SUBJECT_EXAM_TIPS['Computer Science']).toContain('indentation');
     expect(DHSE_SUBJECT_EXAM_TIPS.Accountancy).toContain('double-entry');
     expect(DHSE_SUBJECT_EXAM_TIPS['Computer Applications']).toBeTruthy();
