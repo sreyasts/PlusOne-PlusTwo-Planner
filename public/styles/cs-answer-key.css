@@ -1,0 +1,20 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  font: 1rem/1.6 system-ui, sans-serif;
+  max-width: 48rem;
+  margin: auto;
+  padding: 1.5rem;
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+}
+
+li {
+  margin-bottom: .8rem;
+  overflow-wrap: anywhere;
+}
