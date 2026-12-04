@@ -1,0 +1,74 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+  GEMINI_API_KEY_STORAGE_KEY,
+  GEMINI_DEFAULT_MODEL,
+  getStoredGeminiApiKey,
+  saveGeminiApiKey,
+  clearGeminiApiKey,
+  hasGeminiApiKey,
+  callGeminiChat,
+} from '../src/utils/gemini_client.js';
+
+describe('Gemini API client', () => {
+  beforeEach(() => {
+    const store = new Map();
+    globalThis.localStorage = {
+      getItem: key => (store.has(key) ? store.get(key) : null),
+      setItem: (key, value) => store.set(key, String(value)),
+      removeItem: key => store.delete(key),
+    };
+  });
+
+  it('stores, reads, checks, and clears API keys safely', () => {
+    expect(hasGeminiApiKey()).toBe(false);
+    saveGeminiApiKey('  AIzaSyTestKey123456789  ');
+    expect(getStoredGeminiApiKey()).toBe('AIzaSyTestKey123456789');
+    expect(globalThis.localStorage.getItem(GEMINI_API_KEY_STORAGE_KEY)).toBe('AIzaSyTestKey123456789');
+    expect(hasGeminiApiKey()).toBe(true);
+    clearGeminiApiKey();
+    expect(hasGeminiApiKey()).toBe(false);
+  });
+
+  it('calls gemini-2.5-flash generateContent with x-goog-api-key header and returns model text', async () => {
+    const mockFetch = vi.fn(async (url, init) => {
+      expect(url).toContain(`/models/${GEMINI_DEFAULT_MODEL}:generateContent`);
+      expect(init.method).toBe('POST');
+      expect(init.headers['x-goog-api-key']).toBe('AIzaSyTestKey123456789');
+      const body = JSON.parse(init.body);
+      expect(body.contents).toHaveLength(1);
+      expect(body.contents[0].role).toBe('user');
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: 'Q1: What is the SI unit of electric charge?' }] } }],
+        }),
+      };
+    });
+
+    const result = await callGeminiChat({
+      apiKey: 'AIzaSyTestKey123456789',
+      messages: [{ role: 'user', text: 'Start 1-Hit Quiz' }],
+      fetchImpl: mockFetch,
+    });
+
+    expect(result.text).toContain('SI unit of electric charge');
+    expect(result.model).toBe(GEMINI_DEFAULT_MODEL);
+  });
+
+  it('throws clear errors on missing key or HTTP failure', async () => {
+    await expect(callGeminiChat({ apiKey: '', messages: [{ role: 'user', text: 'hi' }] }))
+      .rejects.toThrow(/Missing Gemini API key/i);
+
+    const failFetch = vi.fn(async () => ({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: { message: 'API key not valid' } }),
+    }));
+    await expect(callGeminiChat({
+      apiKey: 'AIzaInvalidKey123456',
+      messages: [{ role: 'user', text: 'hi' }],
+      fetchImpl: failFetch,
+    })).rejects.toThrow(/API key not valid/i);
+  });
+});

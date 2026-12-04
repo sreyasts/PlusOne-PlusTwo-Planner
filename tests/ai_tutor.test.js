@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { generateAiTutorPrompt, DHSE_SUBJECT_EXAM_TIPS } from '../src/utils/ai_tutor.js';
+import {
+  AI_PROVIDERS,
+  generateAiTutorPrompt,
+  generateExamPracticePrompt,
+  DHSE_SUBJECT_EXAM_TIPS,
+  DHSE_SUBJECT_EXAM_TIPS_BY_GRADE,
+  getSubjectExamTip,
+} from '../src/utils/ai_tutor.js';
 
 describe('Socratic AI Study Companion & Prompt Generator', () => {
   it('generates a pedagogical Socratic study prompt for Class 12 Physics', () => {
@@ -46,5 +53,98 @@ describe('Socratic AI Study Companion & Prompt Generator', () => {
     expect(DHSE_SUBJECT_EXAM_TIPS.Mathematics).toContain('integration constant + C');
     expect(DHSE_SUBJECT_EXAM_TIPS['Computer Science']).toContain('indentation');
     expect(DHSE_SUBJECT_EXAM_TIPS.Accountancy).toContain('double-entry');
+    expect(DHSE_SUBJECT_EXAM_TIPS['Computer Applications']).toBeTruthy();
+    expect(DHSE_SUBJECT_EXAM_TIPS.History).toBeTruthy();
+    expect(DHSE_SUBJECT_EXAM_TIPS['Political Science']).toBeTruthy();
+    expect(DHSE_SUBJECT_EXAM_TIPS.Sociology).toBeTruthy();
+  });
+
+  it('differentiates +1 Python CS from +2 C++/SQL/PHP CS and covers all 13 subjects + Biology', () => {
+    const p1CsTip = getSubjectExamTip('Computer Science', '+1');
+    expect(p1CsTip).toContain('Python 3');
+    expect(p1CsTip).toContain('range()');
+    expect(p1CsTip).not.toMatch(/C\+\+|SQL|PHP/i);
+
+    const p2CsTip = getSubjectExamTip('Computer Science', '+2');
+    expect(p2CsTip).toContain('C++');
+    expect(p2CsTip).toContain('GROUP BY');
+    expect(p2CsTip).toContain('PHP');
+    expect(p2CsTip).not.toMatch(/Python/i);
+
+    const p1Prompt = generateAiTutorPrompt({
+      subject: 'Computer Science',
+      chapterName: 'Strings in Python',
+      grade: '+1',
+      part: 1,
+      totalParts: 2,
+      topicTitle: 'String Creation, Indexing, Slicing',
+    });
+    expect(p1Prompt.grade).toBe('+1');
+    expect(p1Prompt.part).toBe('Part 1/2: String Creation, Indexing, Slicing');
+    expect(p1Prompt.examTip).toBe(p1CsTip);
+    expect(p1Prompt.promptText).toContain('Part 1/2: String Creation, Indexing, Slicing');
+    expect(p1Prompt.promptText).toContain('Python 3');
+
+    const p2Prompt = generateAiTutorPrompt({
+      subject: 'Computer Science',
+      chapterName: 'Structured Query Language (SQL)',
+      grade: '+2',
+      part: 2,
+      totalParts: 2,
+      topicTitle: 'GROUP BY and Aggregate Queries',
+    });
+    expect(p2Prompt.examTip).toBe(p2CsTip);
+    expect(p2Prompt.promptText).toContain('GROUP BY');
+
+    const subjects = [
+      'Physics',
+      'Chemistry',
+      'Mathematics',
+      'Biology',
+      'Botany',
+      'Zoology',
+      'Computer Science',
+      'Computer Applications',
+      'Accountancy',
+      'Business Studies',
+      'Economics',
+      'History',
+      'Political Science',
+      'Sociology',
+    ];
+    for (const g of ['+1', '+2']) {
+      for (const s of subjects) {
+        expect(typeof DHSE_SUBJECT_EXAM_TIPS_BY_GRADE[g][s]).toBe('string');
+        expect(DHSE_SUBJECT_EXAM_TIPS_BY_GRADE[g][s].length).toBeGreaterThan(20);
+      }
+    }
+  });
+
+  it('exposes strictly two AI providers (chatgpt and gemini) and generates 1-Hit Full-Marks Chapter Quiz prompts', () => {
+    expect(AI_PROVIDERS).toEqual(['chatgpt', 'gemini']);
+
+    const quiz = generateExamPracticePrompt({
+      subject: 'Computer Science',
+      chapterTitle: 'Object Oriented Programming',
+      grade: '+2',
+    }, { language: 'en' });
+
+    expect(quiz.mode).toBe('exam_practice');
+    expect(quiz.promptText).toContain('ONE-WORD');
+    expect(quiz.promptText).toContain('Section A');
+    expect(quiz.promptText).toContain('Section B');
+    expect(quiz.promptText).toContain('WAIT FOR MY ANSWERS');
+    expect(quiz.promptText).toContain('100% FULL MARKS');
+    expect(quiz.chatGptUrl).toContain('https://chatgpt.com/?q=');
+    expect(decodeURIComponent(quiz.chatGptUrl)).toContain('Object Oriented Programming');
+    expect(quiz.geminiUrl).toBe('https://gemini.google.com/app');
+
+    const quizMl = generateExamPracticePrompt({
+      subject: 'Physics',
+      chapterTitle: 'Wave Optics',
+      grade: '+2',
+    }, { language: 'ml' });
+    expect(quizMl.promptText).toContain('ഒറ്റവാക്ക്');
+    expect(quizMl.promptText).toContain('Full-Marks Model Answer');
   });
 });
