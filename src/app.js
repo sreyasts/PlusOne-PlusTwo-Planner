@@ -1633,14 +1633,14 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             }
             if (subtitleEl) {
                 subtitleEl.innerText = isNotesMode
-                    ? (isML ? 'പ്രധാന ചോദ്യങ്ങളും SCERT മാർക്കിംഗ് സ്കീം ഉത്തരങ്ങളും · GPT-6 & Gemini 4 Hydrogen' : 'Important DHSE Questions & Full-Marks Answer Key · GPT-6 & Gemini 4 Hydrogen')
-                    : (isML ? 'ആദ്യം വ്യക്തമായി പഠിപ്പിക്കുന്നു · GPT-6 & Gemini 4 Hydrogen' : 'Teaches concepts clearly first, then board answers · GPT-6 & Gemini 4 Hydrogen');
+                    ? (isML ? 'പ്രധാന ചോദ്യങ്ങളും SCERT മാർക്കിംഗ് സ്കീം ഉത്തരങ്ങളും · ChatGPT & Gemini' : 'Important DHSE Questions & Full-Marks Answer Key · ChatGPT & Gemini')
+                    : (isML ? 'ആദ്യം വ്യക്തമായി പഠിപ്പിക്കുന്നു · ChatGPT & Gemini' : 'Teaches concepts clearly first, then board answers · ChatGPT & Gemini');
             }
             if (chatGptLabel) {
-                chatGptLabel.innerText = 'Launch in ChatGPT (GPT-6)';
+                chatGptLabel.innerText = 'Launch in ChatGPT';
             }
             if (geminiLabel) {
-                geminiLabel.innerText = 'Launch Gemini 4 Hydrogen';
+                geminiLabel.innerText = 'Launch in Gemini';
             }
             if (badgeEl) badgeEl.innerText = `${tutorData.subject} • ${tutorData.grade || '+2'}`;
             if (chapterEl) chapterEl.innerText = `${tutorData.chapterTitle} (${tutorData.part})`;
@@ -1879,7 +1879,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 if (typeof window !== 'undefined' && window.open) {
                     window.open(payload.chatGptUrl, '_blank', 'noopener,noreferrer');
                 }
-                showAppToast(isML ? 'GPT-6 പ്രോംപ്റ്റുമായി ChatGPT തുറക്കുന്നു!' : 'Opening ChatGPT with your personalized GPT-6 prompt!', 'fa-arrow-up-right-from-square text-emerald-400');
+                showAppToast(isML ? 'നിങ്ങളുടെ പ്രോംപ്റ്റുമായി ChatGPT തുറക്കുന്നു!' : 'Opening ChatGPT with your personalized prompt!', 'fa-arrow-up-right-from-square text-emerald-400');
                 return;
             }
             if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
@@ -1888,7 +1888,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             if (typeof window !== 'undefined' && window.open) {
                 window.open(GEMINI_WEB_APP_URL, '_blank', 'noopener,noreferrer');
             }
-            showAppToast(isML ? 'Gemini 4 Hydrogen പ്രോംപ്റ്റ് കോപ്പി ചെയ്തു! Paste (Ctrl+V) ചെയ്യുക' : 'Gemini 4 Hydrogen prompt copied! Paste (Ctrl+V) in Gemini.', 'fa-sparkles text-blue-400');
+            showAppToast(isML ? 'Gemini പ്രോംപ്റ്റ് കോപ്പി ചെയ്തു! Paste (Ctrl+V) ചെയ്യുക' : 'Prompt copied! Paste (Ctrl+V) in Gemini.', 'fa-sparkles text-blue-400');
         }
 
         function copyAiStudioPrompt() {
@@ -5211,7 +5211,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 return;
             }
 
-            // View 1.5: Dedicated 1-Click AI Study Launcher (GPT-6 & Gemini 4 Hydrogen)
+            // View 1.5: Dedicated 1-Click AI Study Launcher (ChatGPT & Gemini)
             if (currentView === 'ai') {
                 const ctx = getCurrentStudentAiContext();
                 const grade = ctx.grade || '+2';
@@ -5234,7 +5234,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                 ${GEMINI_LOGO_SVG}
                                 <div class="min-w-0">
                                     <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#181B18] dark:text-[#EFECE4]">AI Study Coach</h2>
-                                    <p class="text-xs sm:text-sm text-[#6E726A] dark:text-[#918D83]">${escapeStudyText(`${ctx.grade} ${ctx.streamLabel}`)} · Calibrated for GPT-6 &amp; Gemini 4 Hydrogen</p>
+                                    <p class="text-xs sm:text-sm text-[#6E726A] dark:text-[#918D83]">${escapeStudyText(`${ctx.grade} ${ctx.streamLabel}`)} · Personalized for ChatGPT &amp; Gemini</p>
                                 </div>
                             </div>
                             <span class="px-3 py-1 rounded-full bg-[#E4EFE9] dark:bg-[#1B5E43]/30 border border-[#9DC3B2] text-[11px] font-mono font-bold text-[#1B5E43] dark:text-[#52B788]">
@@ -5284,11 +5284,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                             <button type="button" id="ai-studio-chatgpt-btn" onclick="launchAiStudioProvider('chatgpt')" class="min-h-[54px] px-5 py-3 rounded-2xl bg-[#10A37F] hover:bg-[#0D8A6A] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 shadow-sm transition active:scale-[0.98] cursor-pointer">
                                 ${CHATGPT_LOGO_SVG}
-                                <span>Launch in ChatGPT (GPT-6)</span>
+                                <span>Launch in ChatGPT</span>
                             </button>
                             <button type="button" id="ai-studio-gemini-btn" onclick="launchAiStudioProvider('gemini')" class="min-h-[54px] px-5 py-3 rounded-2xl bg-[#1A73E8] hover:bg-[#155CC0] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2.5 shadow-sm transition active:scale-[0.98] cursor-pointer">
                                 ${GEMINI_LOGO_SVG}
-                                <span>Launch Gemini 4 Hydrogen</span>
+                                <span>Launch in Gemini</span>
                             </button>
                         </div>
 
