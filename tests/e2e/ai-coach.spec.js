@@ -3,6 +3,8 @@ import { PLUS_ONE_SYLLABUS } from '../../src/data/syllabus-plus-one.js';
 import { PLUS_TWO_SYLLABUS } from '../../src/data/syllabus-plus-two.js';
 import { PLANNER_ENGINE_VERSION } from '../../src/engine/planner.js';
 
+test.use({ serviceWorkers: 'block' });
+
 test('a manual chapter selection takes precedence over the next timetable chapter', async ({ page }) => {
   const date = '2026-12-04';
   const integrals = PLUS_TWO_SYLLABUS.filter(task => task.subject === 'Mathematics' && task.chapNumber === 7);
@@ -73,6 +75,7 @@ test('Plus One science uses each subject’s paper date and the revised Python s
   });
   await page.goto('/');
   await expect(page.locator('#today-overview')).toBeVisible();
+  await page.getByText('View my timetable', { exact: true }).click();
   await page.getByRole('button', { name: 'Launch AI', exact: true }).click();
   const launch = page.getByRole('button', { name: 'Open in ChatGPT' });
   await launch.click();

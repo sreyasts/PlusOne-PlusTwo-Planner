@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { PLUS_TWO_SYLLABUS } from '../../src/data/syllabus-plus-two.js';
 import { PLANNER_ENGINE_VERSION } from '../../src/engine/planner.js';
 
+test.use({ serviceWorkers: 'block' });
+
 test('short study windows open questions first and let students reveal matching keys', async ({ page }) => {
   await page.route('https://**/*', route => route.abort());
   await page.clock.setFixedTime(new Date('2026-12-13T11:00:00+05:30'));
