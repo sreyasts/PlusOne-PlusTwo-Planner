@@ -328,19 +328,19 @@
     </script>
     
     <!-- PWA, Favicons & Mobile Meta Tags (Google Search 48px/96px Favicons & App Icons) -->
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="/manifest.json?v=7.3.0">
     <meta name="theme-color" content="#F6F3EC">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="HSS Planner">
-    <link rel="icon" href="/favicon.ico?v=7.1.0" sizes="48x48">
-    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png?v=7.1.0">
-    <link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png?v=7.1.0">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=7.1.0">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=7.1.0">
-    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=7.1.0">
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7.1.0">
-    <link rel="shortcut icon" href="/favicon.ico?v=7.1.0">
+    <link rel="icon" href="/favicon.ico?v=7.3.0" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png?v=7.3.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/icon-96.png?v=7.3.0">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=7.3.0">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=7.3.0">
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=7.3.0">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=7.3.0">
+    <link rel="shortcut icon" href="/favicon.ico?v=7.3.0">
 
     <!-- Immediate Theme Preload (Prevents FOUC) -->
     <script id="theme-init">
@@ -378,7 +378,7 @@
         <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
             <!-- App Branding with Bilingual Malayalam Touchpoint -->
             <div class="flex items-center gap-3 cursor-pointer" onclick="goToDashboard()">
-                <img src="/icon.png?v=7.1.0" alt="HSS Planner Logo" class="w-10 h-10 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] shadow-xs object-contain bg-[#FFFFFF] dark:bg-[#222521] p-1">
+                <img src="/icon.png?v=7.3.0" alt="HSS Planner Logo" class="w-10 h-10 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] shadow-xs object-contain bg-[#FFFFFF] dark:bg-[#222521] p-1">
                 <div>
                     <h1 class="font-serif text-base sm:text-lg font-bold text-[#181B18] dark:text-[#EFECE4] tracking-tight leading-none">HSS <span class="text-[#1B5E43] dark:text-[#52B788]">Planner</span></h1>
                     <p class="text-xs font-medium text-[#6E726A] dark:text-[#918D83] mt-0.5 hidden sm:block">Kerala Higher Secondary Study Ledger</p>
@@ -771,7 +771,7 @@
     </footer>
 
     <!-- Mobile Bottom Navigation Bar (Clean 4 tabs) -->
-    <div id="mobile-nav" class="sm:hidden fixed bottom-0 left-0 right-0 bg-[#FBF9F4]/96 dark:bg-[#1B1D1A]/96 backdrop-blur-md border-t border-[#D9D2C3] dark:border-[#31342E] z-30 px-3 py-2 flex justify-around items-center">
+    <div id="mobile-nav" class="sm:hidden fixed bottom-0 left-0 right-0 bg-[#FBF9F4] dark:bg-[#1B1D1A] border-t border-[#D9D2C3] dark:border-[#31342E] z-30 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] flex justify-around items-center">
         <button onclick="goToDashboard()" id="mob-btn-today" class="min-h-[44px] min-w-[44px] flex flex-col items-center justify-center text-[#1B5E43] dark:text-[#52B788] font-bold text-xs transition active:scale-95">
             <svg class="w-5 h-5 inline-block text-lg mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             <span id="mob-text-today">Today</span>
