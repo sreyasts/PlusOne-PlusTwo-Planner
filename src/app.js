@@ -228,6 +228,15 @@ function loadInitialState() {
         let cloudSyncUnsubscribe = null;
         let authModalTimer = null;
         let authListenerAttached = false;
+        let isAwaitingInitialCloudRestore = (typeof localStorage !== 'undefined' && localStorage.getItem('mpt_was_logged_in') === 'true');
+        if (typeof window !== 'undefined' && isAwaitingInitialCloudRestore) {
+            setTimeout(() => {
+                if (isAwaitingInitialCloudRestore && !appState) {
+                    isAwaitingInitialCloudRestore = false;
+                    if (typeof renderApp === 'function') renderApp();
+                }
+            }, 4000);
+        }
 
         const currentSessionId = (function() {
             if (typeof window === 'undefined') return 'server_' + Math.random().toString(36).substring(2, 9);
@@ -280,6 +289,7 @@ function loadInitialState() {
                         localStorage.removeItem('plusTwoMissionState_v2');
                         localStorage.removeItem('plusTwoPlanState');
                     }
+                    isAwaitingInitialCloudRestore = false;
                     renderApp();
                     updateAuthHeaderUI();
                 },
@@ -408,6 +418,8 @@ function loadInitialState() {
 
                     // 1. Immediately perform initial cloud fetch/merge
                     await performCloudSync(user);
+                    isAwaitingInitialCloudRestore = false;
+                    if (appState && typeof renderApp === 'function') renderApp();
 
                     // Ignore completion of a previous account's asynchronous fetch.
                     if (currentUser?.uid !== user.uid) return;
@@ -432,6 +444,7 @@ function loadInitialState() {
                         selectedCompletedChapters.clear();
                         currentView = 'today';
                     }
+                    isAwaitingInitialCloudRestore = false;
                     renderApp();
 
                     // If cross-domain bridge requested auto authentication
@@ -877,7 +890,8 @@ function loadInitialState() {
                 // If appState exists, seamlessly re-render active view without hard reload
                 if (appState) {
                     try {
-                        renderApp();
+                        isAwaitingInitialCloudRestore = false;
+                    renderApp();
                         const isML = (typeof getAppLanguage === "function" && getAppLanguage() === "ml");
                         const toastMsg = isML
                             ? "🌅 പുതിയ പഠനദിനം ആരംഭിച്ചു! ഇന്നത്തെ ടൈംടേബിൾ അപ്‌ഡേറ്റ് ചെയ്തു."
@@ -986,6 +1000,7 @@ function loadInitialState() {
                 window.print();
                 if (prevView !== 'plan') {
                     currentView = prevView;
+                    isAwaitingInitialCloudRestore = false;
                     renderApp();
                 }
             }, 250);
@@ -1254,6 +1269,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
                 // If in today view, re-render to advance the hero focus card smoothly
                 if (currentView === 'today') {
+                    isAwaitingInitialCloudRestore = false;
                     renderApp();
                     return;
                 }
@@ -1277,6 +1293,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     sessionStorage.removeItem('mpt_mastery_celebrated');
                 } catch (_) {}
                 if (currentView === 'today') {
+                    isAwaitingInitialCloudRestore = false;
                     renderApp();
                     return;
                 }
@@ -1370,7 +1387,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         function shareApp() {
             const shareTitle = 'HSS Planner — Kerala +1 & +2 Study & AI Exam Coach';
             const shareText = getShareSummaryText();
-            const shareUrl = 'https://hss-planner.web.app/';
+            const shareUrl = 'https://hss-planner.web.app/?v=7.2.2';
 
             if (navigator.share) {
                 navigator.share({
@@ -1388,7 +1405,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
         function shareOnWhatsApp() {
             const shareText = getShareSummaryText();
-            const shareUrl = 'https://hss-planner.web.app/';
+            const shareUrl = 'https://hss-planner.web.app/?v=7.2.2';
             trackEvent('plan_shared', { channel: 'whatsapp' });
             const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText + '\n' + shareUrl)}`;
             window.open(whatsappUrl, '_blank');
@@ -1396,14 +1413,14 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
         function shareOnTelegram() {
             const shareText = '🎓 ' + getShareSummaryText();
-            const shareUrl = 'https://hss-planner.web.app/';
+            const shareUrl = 'https://hss-planner.web.app/?v=7.2.2';
             trackEvent('plan_shared', { channel: 'telegram' });
             const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
             window.open(telegramUrl, '_blank');
         }
 
         function copyShareLink() {
-            const shareUrl = 'https://hss-planner.web.app/';
+            const shareUrl = 'https://hss-planner.web.app/?v=7.2.2';
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(shareUrl).then(() => {
                     trackEvent('plan_shared', { channel: 'copy_link' });
@@ -2887,6 +2904,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         createdAt: new Date().toISOString(),
                         lastModified: new Date().toISOString()
                     };
+                    isAwaitingInitialCloudRestore = false;
                     saveAppState();
                     trackAnalyticsEvent('plan_created', {
                         stream: selectedStream,
@@ -3277,7 +3295,8 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             localStorage.setItem('mpt_pre_reset_snapshot', JSON.stringify(snap));
                         } catch (_) {}
                         if (currentView === 'today' && typeof renderApp === 'function') {
-                            renderApp();
+                            isAwaitingInitialCloudRestore = false;
+                    renderApp();
                         }
                     }
                 }
@@ -4213,6 +4232,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     appState.diagnostics = result.diagnostics;
                     appState.engineVersion = PLANNER_ENGINE_VERSION;
                     appState.lastModified = new Date().toISOString();
+                    isAwaitingInitialCloudRestore = false;
                     saveAppState();
 
                     const isML = getAppLanguage() === 'ml';
@@ -4227,6 +4247,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             : "Schedule updated & rebalanced intelligently!",
                             "fa-wand-magic-sparkles text-blue-400");
                     }
+                    isAwaitingInitialCloudRestore = false;
                     renderApp();
 
                     if (typeof sessionStorage !== 'undefined') {
@@ -4369,6 +4390,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     appState.diagnostics = result.diagnostics;
                     appState.engineVersion = PLANNER_ENGINE_VERSION;
                     appState.lastModified = new Date().toISOString();
+                    isAwaitingInitialCloudRestore = false;
                     saveAppState();
 
                     const isML = typeof getAppLanguage === 'function' && getAppLanguage() === 'ml';
@@ -4379,6 +4401,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             : `⚡ Auto-detected and rebalanced! ${countMsg}`,
                         "fa-wand-magic-sparkles text-blue-400"
                     );
+                    isAwaitingInitialCloudRestore = false;
                     renderApp();
 
                     if (typeof sessionStorage !== 'undefined') {
@@ -4474,8 +4497,20 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 dateDisplay.innerText = new Date().toLocaleDateString(isML ? 'ml-IN' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
             }
 
-            // View 0: Initial Setup View (Instant 1-Screen Setup — Zero "Next... Next..." Fatigue)
+            // View 0: Initial Setup View (or brief Cloud Restore state when signed-in user is loading)
             if (!appState) {
+                if (typeof isAwaitingInitialCloudRestore !== 'undefined' && isAwaitingInitialCloudRestore) {
+                    container.innerHTML = `
+                        <div id="cloud-restore-loading" class="max-w-md mx-auto my-12 bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-8 border border-[#D9D2C3] dark:border-[#31342E] shadow-xs text-center space-y-3 animate-fade-in-up" role="status" aria-live="polite">
+                            <div class="w-11 h-11 rounded-2xl bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-[#1B5E43] dark:text-[#52B788] flex items-center justify-center mx-auto animate-pulse">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                            </div>
+                            <h2 class="font-serif text-lg font-bold text-[#181B18] dark:text-[#EFECE4]">${isML ? 'നിങ്ങളുടെ പഠന പ്ലാൻ ലോഡ് ചെയ്യുന്നു...' : 'Opening Your Study Dashboard...'}</h2>
+                            <p class="text-xs text-[#6E726A] dark:text-[#918D83]">${isML ? 'സേവ് ചെയ്ത ടൈംടേബിൾ വീണ്ടെടുക്കുന്നു' : 'Restoring your saved timetable and progress'}</p>
+                        </div>
+                    `;
+                    return;
+                }
                 trackAnalyticsEvent('setup_started');
                 const officialPresets = typeof getOfficialExamPresets === 'function' ? getOfficialExamPresets() : null;
                 let defaultTargetDateStr = officialPresets?.public?.date || '2027-03-30';
@@ -6326,7 +6361,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 } else if (urlParams.get('view') === 'syllabus') {
                     currentView = 'syllabus';
                 } else if ((urlParams.get('days') === '30' || urlParams.get('preset') === '30days') && !appState) {
-                    setupCurrentStep = 4;
+                    setupCurrentStep = 3;
                     setTimeout(() => {
                         setDeadlinePreset(getRelativePresetDate(30));
                     }, 120);
