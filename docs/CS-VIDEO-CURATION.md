@@ -14,8 +14,7 @@ Run `node scripts/verify-cs-video-links.mjs` before publishing. This checks each
 
 ## Lessons still using notes and practice
 
-- Plus One includes digital footprints, tuple unpacking and search, set operations, and e-waste.
-- Plus Two includes handling a PHP form request, confidentiality and integrity, JavaScript form validation, and looping over a PHP array.
+- Plus One includes digital footprints and tuple unpacking and search.
 
 Check the exact task listed in the catalog before replacing any of these study steps with a video. For example, a set lesson that demonstrates only unions does not cover the planned comparison of unions, intersections and differences.
 

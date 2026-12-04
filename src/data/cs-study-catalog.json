@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 3,
+  "revision": 4,
   "marathons": [
     {
       "id": "plus-one-xylem-onam-2026",
@@ -1174,7 +1174,44 @@
         "answer": "A | B = {1, 2, 3, 4}, A & B = {2}, and A - B = {1, 3}.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "t2B9Ij_9gXA",
+          "channel": "Learn with Aji",
+          "publishedAt": "2025-02-02",
+          "durationSeconds": 602,
+          "language": "ml",
+          "startSeconds": 305,
+          "endSeconds": 408,
+          "mode": "review",
+          "evidence": "Malayalam automatic captions verify the cricket-team example. The instructor combines the two player sets, identifies their common player, then subtracts IPL members from the Indian team.",
+          "reviewedAt": "2026-12-04",
+          "metrics": {
+            "views": 259,
+            "likes": 11,
+            "comments": 2,
+            "checkedOn": "2026-12-04"
+          }
+        },
+        {
+          "id": "t2B9Ij_9gXA",
+          "channel": "Learn with Aji",
+          "publishedAt": "2025-02-02",
+          "durationSeconds": 602,
+          "language": "ml",
+          "startSeconds": 305,
+          "endSeconds": 450,
+          "mode": "learn",
+          "evidence": "Malayalam automatic captions verify the consecutive cricket-team examples for union, intersection, directed difference and symmetric difference.",
+          "reviewedAt": "2026-12-04",
+          "metrics": {
+            "views": 259,
+            "likes": 11,
+            "comments": 2,
+            "checkedOn": "2026-12-04"
+          }
+        }
+      ]
     },
     {
       "id": "plus-one-python-bubble-pass",
@@ -1243,7 +1280,25 @@
         "answer": "Reuse or donate the working computer. Send the broken one to authorized recycling or a repair service. Back up needed files and securely remove personal data before handing over either machine.",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "_n9jbpGjirc",
+          "channel": "ASAP Kerala Official",
+          "publishedAt": "2025-10-03",
+          "durationSeconds": 391,
+          "language": "ml",
+          "startSeconds": 215,
+          "endSeconds": 277,
+          "mode": "both",
+          "evidence": "Malayalam automatic captions verify the phone-component reuse example and the water contamination risk from mercury in discarded CFLs. The lesson contrasts material recovery with landfill disposal and introduces environmentally sound recycling.",
+          "reviewedAt": "2026-12-04",
+          "metrics": {
+            "views": 311,
+            "likes": 8,
+            "checkedOn": "2026-12-04"
+          }
+        }
+      ]
     },
     {
       "id": "plus-two-cpp-structure",
@@ -1733,7 +1788,26 @@
         "reference": "March 2025, SY-430, question 17, paraphrased",
         "marks": 2
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "yjvAnFB7py0",
+          "channel": "Tintu Vlogger",
+          "publishedAt": "2024-06-13",
+          "durationSeconds": 12269,
+          "language": "ml",
+          "metrics": {
+            "views": 9028,
+            "likes": 168,
+            "comments": 35,
+            "checkedOn": "2026-12-04"
+          },
+          "startSeconds": 8716,
+          "endSeconds": 8946,
+          "mode": "both",
+          "reviewedAt": "2026-12-04",
+          "evidence": "Original Malayalam captions show form submission using GET with values in the URL, then switch the form to POST and read submitted fields from $_POST. The instructor’s next chapter switches to JSON."
+        }
+      ]
     },
     {
       "id": "plus-two-cloud-services",
@@ -1815,7 +1889,26 @@
         "reference": "March 2025, SY-430, question 32(c), paraphrased",
         "marks": 2
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "QUQzl5G8CM4",
+          "channel": "Fetlla",
+          "publishedAt": "2025-05-15",
+          "durationSeconds": 176,
+          "language": "ml",
+          "metrics": {
+            "views": 1395,
+            "likes": 50,
+            "comments": 6,
+            "checkedOn": "2026-12-04"
+          },
+          "startSeconds": 0,
+          "endSeconds": 160,
+          "mode": "both",
+          "reviewedAt": "2026-12-04",
+          "evidence": "The creator’s chapter markers and original Malayalam captions introduce the CIA triad, then explain confidentiality at 0:29, integrity at 1:23 and availability at 1:58 with short examples."
+        }
+      ]
     },
     {
       "id": "plus-two-cpp-pointer",
@@ -2184,7 +2277,7 @@
       ],
       "note": {
         "minutes": 3,
-        "body": "The submit event runs when a form is about to submit. Read the field value and trim whitespace. If the result is empty, call event.preventDefault() and tell the user how to fix the form. Use server-side validation as well because browsers can bypass client checks."
+        "body": "The submit event runs when a form is about to submit. In an inline handler such as onsubmit=\"return validateForm()\", returning false blocks submission. In a listener registered with addEventListener, call event.preventDefault() instead. In either case, trim the input before the blank check and tell the user how to fix the form. Check it on the server too, because browser checks can be bypassed."
       },
       "practice": {
         "minutes": 3,
@@ -2192,7 +2285,25 @@
         "answer": "if (nameField.value.trim() === '') {\n  event.preventDefault();\n}",
         "origin": "original"
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "tkcTeOzUpjA",
+          "channel": "Wezlon",
+          "publishedAt": "2024-11-30",
+          "durationSeconds": 960,
+          "language": "ml",
+          "metrics": {
+            "views": 619,
+            "likes": 13,
+            "checkedOn": "2026-12-04"
+          },
+          "startSeconds": 331,
+          "endSeconds": 798,
+          "mode": "both",
+          "reviewedAt": "2026-12-04",
+          "evidence": "Original Malayalam captions show an inline onsubmit handler reading the name field, blocking a blank submission with return false, and displaying a required-field message. The exercise uses a submit listener and event.preventDefault() for the same outcome."
+        }
+      ]
     },
     {
       "id": "plus-two-database-abstraction",
@@ -2324,7 +2435,26 @@
         "reference": "March 2026, SY-230, question 27, paraphrased",
         "marks": 3
       },
-      "videos": []
+      "videos": [
+        {
+          "id": "yjvAnFB7py0",
+          "channel": "Tintu Vlogger",
+          "publishedAt": "2024-06-13",
+          "durationSeconds": 12269,
+          "language": "ml",
+          "metrics": {
+            "views": 9028,
+            "likes": 168,
+            "comments": 35,
+            "checkedOn": "2026-12-04"
+          },
+          "startSeconds": 4624,
+          "endSeconds": 4952,
+          "mode": "both",
+          "reviewedAt": "2026-12-04",
+          "evidence": "Creator chapters and original Malayalam captions trace initialization, condition and update in a numeric for loop, then show foreach visiting values from an indexed array."
+        }
+      ]
     },
     {
       "id": "plus-two-php-database-flow",
