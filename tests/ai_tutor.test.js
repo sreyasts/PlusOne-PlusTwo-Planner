@@ -127,7 +127,22 @@ describe('Socratic AI Study Companion & Prompt Generator', () => {
       subject: 'Computer Science',
       chapterTitle: 'Object Oriented Programming',
       grade: '+2',
-    }, { language: 'en' });
+    }, {
+      language: 'en',
+      studentContext: {
+        grade: '+2',
+        streamLabel: 'Computer Science',
+        examLabel: 'Public Board Exam',
+        deadlineDate: '2027-03-30',
+        daysRemaining: 42,
+        progressPct: 65,
+        completedTasks: 26,
+        totalTasks: 40,
+        overdueCount: 2,
+        dailyHours: 3.5,
+        streak: 6,
+      },
+    });
 
     expect(quiz.mode).toBe('exam_practice');
     expect(quiz.promptText).toContain('ONE-WORD');
@@ -135,6 +150,10 @@ describe('Socratic AI Study Companion & Prompt Generator', () => {
     expect(quiz.promptText).toContain('Section B');
     expect(quiz.promptText).toContain('WAIT FOR MY ANSWERS');
     expect(quiz.promptText).toContain('100% FULL MARKS');
+    expect(quiz.promptText).toContain('HSS PLANNER LIVE STUDENT CONTEXT');
+    expect(quiz.promptText).toContain('Public Board Exam (2027-03-30) · 42 days left');
+    expect(quiz.promptText).toContain('2 pending catch-up tasks');
+    expect(quiz.promptText).toContain('hss-planner.web.app');
     expect(quiz.chatGptUrl).toContain('https://chatgpt.com/?q=');
     expect(decodeURIComponent(quiz.chatGptUrl)).toContain('Object Oriented Programming');
     expect(quiz.geminiUrl).toBe('https://gemini.google.com/app');

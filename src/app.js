@@ -1509,8 +1509,73 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         let geminiLiveHistory = [];
         let geminiLiveInFlight = false;
 
+        function getCurrentStudentAiContext() {
+            const grade = appState?.grade || (typeof selectedGrade !== 'undefined' ? selectedGrade : '+2');
+            const stream = appState?.stream || (typeof selectedStream !== 'undefined' ? selectedStream : 'cs');
+            const streamLabels = {
+                cs: 'Computer Science',
+                bio: 'Biology Science',
+                commerce: 'Commerce',
+                humanities: 'Humanities',
+            };
+            const cycleLabels = {
+                christmas: 'Christmas Exam',
+                model: 'Model Exam',
+                public: 'Public Board Exam',
+                custom: 'Custom Target Plan',
+            };
+            const deadlineInput = typeof document !== 'undefined' ? document.getElementById('deadline-date')?.value : '';
+            const deadlineDate = appState?.deadlineDate || deadlineInput || '';
+            const today = typeof getLocalDateStr === 'function' ? getLocalDateStr() : '';
+            const daysRemaining = (deadlineDate && today && typeof calculateDaysBetween === 'function')
+                ? Math.max(0, Math.round(calculateDaysBetween(today, deadlineDate)))
+                : null;
+            const stats = (appState?.plan?.length && typeof getOverallStats === 'function') ? getOverallStats() : null;
+            const daily = (appState?.plan?.length && today && typeof getDailyPlan === 'function') ? getDailyPlan(appState.plan, today) : null;
+            const streak = (appState?.plan?.length && typeof getActiveStreak === 'function') ? getActiveStreak() : 0;
+            const nextExam = (appState && today && typeof getOfficialExamEventsForPlan === 'function')
+                ? getOfficialExamEventsForPlan({
+                    grade,
+                    stream,
+                    startDate: today,
+                    deadlineDate: deadlineDate || '2027-03-30',
+                    examCycle: appState.examCycle && appState.examCycle !== 'custom' ? appState.examCycle : null,
+                })[0] || null
+                : null;
+
+            return {
+                grade,
+                stream,
+                streamLabel: streamLabels[stream] || stream,
+                examCycle: appState?.examCycle || 'custom',
+                examLabel: cycleLabels[appState?.examCycle] || 'DHSE Exam',
+                deadlineDate,
+                daysRemaining,
+                progressPct: stats?.percentage ?? null,
+                completedTasks: stats?.completedCount ?? null,
+                totalTasks: stats?.totalCount ?? null,
+                overdueCount: daily?.overdueCount ?? 0,
+                dailyHours: appState?.personalization?.dailyHours || 3.5,
+                streak,
+                nextExamLabel: nextExam ? `${nextExam.paperTitle} on ${nextExam.date}` : '',
+            };
+        }
+
+        function getGeminiAppSystemInstruction() {
+            const ctx = getCurrentStudentAiContext();
+            return [
+                'You are the built-in AI Study Tutor & Full-Marks Exam Coach inside HSS Planner (hss-planner.web.app), a Kerala DHSE (+1 & +2) study timetable web app.',
+                'HSS Planner helps students finish their SCERT Kerala syllabus around official 2026-27 Christmas, Model, and Public exam dates, skips already-completed chapters, and tracks daily catch-up.',
+                `Current Student Situation: ${ctx.grade} ${ctx.streamLabel}, Target: ${ctx.examLabel}${ctx.deadlineDate ? ` (${ctx.deadlineDate})` : ''}${ctx.daysRemaining !== null ? `, ${ctx.daysRemaining} days left` : ''}, Daily capacity: ${ctx.dailyHours}h/day, Overdue tasks: ${ctx.overdueCount}.`,
+                'Always act strictly as a warm, rigorous Kerala DHSE examiner/coach: wait for student answers before grading, mark against SCERT answer keys, explain lost marks clearly, and teach exact full-marks answers.',
+            ].join('\n');
+        }
+
         function getAiPromptPayload(task, mode, isML) {
-            const opts = { language: isML ? 'ml' : 'en' };
+            const opts = {
+                language: isML ? 'ml' : 'en',
+                studentContext: getCurrentStudentAiContext(),
+            };
             return mode === 'exam_practice'
                 ? generateExamPracticePrompt(task, opts)
                 : generateAiTutorPrompt(task, opts);
@@ -1760,7 +1825,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             geminiLiveInFlight = true;
             try {
                 const initialTurn = [{ role: 'user', text: currentAiTutorPromptText }];
-                const res = await callGeminiChat({ messages: initialTurn });
+                const res = await callGeminiChat({
+                    systemInstruction: getGeminiAppSystemInstruction(),
+                    messages: initialTurn,
+                });
                 geminiLiveHistory = [...initialTurn, { role: 'model', text: res.text }];
                 renderGeminiLiveMessages();
             } catch (err) {
@@ -1792,7 +1860,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             }
             geminiLiveInFlight = true;
             try {
-                const res = await callGeminiChat({ messages: geminiLiveHistory });
+                const res = await callGeminiChat({
+                    systemInstruction: getGeminiAppSystemInstruction(),
+                    messages: geminiLiveHistory,
+                });
                 geminiLiveHistory.push({ role: 'model', text: res.text });
                 renderGeminiLiveMessages();
             } catch (err) {
@@ -1822,7 +1893,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 chapterTitle: chap?.chapterName || chap?.chapterTitle || 'Chapter 1',
                 grade,
                 part: 'Full Chapter Coverage',
-            }, { language: isML ? 'ml' : 'en' });
+            }, {
+                language: isML ? 'ml' : 'en',
+                studentContext: getCurrentStudentAiContext(),
+            });
 
             playAiLaunchCue();
             if (provider === 'chatgpt') {

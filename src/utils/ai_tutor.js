@@ -85,6 +85,49 @@ export function getSubjectExamTip(subject, grade = '+2') {
   );
 }
 
+function formatStudentSituationContext(studentContext, language = 'en') {
+  if (!studentContext || typeof studentContext !== 'object') return '';
+  const streamLabel = studentContext.streamLabel || studentContext.stream || 'Higher Secondary';
+  const gradeLabel = studentContext.grade || '+2';
+  const examLabel = studentContext.examLabel || studentContext.examCycle || 'DHSE Board Exam';
+  const deadline = studentContext.deadlineDate ? ` (${studentContext.deadlineDate})` : '';
+  const daysLeft = Number.isFinite(studentContext.daysRemaining) ? `${studentContext.daysRemaining} days left` : '';
+  const pct = Number.isFinite(studentContext.progressPct) ? `${studentContext.progressPct}% done` : '';
+  const tasksDone = Number.isFinite(studentContext.completedTasks) && Number.isFinite(studentContext.totalTasks)
+    ? `${studentContext.completedTasks}/${studentContext.totalTasks} tasks`
+    : '';
+  const overdue = Number.isFinite(studentContext.overdueCount) && studentContext.overdueCount > 0
+    ? `${studentContext.overdueCount} pending catch-up tasks`
+    : 'on track (0 overdue)';
+  const dailyHours = studentContext.dailyHours ? `${studentContext.dailyHours}h/day` : '';
+  const streak = Number.isFinite(studentContext.streak) && studentContext.streak > 0 ? `${studentContext.streak}-day streak` : '';
+  const nextExam = studentContext.nextExamLabel ? `Next DHSE exam: ${studentContext.nextExamLabel}` : '';
+
+  const facts = [
+    `Course: Kerala DHSE ${gradeLabel} ${streamLabel}`,
+    `Target: ${examLabel}${deadline}${daysLeft ? ` · ${daysLeft}` : ''}`,
+    [pct, tasksDone, dailyHours, streak].filter(Boolean).join(' · '),
+    `Status: ${overdue}`,
+    nextExam,
+  ].filter(Boolean);
+
+  if (language === 'ml') {
+    return [
+      'HSS PLANNER STUDENT CONTEXT (വിദ്യാർത്ഥിയുടെ ഇപ്പോഴത്തെ പഠന സ്ഥിതി):',
+      ...facts.map(line => `- ${line}`),
+      '- App Positioning: വിദ്യാർത്ഥി HSS Planner (hss-planner.web.app) വഴി പഠിക്കുകയാണ്. ബാക്കിയുള്ള ദിവസങ്ങൾക്കും പഠന ഭാരത്തിനും അനുസരിച്ച് SCERT പരീക്ഷാ മാർക്കുകൾ നേടാൻ പ്രായോഗികമായി സഹായിക്കുക.',
+      '',
+    ].join('\n');
+  }
+
+  return [
+    'HSS PLANNER LIVE STUDENT CONTEXT & APP POSITIONING:',
+    ...facts.map(line => `- ${line}`),
+    '- App Role: Student is studying inside HSS Planner (hss-planner.web.app), an adaptive Kerala DHSE timetable & exam coach. Tailor pacing, question difficulty, and SCERT full-marks coaching to their remaining days and catch-up status.',
+    '',
+  ].join('\n');
+}
+
 function formatPartLabel(task) {
   const rawPart = task?.part;
   if (typeof rawPart === 'number') {
@@ -112,6 +155,7 @@ export function generateAiTutorPrompt(task, options = {}) {
   const part = formatPartLabel(task);
   const language = options.language || 'en';
   const examTip = getSubjectExamTip(subject, grade);
+  const contextBlock = formatStudentSituationContext(options.studentContext, language);
 
   let promptText;
 
@@ -120,6 +164,7 @@ export function generateAiTutorPrompt(task, options = {}) {
       `നിങ്ങൾ കേരള DHSE ഹയർ സെക്കൻഡറി (${grade}) ${subject} അധ്യാപകനാണ്.`,
       `ഞാൻ ഇപ്പോൾ പഠിക്കുന്ന പാഠഭാഗം: "${chapter}" (${part}).`,
       '',
+      ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
       'സോക്രട്ടിക് മെത്തേഡ് (Socratic Method) ഉപയോഗിച്ച് എന്നെ റിവിഷൻ ചെയ്യാൻ സഹായിക്കുക:',
       '1. DIAGNOSTIC QUESTION: ഈ പാഠത്തിൽ നിന്ന് DHSE പരീക്ഷയ്ക്ക് വരാൻ സാധ്യതയുള്ള ഒരു പ്രധാന ആശയ ചോദ്യം (Conceptual Question) എന്നോട് ചോദിക്കുക.',
       '2. WAIT FOR MY ANSWER: ഉത്തരം സ്വയം പറയരുത് — എന്റെ ഉത്തരം ലഭിക്കുന്നതുവരെ കാത്തിരിക്കുക.',
@@ -135,6 +180,7 @@ export function generateAiTutorPrompt(task, options = {}) {
       `You are an expert Kerala DHSE Higher Secondary (${grade}) academic tutor in ${subject}.`,
       `I am preparing for my Kerala SCERT/DHSE board examinations and currently studying: "${chapter}" (${part}).`,
       '',
+      ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
       'Use interactive Socratic Active Recall adapted to modern step-by-step tutoring:',
       '1. DIAGNOSTIC QUESTION: Ask me ONE high-yield conceptual question from this chapter that frequently appears in Kerala DHSE exams.',
       '2. WAIT FOR MY ANSWER: Stop immediately after asking the question. Do NOT reveal the answer or hints yet.',
@@ -180,6 +226,7 @@ export function generateExamPracticePrompt(task, options = {}) {
   const part = task?.part ? formatPartLabel(task) : 'Full Chapter Coverage';
   const language = options.language || 'en';
   const examTip = getSubjectExamTip(subject, grade);
+  const contextBlock = formatStudentSituationContext(options.studentContext, language);
 
   let promptText;
 
@@ -188,6 +235,7 @@ export function generateExamPracticePrompt(task, options = {}) {
       `നിങ്ങൾ കേരള DHSE ഹയർ സെക്കൻഡറി (${grade}) ${subject} പരീക്ഷാ കോച്ചാണ്.`,
       `ഞാൻ "${chapter}" (${part}) എന്ന അധ്യായത്തിൽ മുഴുവൻ മാർക്കും (Full Marks) നേടാൻ ഒരു One-Hit പ്രാക്ടീസ് ടെസ്റ്റ് ചെയ്യാൻ ആഗ്രഹിക്കുന്നു.`,
       '',
+      ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
       'ഈ നിയമങ്ങൾ കൃത്യമായി പാലിക്കുക:',
       '1. QUESTIONNAIRE (ഒറ്റവാക്ക് + ബോർഡ് ചോദ്യങ്ങൾ): ഈ അധ്യായത്തിൽ നിന്ന് എനിക്ക് ഒരു പ്രാക്ടീസ് ചോദ്യാവലി നൽകുക:',
       '   - Round 1 (5 ചോദ്യങ്ങൾ): 1-മാർക്ക് / ഒറ്റവാക്ക് (One-Word / Fill-in / Objective) ചോദ്യങ്ങൾ.',
@@ -208,6 +256,7 @@ export function generateExamPracticePrompt(task, options = {}) {
       `You are an expert Kerala DHSE Higher Secondary (${grade}) ${subject} Board Exam Coach.`,
       `I want a One-Hit Chapter Practice Test on "${chapter}" (${part}) to train me to score 100% FULL MARKS.`,
       '',
+      ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
       'Follow this exact interactive coaching protocol (designed for both ChatGPT & Gemini):',
       '1. CHAPTER QUESTIONNAIRE: Give me a structured test strictly from this Kerala SCERT/DHSE chapter:',
       '   - Section A (5 Questions × 1 Mark): Rapid-fire ONE-WORD / objective / formula-value questions.',
