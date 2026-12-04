@@ -100,14 +100,13 @@ export function formatStudentSituationContext(studentContext, language = 'en') {
   const overdue = Number.isFinite(studentContext.overdueCount) && studentContext.overdueCount > 0
     ? `${studentContext.overdueCount} pending catch-up tasks`
     : 'on track (0 overdue)';
-  const dailyHours = studentContext.dailyHours ? `${studentContext.dailyHours}h/day` : '';
   const streak = Number.isFinite(studentContext.streak) && studentContext.streak > 0 ? `${studentContext.streak}-day streak` : '';
   const nextExam = studentContext.nextExamLabel ? `Next DHSE exam: ${studentContext.nextExamLabel}` : '';
 
   const facts = [
     `Course: Kerala DHSE ${gradeLabel} ${streamLabel}`,
     `Target: ${examLabel}${deadline}${daysLeft ? ` · ${daysLeft}` : ''}`,
-    [pct, tasksDone, dailyHours, streak].filter(Boolean).join(' · '),
+    [pct, tasksDone, streak].filter(Boolean).join(' · '),
     `Status: ${overdue}`,
     nextExam,
   ].filter(Boolean);
@@ -162,35 +161,35 @@ export function generateAiTutorPrompt(task, options = {}) {
 
   if (language === 'ml') {
     promptText = [
-      `നിങ്ങൾ കേരള DHSE ഹയർ സെക്കൻഡറി (${grade}) ${subject} അധ്യാപകനാണ്.`,
+      `നിങ്ങൾ കേരള DHSE ഹയർ സെക്കൻഡറി (${grade}) ${subject} വിദഗ്ധ അധ്യാപകനാണ്.`,
       `ഞാൻ ഇപ്പോൾ പഠിക്കുന്ന പാഠഭാഗം: "${chapter}" (${part}).`,
       '',
       ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
-      'സോക്രട്ടിക് മെത്തേഡ് (Socratic Method) ഉപയോഗിച്ച് എന്നെ റിവിഷൻ ചെയ്യാൻ സഹായിക്കുക:',
-      '1. DIAGNOSTIC QUESTION: ഈ പാഠത്തിൽ നിന്ന് DHSE പരീക്ഷയ്ക്ക് വരാൻ സാധ്യതയുള്ള ഒരു പ്രധാന ആശയ ചോദ്യം (Conceptual Question) എന്നോട് ചോദിക്കുക.',
-      '2. WAIT FOR MY ANSWER: ഉത്തരം സ്വയം പറയരുത് — എന്റെ ഉത്തരം ലഭിക്കുന്നതുവരെ കാത്തിരിക്കുക.',
-      '3. RUBRIC FEEDBACK: എന്റെ ഉത്തരം ലഭിച്ച ശേഷം, SCERT മാർക്കിംഗ് സ്കീം അടിസ്ഥാനമാക്കി വിലയിരുത്തുക (സ്കോർ: /5). കുറവുകളും കൃത്യമായ കീവേഡുകളും വിശദീകരിച്ച് പഠിപ്പിക്കുക.',
-      '4. BOARD PYQ CHALLENGE: തുടർന്ന്, ഈ ചാപ്റ്ററിൽ നിന്നുള്ള ഒരു മുൻവർഷ ബോർഡ് പരീക്ഷ ചോദ്യം (Previous Year Question - PYQ) അല്ലെങ്കിൽ പ്രോബ്ലം നൽകുക.',
+      'ദയവായി ചോദ്യങ്ങൾ ചോദിച്ച് കുഴപ്പിക്കുന്നതിന് പകരം, ആദ്യം ഈ പാഠഭാഗം വ്യക്തമായി പഠിപ്പിക്കുക (Step-by-Step Teaching):',
+      '1. CLEAR CONCEPT TEACHING: ഈ അധ്യായത്തിലെ പ്രധാന ആശയങ്ങൾ ലളിതമായ ഭാഷയിൽ, ഉദാഹരണങ്ങൾ സഹിതം പടിപടിയായി പഠിപ്പിക്കുക.',
+      '2. KEY FORMULAS & SCERT DEFINITIONS: പരീക്ഷയ്ക്ക് നിർബന്ധമായും വേണ്ട നിർവചനങ്ങൾ, സൂത്രവാക്യങ്ങൾ (SI യൂണിറ്റുകൾ സഹിതം), ഡയഗ്രം/ഡെറിവേഷൻ സ്റ്റെപ്പുകൾ എന്നിവ വ്യക്തമാക്കുക.',
+      '3. FULL-MARKS BOARD EXAM ANSWERS: കേരള DHSE ബോർഡ് പരീക്ഷയിൽ മുഴുവൻ മാർക്കും നേടാനുള്ള SCERT കീവേഡുകളും, 2 പ്രധാന പരീക്ഷാ ചോദ്യങ്ങളുടെ പൂർണ്ണ ഉത്തരങ്ങളും നൽകുക.',
+      '4. GENTLE CHECK-IN: എല്ലാം പഠിപ്പിച്ച ശേഷം മാത്രം, ഏതെങ്കിലും ഭാഗം വീണ്ടും വിശദീകരിക്കണോ അതോ ഒരു ചെറിയ പ്രാക്ടീസ് ചോദ്യം നോക്കണോ എന്ന് ചോദിക്കുക.',
       '',
       `പരീക്ഷാ ടിപ്പ് (Examiner Focus): ${examTip}`,
       '',
-      'ആദ്യ ചോദ്യത്തോടെ നമുക്ക് റിവിഷൻ ആരംഭിക്കാം! ചോദ്യം എന്താണ്?',
+      'ഇപ്പോൾ Step 1 മുതൽ ഈ പാഠം ലളിതമായി പഠിപ്പിച്ചു തുടങ്ങൂ!',
     ].join('\n');
   } else {
     promptText = [
-      `You are an expert Kerala DHSE Higher Secondary (${grade}) academic tutor in ${subject}.`,
-      `I am preparing for my Kerala SCERT/DHSE board examinations and currently studying: "${chapter}" (${part}).`,
+      `You are an expert, patient Kerala DHSE Higher Secondary (${grade}) ${subject} teacher.`,
+      `I am preparing for my Kerala SCERT/DHSE board examinations and want to properly learn and master: "${chapter}" (${part}).`,
       '',
       ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
-      'Use interactive Socratic Active Recall adapted to modern step-by-step tutoring:',
-      '1. DIAGNOSTIC QUESTION: Ask me ONE high-yield conceptual question from this chapter that frequently appears in Kerala DHSE exams.',
-      '2. WAIT FOR MY ANSWER: Stop immediately after asking the question. Do NOT reveal the answer or hints yet.',
-      '3. RUBRIC FEEDBACK: After I reply, evaluate my answer strictly against official SCERT Kerala marking scheme keywords, pinpoint any missing derivations/units/syntax, award a score out of 5, and teach me how to upgrade it to a full-marks answer.',
-      '4. BOARD PYQ CHALLENGE: Next, challenge me with ONE high-yield 3-mark or 4-mark Previous Year Question (PYQ) or step-by-step numerical/code problem from this chapter.',
+      'Please TEACH me this chapter clearly first before testing me (do NOT start by quizzing me):',
+      '1. STEP-BY-STEP CONCEPT TEACHING: Break down the core concepts in simple, crystal-clear language with intuitive real-world examples so I truly understand how it works.',
+      '2. SCERT ESSENTIALS & FORMULAS: Highlight the exact definitions, formulas (with SI units), derivations, or code/accounting rules required by the Kerala SCERT textbook, plus common mistakes to avoid.',
+      '3. FULL-MARKS BOARD EXAM ANSWERS: Show me the exact SCERT marking-scheme keywords and walk through 2 high-yield DHSE board questions with complete full-marks model answers.',
+      '4. GENTLE CHECK-IN: Only after teaching the concepts clearly, ask if I want any step simplified further or if I am ready to try a quick practice question.',
       '',
       `EXAMINER FOCUS TIP: ${examTip}`,
       '',
-      "Let's begin! Ask me my first diagnostic question and wait for my answer.",
+      'Start teaching me Step 1 clearly now!',
     ].join('\n');
   }
 
@@ -203,6 +202,62 @@ export function generateAiTutorPrompt(task, options = {}) {
     promptText,
     chatGptUrl,
     geminiUrl,
+    subject,
+    chapterTitle: chapter,
+    grade,
+    part,
+    examTip,
+  };
+}
+
+/**
+ * Generate a Board Exam Notes, Important Questions & Full-Marks Answer Key prompt.
+ * Designed for quick, high-yield Kerala DHSE exam preparation.
+ * @param {Object} task
+ * @param {Object} [options]
+ * @returns {Object}
+ */
+export function generateExamNotesPrompt(task, options = {}) {
+  const subject = task?.subject || 'Higher Secondary Science';
+  const chapter = task?.chapterTitle || task?.chapterName || task?.title || 'Core Syllabus Unit';
+  const grade = normalizeGrade(task?.grade || options?.grade || '+2');
+  const part = task?.part ? formatPartLabel(task) : 'Full Chapter Coverage';
+  const language = options.language || 'en';
+  const examTip = getSubjectExamTip(subject, grade);
+  const contextBlock = formatStudentSituationContext(options.studentContext, language);
+
+  const promptText = language === 'ml'
+    ? [
+        `നിങ്ങൾ കേരള DHSE ഹയർ സെക്കൻഡറി (${grade}) ${subject} പരീക്ഷാ വിദഗ്ധനാണ്.`,
+        `"${chapter}" (${part}) എന്ന അധ്യായത്തിലെ ഏറ്റവും പ്രധാനപ്പെട്ട ബോർഡ് പരീക്ഷാ നോട്ടുകളും ഉത്തരങ്ങളും (Important Qs & Full-Marks Answer Key) എനിക്ക് നൽകുക.`,
+        '',
+        ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
+        'ഉൾപ്പെടുത്തേണ്ട കാര്യങ്ങൾ:',
+        '1. SHORT SUMMARY & MEMORY HOOKS: പ്രധാന ആശയങ്ങളും ഫോർമുലകളും വേഗത്തിൽ ഓർത്തിരിക്കാനുള്ള എളുപ്പവഴികൾ.',
+        '2. EXPECTED DHSE BOARD QUESTIONS + MODEL ANSWERS: ഏറ്റവും കൂടുതൽ മാർക്ക് നേടാൻ സാധ്യതയുള്ള 2-മാർക്ക്, 3-മാർക്ക്, 4-മാർക്ക് ചോദ്യങ്ങളും SCERT മാർക്കിംഗ് സ്കീം പ്രകാരമുള്ള പൂർണ്ണ ഉത്തരങ്ങളും.',
+        '3. COMMON MISTAKES TO AVOID: വിദ്യാർത്ഥികൾ സാധാരണയായി മാർക്ക് നഷ്ടപ്പെടുത്തുന്ന തെറ്റുകൾ.',
+        '',
+        `പരീക്ഷാ ടിപ്പ് (Examiner Focus): ${examTip}`,
+      ].join('\n')
+    : [
+        `You are an expert Kerala DHSE Higher Secondary (${grade}) ${subject} Board Exam Coach.`,
+        `Create a high-yield Exam Revision Pack & Full-Marks Answer Key for "${chapter}" (${part}).`,
+        '',
+        ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
+        'Include:',
+        '1. CRISP REVISION SHEET: All must-know definitions, formulas (with SI units), and quick memory hooks.',
+        '2. TOP EXPECTED DHSE BOARD QUESTIONS & MODEL ANSWERS: Give the most likely 2-mark, 3-mark, and 4/5-mark SCERT questions with complete step-by-step full-marks model answers.',
+        '3. EXAMINER TRAPS TO AVOID: Common mistakes where Kerala HSS students lose marks and how to avoid them.',
+        '',
+        `EXAMINER FOCUS TIP: ${examTip}`,
+      ].join('\n');
+
+  const encodedPrompt = encodeURIComponent(promptText);
+  return {
+    mode: 'exam_notes',
+    promptText,
+    chatGptUrl: `https://chatgpt.com/?q=${encodedPrompt}`,
+    geminiUrl: GEMINI_WEB_APP_URL,
     subject,
     chapterTitle: chapter,
     grade,

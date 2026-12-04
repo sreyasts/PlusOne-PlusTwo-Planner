@@ -79,13 +79,13 @@ import {
 import {
   GEMINI_WEB_APP_URL,
   generateAiTutorPrompt,
+  generateExamNotesPrompt,
   generateExamPracticePrompt,
 } from './utils/ai_tutor.js';
 import { getDailyPlan, compressSameDayTasks, compressPendingOverdueDays, formatCompressedGroupScope } from './ui/daily-plan.js';
 import { MAX_BACKUP_BYTES, parseStudyBackup, validateStudyBackup, createStudyBackup, persistStudyBackup } from './utils/study-backup.js';
 import { persistTaskCompletion, persistTaskGroupCompletion } from './utils/study-progress.js';
 import { isCalendarDate, getRemainingPlanTasks, detectCompletedSyllabusProgress } from './utils/plan-scope.js';
-import { getHandbookUrl } from './utils/handbook-lookup.js';
 import { createAccountSync, queuePendingAccountState } from './auth/account-sync.js';
 import appPackage from '../package.json' with { type: 'json' };
 const APP_VERSION = appPackage.version;
@@ -101,13 +101,15 @@ function getTaskResourceBadge(task) {
 }
 
 function getTaskDeepLinksHtml(task) {
-    if (!task || (task.isRevision && !task.isSpacedRetrieval && !task.isExamEveTask)) return '';
-    const handbookUrl = getHandbookUrl(task, appState);
-    if (!handbookUrl) return '';
+    if (!task || !task.id) return '';
     const isMalayalam = getAppLanguage() === 'ml';
+    const taskIdSafe = escapeStudyText(task.id);
     return `
         <div class="daily-task-actions mt-1.5" onclick="event.stopPropagation()">
-            <a href="${handbookUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="daily-notes-btn" title="${isMalayalam ? 'അധ്യായ നോട്ട്സും PYQ ചോദ്യങ്ങളും (PDF) കാണുക' : 'Open chapter study notes & PYQs (PDF)'}">📖 Notes</a>
+            <button type="button" onclick="event.stopPropagation(); launchAiForTaskId('${taskIdSafe}')" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#E4EFE9] hover:bg-[#D2E6DB] dark:bg-[#1B5E43]/30 dark:hover:bg-[#1B5E43]/50 text-[#1B5E43] dark:text-[#52B788] border border-[#9DC3B2]/70 dark:border-[#52B788]/30 transition active:scale-95 cursor-pointer" title="${isMalayalam ? 'ഈ അധ്യായം AI കോച്ചിൽ തുറക്കുക' : 'Open this chapter in AI Coach'}">
+                <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="ai-pill-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#1BA1E3"/><stop offset="45%" stop-color="#547CE8"/><stop offset="75%" stop-color="#9B72CB"/><stop offset="100%" stop-color="#D96570"/></linearGradient></defs><path fill="url(#ai-pill-grad)" d="M12 1.5c.45 4.95 4.55 9.05 9.5 9.5-4.95.45-9.05 4.55-9.5 9.5-.45-4.95-4.55-9.05-9.5-9.5 4.95-.45 9.05-4.55 9.5-9.5z"/></svg>
+                <span>${isMalayalam ? 'AI-ൽ പഠിക്കുക' : 'Launch AI'}</span>
+            </button>
         </div>
     `;
 }
@@ -1579,7 +1581,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 completedTasks: stats?.completedCount ?? null,
                 totalTasks: stats?.totalCount ?? null,
                 overdueCount: daily?.overdueCount ?? 0,
-                dailyHours: appState?.personalization?.dailyHours || 3.5,
                 streak,
                 nextExamLabel: nextExam ? `${nextExam.paperTitle} on ${nextExam.date}` : '',
             };
@@ -1590,9 +1591,13 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 language: isML ? 'ml' : 'en',
                 studentContext: getCurrentStudentAiContext(),
             };
-            return mode === 'exam_practice'
-                ? generateExamPracticePrompt(task, opts)
-                : generateAiTutorPrompt(task, opts);
+            if (mode === 'exam_practice') {
+                return generateExamPracticePrompt(task, opts);
+            }
+            if (mode === 'exam_notes') {
+                return generateExamNotesPrompt(task, opts);
+            }
+            return generateAiTutorPrompt(task, opts);
         }
 
         function refreshAiTutorModalContent() {
@@ -1606,7 +1611,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const badgeEl = document.getElementById('ai-tutor-badge');
             const chapterEl = document.getElementById('ai-tutor-chapter');
             const tipEl = document.getElementById('ai-tutor-tip');
-            const promptLabelEl = document.getElementById('ai-tutor-prompt-label');
             const previewEl = document.getElementById('ai-tutor-prompt-preview');
             const chatGptLink = document.getElementById('ai-tutor-chatgpt-link');
             const chatGptLabel = document.getElementById('ai-tutor-chatgpt-label');
@@ -1614,34 +1618,29 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const tutorModeBtn = document.getElementById('ai-mode-btn-tutor');
             const practiceModeBtn = document.getElementById('ai-mode-btn-practice');
 
-            const isPractice = currentAiTutorMode === 'exam_practice';
+            const isNotesMode = currentAiTutorMode === 'exam_notes' || currentAiTutorMode === 'exam_practice';
             if (tutorModeBtn && practiceModeBtn) {
                 const activeCls = 'min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer bg-[#FFFFFF] dark:bg-[#222521] text-[#1B5E43] dark:text-[#52B788] shadow-xs';
                 const idleCls = 'min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer text-[#474B45] dark:text-[#C4C0B6] hover:text-[#181B18] dark:hover:text-[#EFECE4]';
-                tutorModeBtn.className = isPractice ? idleCls : activeCls;
-                practiceModeBtn.className = isPractice ? activeCls : idleCls;
+                tutorModeBtn.className = isNotesMode ? idleCls : activeCls;
+                practiceModeBtn.className = isNotesMode ? activeCls : idleCls;
             }
 
             if (titleEl) {
-                titleEl.innerText = isPractice
-                    ? (isML ? '1-ഹിറ്റ് ഫുൾ-മാർക്ക്സ് പരീക്ഷാ കോച്ച്' : '1-Hit Full-Marks Chapter Quiz')
-                    : (isML ? 'സോക്രട്ടിക് AI സ്റ്റഡി ട്യൂട്ടർ' : 'Socratic AI Study Tutor');
+                titleEl.innerText = isNotesMode
+                    ? (isML ? 'ബോർഡ് പരീക്ഷാ നോട്ടുകളും പ്രധാന ചോദ്യങ്ങളും' : 'Board Exam Notes & Important Qs')
+                    : (isML ? 'അധ്യായം പഠിക്കാം (Step-by-Step AI ട്യൂട്ടർ)' : 'Learn & Master Chapter (Step-by-Step)');
             }
             if (subtitleEl) {
-                subtitleEl.innerText = isPractice
-                    ? (isML ? 'ഒറ്റവാക്ക് + ബോർഡ് ചോദ്യാവലി · GPT-6 & Gemini 4 Hydrogen പ്രോംപ്റ്റ്' : '1-Word + DHSE Board Questionnaire · Calibrated for GPT-6 & Gemini 4 Hydrogen')
-                    : (isML ? 'സോക്രട്ടിക് റിവിഷൻ · GPT-6 & Gemini 4 Hydrogen പ്രോംപ്റ്റ്' : 'Active Recall & PYQ Revision · Calibrated for GPT-6 & Gemini 4 Hydrogen');
-            }
-            if (promptLabelEl) {
-                promptLabelEl.innerText = isPractice
-                    ? (isML ? '1-ഹിറ്റ് ക്വിസ് പ്രോംപ്റ്റ് (GPT-6 & Gemini 4 Hydrogen):' : '1-Hit Questionnaire Prompt (GPT-6 & Gemini 4 Hydrogen):')
-                    : (isML ? 'സോക്രട്ടിക് ട്യൂട്ടർ പ്രോംപ്റ്റ് (GPT-6 & Gemini 4 Hydrogen):' : 'Personalized Prompt (GPT-6 & Gemini 4 Hydrogen):');
+                subtitleEl.innerText = isNotesMode
+                    ? (isML ? 'പ്രധാന ചോദ്യങ്ങളും SCERT മാർക്കിംഗ് സ്കീം ഉത്തരങ്ങളും · GPT-6 & Gemini 4 Hydrogen' : 'Important DHSE Questions & Full-Marks Answer Key · GPT-6 & Gemini 4 Hydrogen')
+                    : (isML ? 'ആദ്യം വ്യക്തമായി പഠിപ്പിക്കുന്നു · GPT-6 & Gemini 4 Hydrogen' : 'Teaches concepts clearly first, then board answers · GPT-6 & Gemini 4 Hydrogen');
             }
             if (chatGptLabel) {
-                chatGptLabel.innerText = isPractice ? 'Start Quiz in ChatGPT (GPT-6)' : 'Launch in ChatGPT (GPT-6)';
+                chatGptLabel.innerText = 'Launch in ChatGPT (GPT-6)';
             }
             if (geminiLabel) {
-                geminiLabel.innerText = isPractice ? 'Start Quiz in Gemini 4 Hydrogen' : 'Launch Gemini 4 Hydrogen';
+                geminiLabel.innerText = 'Launch Gemini 4 Hydrogen';
             }
             if (badgeEl) badgeEl.innerText = `${tutorData.subject} • ${tutorData.grade || '+2'}`;
             if (chapterEl) chapterEl.innerText = `${tutorData.chapterTitle} (${tutorData.part})`;
@@ -1660,12 +1659,12 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             if (typeof playStepTransitionSound === 'function') playStepTransitionSound(soundEnabled);
         }
 
-        const CHATGPT_LOGO_SVG = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>';
-        const GEMINI_LOGO_SVG = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c.45 4.95 4.55 9.05 9.5 9.5-4.95.45-9.05 4.55-9.5 9.5-.45-4.95-4.55-9.05-9.5-9.5 4.95-.45 9.05-4.55 9.5-9.5z"/></svg>';
+        const CHATGPT_LOGO_SVG = '<span class="w-7 h-7 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-xs"><svg class="w-4.5 h-4.5 text-[#10A37F]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg></span>';
+        const GEMINI_LOGO_SVG = '<span class="w-7 h-7 rounded-lg bg-white flex items-center justify-center shrink-0 shadow-xs"><svg class="w-4.5 h-4.5" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gemini-real-grad" x1="12%" y1="88%" x2="88%" y2="12%"><stop offset="0%" stop-color="#1BA1E3"/><stop offset="40%" stop-color="#547CE8"/><stop offset="72%" stop-color="#9B72CB"/><stop offset="100%" stop-color="#D96570"/></linearGradient></defs><path fill="url(#gemini-real-grad)" d="M12 1.5c.45 4.95 4.55 9.05 9.5 9.5-4.95.45-9.05 4.55-9.5 9.5-.45-4.95-4.55-9.05-9.5-9.5 4.95-.45 9.05-4.55 9.5-9.5z"/></svg></span>';
 
         function setAiTutorMode(mode) {
             playStepCue();
-            currentAiTutorMode = mode === 'exam_practice' ? 'exam_practice' : 'tutor';
+            currentAiTutorMode = mode === 'exam_notes' ? 'exam_notes' : 'tutor';
             refreshAiTutorModalContent();
         }
 
@@ -1790,11 +1789,36 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         }
 
         let aiStudioTask = null;
-        let aiStudioMode = 'exam_practice';
+        let aiStudioMode = 'tutor';
+
+        function launchAiForTaskId(taskId) {
+            const task = appState?.plan?.flatMap(day => day.tasks || []).find(item => item.id === taskId);
+            if (!task) {
+                goToAiStudioView(null, 'tutor');
+                return;
+            }
+            goToAiStudioView({
+                subject: task.subject,
+                chapterTitle: task.chapterTitle || task.chapterName || task.title || 'Chapter 1',
+                grade: task.grade || appState?.grade || '+2',
+                part: task.part || 'Full Chapter Coverage',
+                totalParts: task.totalParts,
+                topicTitle: task.topicTitle,
+            }, 'tutor');
+        }
+
+        function launchAiForSyllabusChapter(subject, chapterName, grade) {
+            goToAiStudioView({
+                subject,
+                chapterTitle: chapterName,
+                grade: grade || appState?.grade || '+2',
+                part: 'Full Chapter Coverage',
+            }, 'tutor');
+        }
 
         function setAiStudioMode(mode) {
             playStepCue();
-            aiStudioMode = mode === 'tutor' ? 'tutor' : 'exam_practice';
+            aiStudioMode = mode === 'exam_notes' ? 'exam_notes' : 'tutor';
             renderApp();
         }
 
@@ -2045,31 +2069,36 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             });
             [mobToday, mobPlan, mobSyl, mobAi].forEach(b => {
                 if (b) {
-                    b.classList.remove('text-blue-600', 'text-[#1B5E43]', 'dark:text-[#52B788]');
-                    b.classList.add('text-[#6E726A]', 'dark:text-[#918D83]');
+                    b.classList.remove('is-active', 'font-bold', 'text-slate-400', 'text-blue-600', 'text-[#1B5E43]', 'dark:text-[#52B788]');
+                    b.classList.add('font-semibold', 'text-[#6E726A]', 'dark:text-[#918D83]');
+                    b.removeAttribute('aria-current');
                 }
             });
 
             if (currentView === 'today') {
                 todayBtn?.classList.remove('text-[#474B45]', 'dark:text-[#C4C0B6]');
                 todayBtn?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]', 'bg-[#FFFFFF]', 'dark:bg-[#222521]', 'shadow-xs');
-                mobToday?.classList.remove('text-[#6E726A]', 'dark:text-[#918D83]');
-                mobToday?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]');
+                mobToday?.classList.remove('font-semibold', 'text-[#6E726A]', 'dark:text-[#918D83]');
+                mobToday?.classList.add('is-active', 'font-bold', 'text-[#1B5E43]', 'dark:text-[#52B788]');
+                mobToday?.setAttribute('aria-current', 'page');
             } else if (currentView === 'plan') {
                 planBtn?.classList.remove('text-[#474B45]', 'dark:text-[#C4C0B6]');
                 planBtn?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]', 'bg-[#FFFFFF]', 'dark:bg-[#222521]', 'shadow-xs');
-                mobPlan?.classList.remove('text-[#6E726A]', 'dark:text-[#918D83]');
-                mobPlan?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]');
+                mobPlan?.classList.remove('font-semibold', 'text-[#6E726A]', 'dark:text-[#918D83]');
+                mobPlan?.classList.add('is-active', 'font-bold', 'text-[#1B5E43]', 'dark:text-[#52B788]');
+                mobPlan?.setAttribute('aria-current', 'page');
             } else if (currentView === 'syllabus') {
                 sylBtn?.classList.remove('text-[#474B45]', 'dark:text-[#C4C0B6]');
                 sylBtn?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]', 'bg-[#FFFFFF]', 'dark:bg-[#222521]', 'shadow-xs');
-                mobSyl?.classList.remove('text-[#6E726A]', 'dark:text-[#918D83]');
-                mobSyl?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]');
+                mobSyl?.classList.remove('font-semibold', 'text-[#6E726A]', 'dark:text-[#918D83]');
+                mobSyl?.classList.add('is-active', 'font-bold', 'text-[#1B5E43]', 'dark:text-[#52B788]');
+                mobSyl?.setAttribute('aria-current', 'page');
             } else if (currentView === 'ai') {
                 aiBtn?.classList.remove('text-[#474B45]', 'dark:text-[#C4C0B6]');
                 aiBtn?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]', 'bg-[#FFFFFF]', 'dark:bg-[#222521]', 'shadow-xs');
-                mobAi?.classList.remove('text-[#6E726A]', 'dark:text-[#918D83]');
-                mobAi?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]');
+                mobAi?.classList.remove('font-semibold', 'text-[#6E726A]', 'dark:text-[#918D83]');
+                mobAi?.classList.add('is-active', 'font-bold', 'text-[#1B5E43]', 'dark:text-[#52B788]');
+                mobAi?.setAttribute('aria-current', 'page');
             }
         }
 
@@ -5028,7 +5057,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         ${todayGroups.map(group => {
                             const task = group.primaryTask;
                             const key = encodeURIComponent(String(task.id));
-                            const handbookUrl = getHandbookUrl(task, appState);
                             const scopeLabel = group.isMultiTask ? formatCompressedGroupScope(group, isML) : '';
                             const mins = group.totalMinutes || task.estimatedMinutes || 0;
                             const topicDisplay = group.isMultiTask ? formatGroupTopicSummary(group, isML) : formatTaskTopicTitle(task);
@@ -5038,15 +5066,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                     <div class="daily-task-meta"><span>${escapeStudyText(task.subject)}</span>${task.grade ? `<span>${escapeStudyText(task.grade)}${task.term ? ` · Term ${escapeStudyText(task.term)}` : ''}</span>` : ''}${scopeLabel ? `<span class="daily-scope-badge ${group.isFullChapter ? 'is-full' : ''}">${escapeStudyText(scopeLabel)}</span>` : ''}${mins ? `<span>${escapeStudyText(mins)} min</span>` : ''}${group.completed ? `<span class="daily-done-label">${isML ? 'പൂർത്തിയായി' : 'Completed'}</span>` : ''}</div>
                                     <h3 id="task-${key}">${escapeStudyText(getTaskChapterTitle(task))}</h3>
                                     <p class="daily-topic">${escapeStudyText(topicDisplay)}</p>
-                                    ${handbookUrl ? `<div class="daily-task-actions"><a href="${handbookUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="daily-notes-btn" title="${isML ? 'ഹാൻഡ്ബുക്ക് / നോട്ട്സ് കാണുക' : 'Open chapter study notes (PDF)'}">📖 Notes</a></div>` : ''}
-                                    <div class="flex flex-wrap items-center gap-2 mt-2">
-                                        <button type="button" data-study-tutor="${escapeStudyText(task.id)}" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#E7ECF3] hover:bg-[#D7E2F0] dark:bg-[#2F486D]/30 dark:hover:bg-[#2F486D]/50 text-[#2F486D] dark:text-[#8BA7CE] text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
-                                            ✨ ${isML ? 'AI ട്യൂട്ടർ' : 'AI Study Tutor'}
-                                        </button>
-                                        <button type="button" data-study-quiz="${escapeStudyText(task.id)}" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#E4EFE9] hover:bg-[#D2E6DB] dark:bg-[#1B5E43]/30 dark:hover:bg-[#1B5E43]/50 text-[#1B5E43] dark:text-[#52B788] text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
-                                            🎯 ${isML ? '1-ഹിറ്റ് ഫുൾ-മാർക്ക് ക്വിസ്' : '1-Hit Full-Marks Quiz'}
-                                        </button>
-                                    </div>
+                                    ${getTaskDeepLinksHtml(task)}
                                 </div>
                                 <button type="button" class="daily-toggle" data-study-task="${escapeStudyText(group.actionTaskId)}" ${group.isMultiTask ? `data-study-tasks="${escapeStudyText(groupIdsCsv)}"` : ''} aria-pressed="${!!group.completed}" aria-describedby="task-${key}">${group.completed ? (isML ? 'തിരിച്ചെടുക്കുക' : 'Undo') : (isML ? 'പൂർത്തിയായി' : 'Mark done')}</button>
                             </li>`;
@@ -5130,10 +5150,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             <div id="exam-practice-section" class="pt-3 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-2.5">
                                 <div class="flex items-center justify-between flex-wrap gap-1">
                                     <span class="text-xs font-mono font-bold uppercase tracking-wider text-[#1B5E43] dark:text-[#52B788]">
-                                        🎯 ${isML ? 'One-Hit Exam Practice (1-മാർക്ക് + ബോർഡ് ചോദ്യാവലി)' : 'One-Hit Exam Practice (1-Word + Board Questions → Full Marks)'}
-                                    </span>
-                                    <span class="text-[11px] text-[#6E726A] dark:text-[#918D83]">
-                                        ${isML ? 'ChatGPT & Gemini' : '1-Click Launch · ChatGPT & Gemini'}
+                                        ✨ ${isML ? 'AI ടൈംടേബിൾ സ്റ്റഡി കോച്ച്' : 'AI Study Coach · GPT-6 & Gemini 4 Hydrogen'}
                                     </span>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -5144,17 +5161,14 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                         ${practiceChaps.map(ch => `<option value="${escapeStudyText(ch.chapId)}">Ch ${ch.chapNumber}: ${escapeStudyText(ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, '').replace(/^\d+\.\s*/, ''))}</option>`).join('')}
                                     </select>
                                 </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                    <button type="button" onclick="launchDirectExamPractice('chatgpt')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#10A37F] hover:bg-[#0D8A6A] text-white text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shadow-xs">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <button type="button" onclick="launchDirectExamPractice('chatgpt')" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#10A37F] hover:bg-[#0D8A6A] text-white text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shadow-xs">
                                         ${CHATGPT_LOGO_SVG}
-                                        <span>${isML ? 'ChatGPT-ൽ ക്വിസ്' : '1-Hit ChatGPT Quiz'}</span>
+                                        <span>${isML ? 'ChatGPT-ൽ പഠിക്കുക' : 'Learn in ChatGPT (GPT-6)'}</span>
                                     </button>
-                                    <button type="button" onclick="launchDirectExamPractice('gemini')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#155CC0] text-white text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shadow-xs">
+                                    <button type="button" onclick="launchDirectExamPractice('gemini')" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#155CC0] text-white text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shadow-xs">
                                         ${GEMINI_LOGO_SVG}
-                                        <span>${isML ? 'Gemini-ൽ ക്വിസ്' : '1-Hit Gemini Quiz'}</span>
-                                    </button>
-                                    <button type="button" id="btn-launch-exam-practice" onclick="goToAiStudioView(null, 'exam_practice')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#EDE8DC] hover:bg-[#D9D2C3] dark:bg-[#222521] dark:hover:bg-[#31342E] text-[#181B18] dark:text-[#EFECE4] border border-[#D9D2C3] dark:border-[#31342E] text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
-                                        <span>✨ ${isML ? 'AI വർക്ക്‌സ്‌പേസ് തുറക്കുക' : 'Open Full AI Tab'}</span>
+                                        <span>${isML ? 'Gemini-ൽ പഠിക്കുക' : 'Learn in Gemini 4 Hydrogen'}</span>
                                     </button>
                                 </div>
                             </div>
@@ -5172,7 +5186,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             <div class="pending-list">
                                 ${overdueGroups.map(group => {
                                     const task = group.primaryTask;
-                                    const pendingHandbookUrl = getHandbookUrl(task, appState);
                                     const scopeLabel = group.chapterKey ? formatCompressedGroupScope(group, isML) : '';
                                     const dateSpan = formatPendingDateSpan(group.dates, daily.yesterdayDate, isML);
                                     const mins = group.totalMinutes || task.estimatedMinutes || 0;
@@ -5195,7 +5208,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                                 </div>
                                                 <p class="pending-chapter-title">${escapeStudyText(getTaskChapterTitle(task))}</p>
                                                 <small class="pending-topic-summary">${escapeStudyText(topicDisplay)}</small>
-                                                ${pendingHandbookUrl ? `<div><a href="${pendingHandbookUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="daily-notes-btn" style="margin-top: 6px; padding: 2px 10px; font-size: 11px;" title="${isML ? 'ഹാൻഡ്ബുക്ക് / നോട്ട്സ് കാണുക' : 'Open chapter study notes (PDF)'}">📖 Notes</a></div>` : ''}
+                                                ${getTaskDeepLinksHtml(task)}
                                             </div>
                                             <button type="button" data-pending-task="${escapeStudyText(group.actionTaskId)}" ${group.isMultiTask ? `data-pending-tasks="${escapeStudyText(groupIdsCsv)}"` : ''}>${escapeStudyText(btnLabel)}</button>
                                         </div>
@@ -5274,19 +5287,20 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 const activeSubject = aiStudioTask?.subject || streamSubjects[0] || 'Physics';
                 const subjectChaps = [...new Map(activeSyllabus.filter(c => c.subject === activeSubject).map(c => [c.chapId, c])).values()];
                 const activeChapterName = aiStudioTask?.chapterTitle || subjectChaps[0]?.chapterName || 'Chapter 1';
-                const payload = getAiStudioPayload();
-                const isPractice = aiStudioMode === 'exam_practice';
+                const isNotesMode = aiStudioMode === 'exam_notes';
+                const timetablePicks = (appState?.plan || [])
+                    .flatMap(d => (d.tasks || []).map(t => ({ ...t, planDate: d.date })))
+                    .filter(t => !t.completed)
+                    .slice(0, 4);
 
                 container.innerHTML = `
-                    <section id="ai-studio-view" class="max-w-3xl mx-auto bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-5 sm:p-8 border border-[#D9D2C3] dark:border-[#31342E] shadow-xs space-y-6 animate-fade-in-up" aria-label="1-Click AI Study Coach">
+                    <section id="ai-studio-view" class="max-w-3xl mx-auto bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-5 sm:p-8 border border-[#D9D2C3] dark:border-[#31342E] shadow-xs space-y-5 animate-fade-in-up" aria-label="1-Click AI Study Coach">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-11 h-11 rounded-2xl bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] flex items-center justify-center shrink-0">
-                                    ${GEMINI_LOGO_SVG}
-                                </div>
+                                ${GEMINI_LOGO_SVG}
                                 <div class="min-w-0">
-                                    <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#181B18] dark:text-[#EFECE4]">1-Click AI Study Coach</h2>
-                                    <p class="text-xs sm:text-sm text-[#6E726A] dark:text-[#918D83]">${escapeStudyText(`${ctx.grade} ${ctx.streamLabel}`)} · Personalized prompt engineered for GPT-6 &amp; Gemini 4 Hydrogen</p>
+                                    <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#181B18] dark:text-[#EFECE4]">AI Study Coach</h2>
+                                    <p class="text-xs sm:text-sm text-[#6E726A] dark:text-[#918D83]">${escapeStudyText(`${ctx.grade} ${ctx.streamLabel}`)} · Calibrated for GPT-6 &amp; Gemini 4 Hydrogen</p>
                                 </div>
                             </div>
                             <span class="px-3 py-1 rounded-full bg-[#E4EFE9] dark:bg-[#1B5E43]/30 border border-[#9DC3B2] text-[11px] font-mono font-bold text-[#1B5E43] dark:text-[#52B788]">
@@ -5294,13 +5308,25 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             </span>
                         </div>
 
-                        <!-- Mode Switcher -->
-                        <div class="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-[#EDE8DC] dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E]">
-                            <button type="button" onclick="setAiStudioMode('exam_practice')" class="min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${isPractice ? 'bg-[#FFFFFF] dark:bg-[#222521] text-[#1B5E43] dark:text-[#52B788] shadow-xs' : 'text-[#474B45] dark:text-[#C4C0B6]'}">
-                                🎯 1-Hit Full-Marks Quiz
+                        ${timetablePicks.length ? `
+                            <div class="space-y-2">
+                                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6E726A] dark:text-[#918D83] block">Up Next in Your Timetable</span>
+                                <div class="flex flex-wrap gap-2">
+                                    ${timetablePicks.map(t => {
+                                        const isActiveChip = (aiStudioTask?.chapterTitle || '') === (t.chapterTitle || t.chapterName) && activeSubject === t.subject;
+                                        return `<button type="button" onclick="launchAiForTaskId('${escapeStudyText(t.id)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${isActiveChip ? 'bg-[#1B5E43] text-white border-[#1B5E43]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#181B18] dark:text-[#EFECE4] border-[#D9D2C3] dark:border-[#31342E] hover:border-[#1B5E43]'}">${escapeStudyText(t.subject)}: ${escapeStudyText((t.chapterTitle || t.chapterName || '').replace(/^Chapter\s+\d+:\s*/i, ''))}</button>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <!-- Study Mode Switcher (Teaches First by Default) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-[#EDE8DC] dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E]">
+                            <button type="button" onclick="setAiStudioMode('tutor')" class="min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${!isNotesMode ? 'bg-[#FFFFFF] dark:bg-[#222521] text-[#1B5E43] dark:text-[#52B788] shadow-xs' : 'text-[#474B45] dark:text-[#C4C0B6]'}">
+                                📚 Learn &amp; Master Chapter
                             </button>
-                            <button type="button" onclick="setAiStudioMode('tutor')" class="min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${!isPractice ? 'bg-[#FFFFFF] dark:bg-[#222521] text-[#2F486D] dark:text-[#8BA7CE] shadow-xs' : 'text-[#474B45] dark:text-[#C4C0B6]'}">
-                                ✨ Socratic Study Tutor
+                            <button type="button" onclick="setAiStudioMode('exam_notes')" class="min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${isNotesMode ? 'bg-[#FFFFFF] dark:bg-[#222521] text-[#2F486D] dark:text-[#8BA7CE] shadow-xs' : 'text-[#474B45] dark:text-[#C4C0B6]'}">
+                                📝 Board Exam Notes &amp; Important Qs
                             </button>
                         </div>
 
@@ -5334,7 +5360,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
                         <!-- Live Plan Context Strip -->
                         <div class="p-3.5 rounded-2xl bg-[#EDE8DC]/60 dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E] text-xs text-center text-[#474B45] dark:text-[#C4C0B6]">
-                            <span>Plan context included: ${ctx.progressPct !== null ? `${ctx.progressPct}% syllabus complete · ` : ''}${ctx.dailyHours}h/day${ctx.overdueCount > 0 ? ` · ${ctx.overdueCount} catch-up pending` : ' · On track'}</span>
+                            <span>Plan context included: ${ctx.progressPct !== null ? `${ctx.progressPct}% syllabus complete · ` : ''}${ctx.overdueCount > 0 ? `${ctx.overdueCount} catch-up pending` : 'On track'}</span>
                         </div>
                     </section>
                 `;
@@ -5630,8 +5656,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                         }
                                     }
 
-                                    const handbookUrl = getHandbookUrl(ch, { grade: activeSyllabusGrade, stream: userStream });
-
                                     return `
                                         <div class="p-3 rounded-xl border ${isAllDone ? 'bg-[#E4EFE9] border-[#9DC3B2] dark:bg-[rgba(82,183,136,0.14)] dark:border-[rgba(82,183,136,0.3)]' : 'bg-[#FFFFFF] border-[#D9D2C3] dark:bg-[#222521] dark:border-[#31342E]'} flex items-start gap-2.5 text-xs transition hover:border-[#1B5E43] dark:hover:border-[#52B788]">
                                             <div class="w-6 h-6 rounded-lg ${isAllDone ? 'bg-[#1B5E43] text-white dark:bg-[#52B788] dark:text-[#141513]' : 'bg-[#EDE8DC] dark:bg-[#181A17] text-[#1B5E43] dark:text-[#52B788]'} flex items-center justify-center shrink-0 mt-0.5 text-xs font-mono font-bold">
@@ -5644,11 +5668,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                                         <span class="text-[10px] font-mono font-bold text-[#6E726A] dark:text-[#918D83] bg-[#EDE8DC] dark:bg-[#181A17] px-1.5 py-0.5 rounded">Term ${ch.term}</span>
                                                         ${isAllDone ? `<span class="text-[10px] font-mono font-bold text-[#1B5E43] dark:text-[#52B788]">${isML ? ML_I18N.syllabus.mastered : 'Mastered'}</span>` : ''}
                                                     </div>
-                                                    ${handbookUrl ? `
-                                                        <a href="${handbookUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="syllabus-notes-btn" title="${isML ? 'ഹാൻഡ്ബുക്ക് / നോട്ട്സ് കാണുക' : 'Open chapter study notes (PDF)'}">
-                                                            📖 Notes
-                                                        </a>
-                                                    ` : ''}
+                                                    <button type="button" onclick="event.stopPropagation(); launchAiForSyllabusChapter('${escapeStudyText(ch.subject)}', '${escapeStudyText(ch.chapterName)}', '${escapeStudyText(activeSyllabusGrade)}')" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#E4EFE9] hover:bg-[#D2E6DB] dark:bg-[#1B5E43]/30 dark:hover:bg-[#1B5E43]/50 text-[#1B5E43] dark:text-[#52B788] border border-[#9DC3B2]/70 dark:border-[#52B788]/30 transition active:scale-95 cursor-pointer" title="${isML ? 'AI കോച്ചിൽ പഠിക്കുക' : 'Learn this chapter in AI Coach'}">
+                                                        ✨ Launch AI
+                                                    </button>
                                                 </div>
                                             </div>
                                         </div>
@@ -6645,6 +6667,8 @@ if (typeof window !== 'undefined') {
         setAiStudioSubject,
         setAiStudioChapter,
         launchAiStudioProvider,
+        launchAiForTaskId,
+        launchAiForSyllabusChapter,
         copyAiStudioPrompt,
         playAiLaunchCue,
         playStepCue,
