@@ -1360,14 +1360,15 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         function getShareSummaryText() {
             const stats = (typeof getOverallStats === 'function' && appState?.plan?.length > 0) ? getOverallStats() : null;
             const streak = typeof getActiveStreak === 'function' ? getActiveStreak() : 0;
+            const gradeLabel = appState?.grade === '+1' ? 'Plus One (+1)' : 'Plus Two (+2)';
             if (stats && stats.totalCount > 0) {
-                return `📚 HSS Planner — Kerala DHSE Study Planner\n🎯 My Progress: ${stats.percentage}% completed (${stats.completedCount}/${stats.totalCount} tasks)\n🔥 Study Streak: ${streak} days\nPlan your Plus One & Plus Two timetable with built-in revision buffer:`;
+                return `🎓 HSS Planner — Kerala ${gradeLabel} Study & AI Exam Coach\n📊 Progress: ${stats.percentage}% (${stats.completedCount}/${stats.totalCount} tasks) • 🔥 ${streak}-day streak\n✨ Includes Official 2026–27 DHSE Timetables + ChatGPT & Gemini 1-Hit Full-Marks Quiz:`;
             }
-            return 'HSS Planner: Free intelligent daily study planner for Kerala DHSE Plus One (+1) & Plus Two (+2) students with built-in revision buffer. Set your target date and generate your personalized daily study plan:';
+            return '🎓 HSS Planner — Free Kerala +1 & +2 Study Timetable & AI Full-Marks Coach\n📅 Official 2026–27 DHSE Exam Dates · ✅ Skip Completed Chapters · ✨ ChatGPT & Gemini 1-Hit Chapter Quiz\nBuild your personalized plan in 3 quick steps:';
         }
 
         function shareApp() {
-            const shareTitle = 'HSS Planner — Kerala DHSE Study Planner';
+            const shareTitle = 'HSS Planner — Kerala +1 & +2 Study & AI Exam Coach';
             const shareText = getShareSummaryText();
             const shareUrl = 'https://hss-planner.web.app/';
 
