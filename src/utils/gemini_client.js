@@ -1,17 +1,11 @@
 /**
  * HSS Planner - Direct Google Gemini API Client & Web Launch Helper
- * Connects browser sessions directly to modern Google Gemini (Gemini 3.8 Flash primary,
- * with automatic fallback to Gemini 3.6 Flash / gemini-flash-latest)
+ * Connects browser sessions directly to Google Gemini (gemini-2.5-flash)
  * using the student's own Google AI Studio API key stored locally.
  */
 
 export const GEMINI_API_KEY_STORAGE_KEY = 'hss_gemini_api_key';
-export const GEMINI_DEFAULT_MODEL = 'gemini-3.8-flash';
-export const GEMINI_MODEL_CANDIDATES = Object.freeze([
-  'gemini-3.8-flash',
-  'gemini-3.6-flash',
-  'gemini-flash-latest',
-]);
+export const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
 export const GEMINI_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 export const GEMINI_WEB_APP_URL = 'https://gemini.google.com/app';
 export const GEMINI_AI_STUDIO_KEY_URL = 'https://aistudio.google.com/apikey';
@@ -83,35 +77,10 @@ export async function callGeminiChat({
     throw new Error('At least one message is required for Gemini chat.');
   }
 
-  const contents = messages.map(msg => {
-    const parts = [];
-    if (Array.isArray(msg.attachments)) {
-      for (const att of msg.attachments) {
-        if (att?.kind === 'inline' && att.base64 && att.mimeType) {
-          parts.push({
-            inlineData: {
-              mimeType: att.mimeType,
-              data: att.base64,
-            },
-          });
-        } else if (att?.kind === 'text' && att.textContent) {
-          parts.push({
-            text: `[Attached Study Source: ${att.name || 'notes.txt'}]\n${att.textContent}`,
-          });
-        }
-      }
-    }
-    if (msg.text && String(msg.text).trim().length > 0) {
-      parts.push({ text: String(msg.text) });
-    }
-    if (parts.length === 0) {
-      parts.push({ text: 'Please analyze the attached study material.' });
-    }
-    return {
-      role: msg.role === 'model' ? 'model' : 'user',
-      parts,
-    };
-  });
+  const contents = messages.map(msg => ({
+    role: msg.role === 'model' ? 'model' : 'user',
+    parts: [{ text: String(msg.text || '') }],
+  }));
 
   const payload = {
     contents,
@@ -127,37 +96,17 @@ export async function callGeminiChat({
     };
   }
 
-  const candidateModels = model && model !== GEMINI_DEFAULT_MODEL
-    ? [model, ...GEMINI_MODEL_CANDIDATES.filter(m => m !== model)]
-    : [...GEMINI_MODEL_CANDIDATES];
+  const endpoint = `${GEMINI_API_BASE_URL}/${encodeURIComponent(model)}:generateContent`;
+  const response = await fetchImpl(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': key,
+    },
+    body: JSON.stringify(payload),
+  });
 
-  let lastError = null;
-
-  for (const activeModel of candidateModels) {
-    const endpoint = `${GEMINI_API_BASE_URL}/${encodeURIComponent(activeModel)}:generateContent`;
-    const response = await fetchImpl(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': key,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (response.ok) {
-      const data = await response.json();
-      const parts = data?.candidates?.[0]?.content?.parts;
-      const text = Array.isArray(parts)
-        ? parts.map(part => part?.text || '').join('').trim()
-        : '';
-
-      if (!text) {
-        throw new Error('Gemini returned an empty response. Please try again.');
-      }
-
-      return { text, model: activeModel };
-    }
-
+  if (!response.ok) {
     let errDetail = '';
     try {
       const errJson = await response.json();
@@ -165,22 +114,24 @@ export async function callGeminiChat({
     } catch {
       // Ignore parse failure
     }
-
-    if (response.status === 401 || response.status === 403 || (response.status === 400 && /api key/i.test(errDetail))) {
+    if (response.status === 400 || response.status === 401 || response.status === 403) {
       throw new Error(errDetail || 'Invalid or unauthorized Gemini API key. Check your key in Google AI Studio.');
     }
-
-    // Retry next candidate model if current model is unavailable (404) or rate-limited (429)
-    if (response.status === 404 || response.status === 429) {
-      const err = new Error(errDetail || `Gemini API ${response.status === 429 ? 'rate limit reached' : 'model unavailable'} (${activeModel}).`);
-      err.status = response.status;
-      err.isRateLimit = response.status === 429 || /quota|rate/i.test(errDetail);
-      lastError = err;
-      continue;
+    if (response.status === 429) {
+      throw new Error(errDetail || 'Gemini API rate limit reached. Wait a moment and try again.');
     }
-
     throw new Error(errDetail || `Gemini API error (HTTP ${response.status}).`);
   }
 
-  throw lastError || new Error('Gemini API is currently unavailable. Please try again shortly.');
+  const data = await response.json();
+  const parts = data?.candidates?.[0]?.content?.parts;
+  const text = Array.isArray(parts)
+    ? parts.map(part => part?.text || '').join('').trim()
+    : '';
+
+  if (!text) {
+    throw new Error('Gemini returned an empty response. Please try again.');
+  }
+
+  return { text, model };
 }

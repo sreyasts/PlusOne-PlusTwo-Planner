@@ -103,21 +103,23 @@ body.is-setting-up #mobile-nav { display: none; }
 .daily-empty > button { margin-top: 14px; }
 .daily-toggle:focus-visible, .daily-resources summary:focus-visible, .daily-resources button:focus-visible { outline: 3px solid #1B5E43; outline-offset: 3px; }
 
-/* Dark Overrides for Daily Board */
-html.dark .daily-board { background: #1B1D1A; border-color: #31342E; }
-html.dark .daily-task { border-color: #31342E; background: #1B1D1A; }
-html.dark .daily-task h3 { color: #EFECE4; }
-html.dark .daily-topic { color: #C4C0B6; }
-html.dark .daily-task-meta, html.dark .daily-resources summary { color: #918D83; }
-html.dark .daily-task-meta > span:first-child, html.dark .daily-resources button, html.dark .daily-empty button:not([class*="bg-"]) { color: #52B788; }
-html.dark .daily-toggle[aria-pressed="true"] { border-color: #31342E; color: #C4C0B6; }
-html.dark .daily-done-label { color: #52B788; }
-html.dark .daily-finished { background: rgba(82, 183, 136, 0.16); color: #52B788; border-color: rgba(82, 183, 136, 0.35); }
-html.dark .daily-advisory { background: rgba(223, 172, 84, 0.16); color: #DFAC54; border-color: rgba(223, 172, 84, 0.35); }
+/* Dark Overrides for Daily Board — Warm Study-Lamp Charcoal with Crisp Surface Hierarchy */
+html.dark .daily-board { background: #1A1D1A; border-color: #2D322C; box-shadow: inset 0 1px 0 rgba(255, 252, 244, 0.04), 0 4px 16px rgba(0, 0, 0, 0.28); }
+html.dark .daily-task { border-color: #2D322C; background: #1A1D1A; }
+html.dark .daily-task h3 { color: #F2EFE7; }
+html.dark .daily-topic { color: #C6C2B7; }
+html.dark .daily-task-meta, html.dark .daily-resources summary { color: #969288; }
+html.dark .daily-task-meta > span:first-child, html.dark .daily-resources button, html.dark .daily-empty button:not([class*="bg-"]) { color: #67BC92; }
+html.dark .daily-toggle { background: #226B4D; border-color: #2E8561; color: #F7F5EE; }
+html.dark .daily-toggle:hover { background: #297D5A; }
+html.dark .daily-toggle[aria-pressed="true"] { border-color: #383E36; color: #C6C2B7; background: #232722; }
+html.dark .daily-done-label { color: #67BC92; }
+html.dark .daily-finished { background: rgba(46, 133, 97, 0.14); color: #7CC8A2; border-color: rgba(103, 188, 146, 0.28); }
+html.dark .daily-advisory { background: rgba(201, 148, 62, 0.13); color: #E4B76A; border-color: rgba(228, 183, 106, 0.28); }
 html.dark .daily-notes-btn {
-    background: rgba(82, 183, 136, 0.14);
-    color: #52B788;
-    border-color: rgba(82, 183, 136, 0.32);
+    background: #232722;
+    color: #7CC8A2;
+    border-color: #383E36;
 }
 html.dark .daily-notes-btn:hover {
     background: rgba(82, 183, 136, 0.25);
@@ -604,73 +606,96 @@ html:not(.dark) #toast-content {
 
 /* ==========================================================================
    WARM STUDY-LAMP CHARCOAL DARK MODE THEME
-   Engineered for Kerala students: warm paper charcoal, ivory text, zero blue glare
+   Engineered for Kerala students: warm paper charcoal, ivory text, zero neon glare
    ========================================================================== */
 html.dark {
     color-scheme: dark;
 }
 html.dark body {
-    background-color: #141513 !important;
-    color: #EFECE4 !important;
+    background-color: #111311 !important;
+    color: #F2EFE7 !important;
 }
 html.dark header {
-    background-color: rgba(27, 29, 26, 0.94) !important;
-    border-color: #31342E !important;
+    background-color: rgba(24, 27, 24, 0.94) !important;
+    border-color: #2D322C !important;
     backdrop-filter: blur(12px) !important;
     -webkit-backdrop-filter: blur(12px) !important;
 }
 html.dark #mobile-nav {
-    background-color: rgba(27, 29, 26, 0.96) !important;
-    border-color: #31342E !important;
+    background-color: rgba(24, 27, 24, 0.96) !important;
+    border-color: #2D322C !important;
     backdrop-filter: blur(12px) !important;
     -webkit-backdrop-filter: blur(12px) !important;
 }
 html.dark #nav-desktop-tabs {
-    background-color: #181A17 !important;
-    border: 1px solid #31342E !important;
-    color: #918D83 !important;
+    background-color: #181B18 !important;
+    border: 1px solid #2D322C !important;
+    color: #969288 !important;
 }
 html.dark #nav-desktop-tabs button.text-blue-600,
+html.dark #nav-desktop-tabs button.text-\[\#1B5E43\],
 html.dark #nav-desktop-tabs button.text-\[\#52B788\] {
-    background-color: #222521 !important;
-    color: #52B788 !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+    background-color: #252924 !important;
+    color: #7CC8A2 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 252, 244, 0.06), 0 1px 3px rgba(0, 0, 0, 0.45) !important;
 }
-html.dark #nav-desktop-tabs button:not(.text-blue-600):not(.text-\[\#52B788\]) {
-    color: #918D83 !important;
+html.dark #nav-desktop-tabs button:not(.text-blue-600):not(.text-\[\#1B5E43\]):not(.text-\[\#52B788\]) {
+    color: #969288 !important;
 }
-html.dark #nav-desktop-tabs button:not(.text-blue-600):not(.text-\[\#52B788\]):hover {
-    color: #EFECE4 !important;
+html.dark #nav-desktop-tabs button:not(.text-blue-600):not(.text-\[\#1B5E43\]):not(.text-\[\#52B788\]):hover {
+    color: #F2EFE7 !important;
 }
 html.dark #date-display {
-    background-color: #181A17 !important;
-    border-color: #31342E !important;
-    color: #918D83 !important;
+    background-color: #1A1D1A !important;
+    border-color: #2D322C !important;
+    color: #969288 !important;
 }
 
-/* Surfaces & Elevation in Dark Mode */
+/* Surfaces & Elevation in Dark Mode (3 distinct tiers: #111311 -> #1A1D1A -> #232722) */
 html.dark .bg-white {
-    background-color: #1B1D1A !important;
-    border-color: #31342E !important;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3) !important;
-    color: #EFECE4 !important;
+    background-color: #1A1D1A !important;
+    border-color: #2D322C !important;
+    box-shadow: inset 0 1px 0 rgba(255, 252, 244, 0.04), 0 4px 14px rgba(0, 0, 0, 0.32) !important;
+    color: #F2EFE7 !important;
 }
 html.dark .bg-slate-50,
 html.dark .bg-slate-50\/40,
 html.dark .bg-slate-50\/50,
 html.dark .bg-slate-50\/70,
 html.dark .bg-slate-50\/80 {
-    background-color: #181A17 !important;
-    border-color: #31342E !important;
+    background-color: #1A1D1A !important;
+    border-color: #2D322C !important;
 }
 html.dark .bg-slate-100 {
-    background-color: #222521 !important;
-    border-color: #31342E !important;
+    background-color: #232722 !important;
+    border-color: #383E36 !important;
 }
 html.dark .bg-slate-200,
 html.dark .bg-slate-200\/80 {
-    background-color: #31342E !important;
-    border-color: #454940 !important;
+    background-color: #2D322C !important;
+    border-color: #3E453D !important;
+}
+
+/* Ledger Surface Polish for AI Spotlight, Intro Hero & Prompt Well (Both Modes) */
+html:not(.dark) #setup-intro-hero,
+html:not(.dark) #setup-wizard-card,
+html:not(.dark) #today-ai-spotlight {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 3px rgba(24, 27, 24, 0.05) !important;
+}
+html.dark #setup-intro-hero,
+html.dark #setup-wizard-card,
+html.dark #today-ai-spotlight {
+    background-color: #1A1D1A !important;
+    border-color: #323931 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 252, 244, 0.05), 0 6px 20px rgba(0, 0, 0, 0.34) !important;
+}
+html.dark #exam-practice-section {
+    border-color: #2D322C !important;
+}
+html.dark #ai-tutor-prompt-preview {
+    background-color: #111311 !important;
+    border-color: #383E36 !important;
+    color: #E5E1D6 !important;
 }
 
 /* Task Cards in Dark Mode */
@@ -696,35 +721,27 @@ html.dark .task-text-content.line-through {
     color: #6E726A !important;
 }
 
-/* Checkbox in Dark Mode */
+/* Checkbox in Dark Mode — Crisp Tactile Ledger Check (no neon halo) */
 html.dark .task-checkbox {
-    background-color: #222521 !important;
-    border: 2px solid #31342E !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+    background-color: #232722 !important;
+    border: 2px solid #3E453D !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
 }
 html.dark .task-checkbox:hover {
-    border-color: #52B788 !important;
-    background-color: #181A17 !important;
+    border-color: #67BC92 !important;
+    background-color: #2A2F29 !important;
     transform: scale(1.06);
 }
 html.dark .task-checkbox.checked {
-    background: #52B788 !important;
-    border-color: #52B788 !important;
-    box-shadow: 0 0 12px rgba(82, 183, 136, 0.45) !important;
+    background: #2E8561 !important;
+    border-color: #67BC92 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
 }
 
-/* Next Suggested Pulse in Dark Mode */
+/* Next Suggested Highlight in Dark Mode — Clean Hairline Accent */
 html.dark .next-suggested-task {
-    border-color: #52B788 !important;
-    animation: darkPulseGlow 2.5s infinite !important;
-}
-@keyframes darkPulseGlow {
-    0%, 100% {
-        box-shadow: 0 0 0 2px rgba(82, 183, 136, 0.25), 0 0 12px rgba(82, 183, 136, 0.15) !important;
-    }
-    50% {
-        box-shadow: 0 0 0 4px rgba(82, 183, 136, 0.45), 0 0 20px rgba(82, 183, 136, 0.3) !important;
-    }
+    border-color: #4D9E78 !important;
+    box-shadow: 0 0 0 1px rgba(103, 188, 146, 0.25) !important;
 }
 
 /* Typography & Contrast in Dark Mode */
@@ -1007,6 +1024,12 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 :root {
     --sab: env(safe-area-inset-bottom, 0px);
     --sat: env(safe-area-inset-top, 0px);
+}
+html:not(.dark) {
+    background-color: #F6F3EC;
+}
+html.dark {
+    background-color: #141513;
 }
 header {
     padding-top: var(--sat);
