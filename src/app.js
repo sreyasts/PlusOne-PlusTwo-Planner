@@ -5109,73 +5109,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         </p>` : ''}
                     ${yesterdayPlan?.tasks.length ? `<p class="study-history">${isML ? 'ഇന്നലെ' : 'Yesterday'}: ${yesterdayPlan.tasks.filter(task => task.completed).length} / ${yesterdayPlan.tasks.length} ${isML ? 'പൂർത്തിയായി' : 'completed'}</p>` : ''}
 
-                    <!-- Main Section: AI Tutor Spotlight & One-Hit Exam Practice (Front of the App) -->
-                    ${(() => {
-                        const spotlightTask = orderedTasks[0] || appState.plan.flatMap(d => d.tasks || []).find(t => !t.completed) || appState.plan.flatMap(d => d.tasks || [])[0] || null;
-                        const streamSubjects = typeof getStreamSubjects === 'function' ? getStreamSubjects(appState.stream || 'cs', appState.grade || '+2') : ['Physics', 'Chemistry', 'Mathematics', 'Computer Science'];
-                        const activeGrade = appState.grade || '+2';
-                        const activeSyllabus = activeGrade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
-                        const defaultPracticeSubject = spotlightTask?.subject || streamSubjects[0] || 'Physics';
-                        const practiceChaps = [...new Map(activeSyllabus.filter(c => c.subject === defaultPracticeSubject).map(c => [c.chapId, c])).values()];
-                        return `
-                        <section id="today-ai-spotlight" class="mb-5 p-4 sm:p-5 rounded-3xl bg-[#FBF9F4] dark:bg-[#1B1D1A] border-2 border-[#9DC3B2] dark:border-[#52B788]/40 shadow-xs space-y-3" aria-label="AI Study Tutor & Exam Practice">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex items-center gap-2.5">
-                                    <div class="w-10 h-10 rounded-2xl bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] flex items-center justify-center shrink-0">
-                                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-                                    </div>
-                                    <div>
-                                        <h3 class="font-serif text-base sm:text-lg font-bold text-[#181B18] dark:text-[#EFECE4]">
-                                            ${isML ? 'AI സ്റ്റഡി ട്യൂട്ടർ & ഫുൾ-മാർക്ക് കോച്ച്' : 'AI Study Tutor & Full-Marks Coach'}
-                                        </h3>
-                                        <p class="text-xs text-[#474B45] dark:text-[#C4C0B6]">
-                                            ${isML ? 'ChatGPT & Gemini എന്നിവയിലൂടെ ഇന്നത്തെ പാഠം പഠിക്കുകയും 1-ഹിറ്റ് ക്വിസ് ചെയ്യുകയും ചെയ്യാം.' : 'Powered strictly for ChatGPT & Gemini — learn actively and get graded for full board marks.'}
-                                        </p>
-                                    </div>
-                                </div>
-                                ${spotlightTask ? `
-                                    <div class="flex flex-wrap gap-2">
-                                        <button type="button" data-study-tutor="${escapeStudyText(spotlightTask.id)}" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#2F486D] hover:bg-[#223550] text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs">
-                                            ${GEMINI_LOGO_SVG}
-                                            <span>${isML ? 'AI ട്യൂട്ടർ' : 'AI Study Tutor'}</span>
-                                        </button>
-                                        <button type="button" data-study-quiz="${escapeStudyText(spotlightTask.id)}" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs">
-                                            <span>🎯 ${isML ? '1-ഹിറ്റ് ചാപ്റ്റർ ക്വിസ്' : '1-Hit Full-Marks Quiz'}</span>
-                                        </button>
-                                    </div>
-                                ` : ''}
-                            </div>
-
-                            <!-- Separate One-Hit Exam Practice Questionnaire Section -->
-                            <div id="exam-practice-section" class="pt-3 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-2.5">
-                                <div class="flex items-center justify-between flex-wrap gap-1">
-                                    <span class="text-xs font-mono font-bold uppercase tracking-wider text-[#1B5E43] dark:text-[#52B788]">
-                                        ✨ ${isML ? 'AI ടൈംടേബിൾ സ്റ്റഡി കോച്ച്' : 'AI Study Coach · GPT-6 & Gemini 4 Hydrogen'}
-                                    </span>
-                                </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <select id="exam-practice-subject" onchange="updateExamPracticeChaptersDropdown()" class="min-h-[42px] px-3 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-bold text-[#181B18] dark:text-[#EFECE4] outline-none">
-                                        ${streamSubjects.map(sub => `<option value="${escapeStudyText(sub)}" ${sub === defaultPracticeSubject ? 'selected' : ''}>${escapeStudyText(sub)}</option>`).join('')}
-                                    </select>
-                                    <select id="exam-practice-chapter" class="min-h-[42px] px-3 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-semibold text-[#181B18] dark:text-[#EFECE4] outline-none">
-                                        ${practiceChaps.map(ch => `<option value="${escapeStudyText(ch.chapId)}">Ch ${ch.chapNumber}: ${escapeStudyText(ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, '').replace(/^\d+\.\s*/, ''))}</option>`).join('')}
-                                    </select>
-                                </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <button type="button" onclick="launchDirectExamPractice('chatgpt')" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#10A37F] hover:bg-[#0D8A6A] text-white text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shadow-xs">
-                                        ${CHATGPT_LOGO_SVG}
-                                        <span>${isML ? 'ChatGPT-ൽ പഠിക്കുക' : 'Learn in ChatGPT (GPT-6)'}</span>
-                                    </button>
-                                    <button type="button" onclick="launchDirectExamPractice('gemini')" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#155CC0] text-white text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shadow-xs">
-                                        ${GEMINI_LOGO_SVG}
-                                        <span>${isML ? 'Gemini-ൽ പഠിക്കുക' : 'Learn in Gemini 4 Hydrogen'}</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </section>`;
-                    })()}
-
-                    <!-- Main Section: Today's Targets -->
+                    <!-- Main Section: Today's Targets (Front and Center) -->
                     <div id="today-tasks" class="daily-board">
                         ${todayTasksHTML}
                     </div>
