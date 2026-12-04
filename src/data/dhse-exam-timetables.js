@@ -86,8 +86,9 @@ export const DHSE_OFFICIAL_TIMETABLES = {
       { date: '2026-12-08', session: 'AN', time: '1:30 PM', subjects: ['Economics'], paperTitle: 'Economics / Electronic Systems' },
       { date: '2026-12-09', session: 'AN', time: '1:30 PM', subjects: [], isLanguagePaper: true, paperTitle: 'Part I English' },
       { date: '2026-12-10', session: 'AN', time: '1:30 PM', subjects: ['Physics', 'Sociology'], paperTitle: 'Physics / Sociology / Anthropology' },
-      { date: '2026-12-11', session: 'AN', time: '2:00 PM', subjects: ['Computer Science'], paperTitle: 'Computer Science / Statistics / Home Science' },
-      { date: '2026-12-14', session: 'FN', time: '9:30 AM', subjects: ['Mathematics'], paperTitle: 'Mathematics / Part III Languages / Psychology' },
+      // Revised by DGE circular HSE/28071/2026/Exam IX-3, 4 December 2026.
+      { date: '2026-12-11', session: 'AN', time: '2:00 PM', subjects: ['Mathematics'], paperTitle: 'Mathematics / Part III Languages / Psychology' },
+      { date: '2026-12-14', session: 'FN', time: '9:30 AM', subjects: ['Computer Science'], paperTitle: 'Computer Science / Statistics / Home Science' },
       { date: '2026-12-14', session: 'AN', time: '1:30 PM', subjects: ['Accountancy'], paperTitle: 'Accountancy / Geography / Geology' },
       { date: '2026-12-15', session: 'AN', time: '1:30 PM', subjects: ['Chemistry', 'History', 'Business Studies'], paperTitle: 'Chemistry / History / Business Studies' },
       { date: '2026-12-16', session: 'AN', time: '1:30 PM', subjects: ['Botany', 'Zoology', 'Political Science', 'Computer Applications'], paperTitle: 'Biology / Political Science / Computer Applications' },

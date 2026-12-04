@@ -52,7 +52,7 @@ describe('Official Kerala DHSE 2026-2027 Exam Timetables & Intelligent Schedulin
 
     const p1BioXmas = getOfficialExamSchedule({ grade: '+1', stream: 'bio', examCycle: 'christmas' });
     expect(p1BioXmas.find((e) => e.subjects.includes('Physics'))).toMatchObject({ date: '2026-12-10', session: 'AN', time: '1:30 PM' });
-    expect(p1BioXmas.find((e) => e.subjects.includes('Mathematics'))).toMatchObject({ date: '2026-12-14', session: 'FN', time: '9:30 AM' });
+    expect(p1BioXmas.find((e) => e.subjects.includes('Mathematics'))).toMatchObject({ date: '2026-12-11', session: 'AN', time: '2:00 PM' });
     expect(p1BioXmas.find((e) => e.subjects.includes('Chemistry'))).toMatchObject({ date: '2026-12-15', session: 'AN' });
     expect(p1BioXmas.find((e) => e.subjects.includes('Botany'))).toMatchObject({ date: '2026-12-16', session: 'AN' });
     expect(p1BioXmas.some((e) => e.subjects.includes('Computer Science'))).toBe(false);

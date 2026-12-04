@@ -25,6 +25,7 @@ test('a manual chapter selection takes precedence over the next timetable chapte
   await page.route('https://**/*', route => route.abort());
   await page.goto('/');
   await expect(page.locator('#today-overview')).toBeVisible();
+  await page.getByText('View my timetable', { exact: true }).click();
   await page.getByRole('button', { name: 'Launch AI', exact: true }).click();
   await expect(page.locator('#mob-btn-ai')).toHaveAttribute('aria-current', 'page');
   const selection = page.locator('#ai-studio-selection');
@@ -80,7 +81,7 @@ test('Plus One science uses each subject’s paper date and the revised Python s
   const launch = page.getByRole('button', { name: 'Open in ChatGPT' });
   await launch.click();
   const prompt = () => page.evaluate(() => new URL(window.launchedStudyUrl).searchParams.get('q'));
-  expect(await prompt()).toContain('Confirmed Computer Science paper: 2026-12-11');
+  expect(await prompt()).toContain('Confirmed Computer Science paper: 2026-12-14');
   expect(await prompt()).toContain('Getting Started with Python');
   expect(await prompt()).not.toContain('C++');
   await page.locator('#ai-studio-subject').selectOption('Physics');
