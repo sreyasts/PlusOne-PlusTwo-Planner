@@ -79,6 +79,8 @@ import {
 import {
   generateAiTutorPrompt,
   generateExamPracticePrompt,
+  generateConversationHandoffPrompt,
+  formatStudentSituationContext,
 } from './utils/ai_tutor.js';
 import {
   GEMINI_WEB_APP_URL,
@@ -1376,6 +1378,46 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
+        function goToAiStudioView(taskOverride = null, initialMode = null) {
+            if (taskOverride) {
+                aiStudioTask = taskOverride;
+            }
+            if (initialMode) {
+                aiStudioMode = initialMode;
+            }
+            if (!aiStudioTask) {
+                const grade = appState?.grade || (typeof selectedGrade !== 'undefined' ? selectedGrade : '+2');
+                const stream = appState?.stream || (typeof selectedStream !== 'undefined' ? selectedStream : 'cs');
+                const subjects = typeof getStreamSubjects === 'function' ? getStreamSubjects(stream, grade) : ['Physics'];
+                const todayFirst = appState?.plan?.flatMap(d => d.tasks || []).find(t => !t.completed) || appState?.plan?.flatMap(d => d.tasks || [])[0];
+                if (todayFirst) {
+                    aiStudioTask = todayFirst;
+                } else {
+                    const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
+                    const firstChap = syllabus.find(c => c.subject === (subjects[0] || 'Physics')) || syllabus[0];
+                    aiStudioTask = {
+                        subject: firstChap?.subject || subjects[0] || 'Physics',
+                        chapterTitle: firstChap?.chapterName || 'Chapter 1',
+                        grade,
+                        part: 1,
+                        totalParts: firstChap?.totalParts || 2,
+                    };
+                }
+            }
+            playStepCue();
+            currentView = 'ai';
+            updateActiveNavButtons();
+            renderApp();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openAiStudioFromModal() {
+            const taskSnapshot = currentAiTutorTask ? { ...currentAiTutorTask } : null;
+            const modeSnapshot = currentAiTutorMode || 'tutor';
+            closeAiTutorModal();
+            goToAiStudioView(taskSnapshot, modeSnapshot);
+        }
+
         function getShareSummaryText() {
             const stats = (typeof getOverallStats === 'function' && appState?.plan?.length > 0) ? getOverallStats() : null;
             const streak = typeof getActiveStreak === 'function' ? getActiveStreak() : 0;
@@ -1918,6 +1960,257 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             openExamPracticeForSelection();
         }
 
+        let aiStudioTask = null;
+        let aiStudioMode = 'exam_practice';
+        let aiStudioHistory = [];
+        let aiStudioAttachments = [];
+        let aiStudioLimitHit = false;
+        let aiStudioLimitMessage = '';
+        let aiStudioInFlight = false;
+
+        function setAiStudioMode(mode) {
+            playStepCue();
+            aiStudioMode = ['tutor', 'exam_practice', 'study_lab'].includes(mode) ? mode : 'exam_practice';
+            aiStudioLimitHit = false;
+            renderApp();
+        }
+
+        function setAiStudioChapter(chapId) {
+            const grade = appState?.grade || (typeof selectedGrade !== 'undefined' ? selectedGrade : '+2');
+            const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
+            const subSel = document.getElementById('ai-studio-subject');
+            const subject = subSel?.value || aiStudioTask?.subject || 'Physics';
+            const chaps = syllabus.filter(c => c.subject === subject);
+            const chap = chaps.find(c => c.chapId === chapId) || chaps[0];
+            if (chap) {
+                aiStudioTask = {
+                    subject: chap.subject,
+                    chapterTitle: chap.chapterName || chap.chapterTitle,
+                    grade,
+                    part: 'Full Chapter Coverage',
+                };
+                aiStudioHistory = [];
+                aiStudioLimitHit = false;
+                renderApp();
+            }
+        }
+
+        function setAiStudioSubject(subject) {
+            const grade = appState?.grade || (typeof selectedGrade !== 'undefined' ? selectedGrade : '+2');
+            const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
+            const chap = syllabus.find(c => c.subject === subject);
+            aiStudioTask = {
+                subject,
+                chapterTitle: chap?.chapterName || chap?.chapterTitle || 'Core Unit',
+                grade,
+                part: 'Full Chapter Coverage',
+            };
+            aiStudioHistory = [];
+            aiStudioLimitHit = false;
+            renderApp();
+        }
+
+        function handleAiStudioFileUpload(fileList) {
+            const files = Array.from(fileList || []);
+            if (!files.length) return;
+            const maxFiles = 4;
+            const maxBytes = 8 * 1024 * 1024;
+            let processed = 0;
+
+            files.forEach(file => {
+                if (aiStudioAttachments.length >= maxFiles) {
+                    showAppToast(`Maximum ${maxFiles} study sources per session`, 'fa-circle-exclamation text-amber-400');
+                    return;
+                }
+                if (file.size > maxBytes) {
+                    showAppToast(`${file.name} exceeds 8 MB limit`, 'fa-circle-exclamation text-amber-400');
+                    return;
+                }
+                const isTextLike = file.type.startsWith('text/') || /\.(txt|md|csv|py|cpp|c|h|sql|js|json|html)$/i.test(file.name);
+                const isSupportedBinary = file.type.startsWith('image/') || file.type === 'application/pdf';
+                if (!isTextLike && !isSupportedBinary) {
+                    showAppToast(`Unsupported source type: ${file.name}`, 'fa-circle-exclamation text-amber-400');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (isTextLike) {
+                        aiStudioAttachments.push({
+                            kind: 'text',
+                            name: file.name,
+                            mimeType: file.type || 'text/plain',
+                            textContent: String(reader.result || '').slice(0, 18000),
+                            sizeBytes: file.size,
+                        });
+                    } else {
+                        const dataUrl = String(reader.result || '');
+                        const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+                        aiStudioAttachments.push({
+                            kind: 'inline',
+                            name: file.name,
+                            mimeType: file.type || 'application/octet-stream',
+                            base64,
+                            sizeBytes: file.size,
+                        });
+                    }
+                    processed += 1;
+                    if (processed === 1) playTapSound(typeof getUserSetting === 'function' ? getUserSetting('sound', true) : true);
+                    renderApp();
+                };
+                if (isTextLike) {
+                    reader.readAsText(file);
+                } else {
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function removeAiStudioAttachment(index) {
+            if (index >= 0 && index < aiStudioAttachments.length) {
+                aiStudioAttachments.splice(index, 1);
+                renderApp();
+            }
+        }
+
+        function buildAiStudioStarterPrompt() {
+            const isML = (typeof getAppLanguage === 'function') ? (getAppLanguage() === 'ml') : false;
+            const task = aiStudioTask || { subject: 'Physics', chapterTitle: 'Current Electricity', grade: '+2', part: 'Full Chapter Coverage' };
+            const ctx = getCurrentStudentAiContext();
+            if (aiStudioMode === 'study_lab') {
+                return [
+                    `You are my Kerala DHSE (${ctx.grade}) ${task.subject} Study Coach inside HSS Planner (hss-planner.web.app).`,
+                    `Active Chapter: "${task.chapterTitle}".`,
+                    formatStudentSituationContext(ctx, isML ? 'ml' : 'en').trim(),
+                    'Analyze any attached study notes, textbook photos, handwritten answer sheets, or PDFs. Explain clearly, check for mistakes, and help me score 100% full marks in DHSE board exams.',
+                ].filter(Boolean).join('\n\n');
+            }
+            return getAiPromptPayload(task, aiStudioMode, isML).promptText;
+        }
+
+        async function runAiStudioTurn(userText, attachmentsSnapshot = []) {
+            if (!hasGeminiApiKey()) {
+                const panel = document.getElementById('ai-studio-key-panel');
+                if (panel) panel.classList.remove('hidden');
+                showAppToast('Add your free Google AI Studio API key (or use 1-Click Handoff to ChatGPT / Gemini Web).', 'fa-key text-amber-400');
+                return;
+            }
+            if (aiStudioInFlight) return;
+
+            aiStudioLimitHit = false;
+            aiStudioLimitMessage = '';
+            aiStudioHistory.push({
+                role: 'user',
+                text: userText,
+                attachments: attachmentsSnapshot,
+            });
+            aiStudioInFlight = true;
+            renderApp();
+
+            try {
+                const res = await callGeminiChat({
+                    systemInstruction: getGeminiAppSystemInstruction(),
+                    messages: aiStudioHistory,
+                });
+                aiStudioHistory.push({ role: 'model', text: res.text, model: res.model });
+                playAiLaunchCue();
+            } catch (err) {
+                const msg = err?.message || 'Gemini API request failed.';
+                const isLimit = Boolean(err?.isRateLimit || err?.status === 429 || /quota|rate|limit|429/i.test(msg));
+                if (isLimit) {
+                    aiStudioLimitHit = true;
+                    aiStudioLimitMessage = msg;
+                }
+                aiStudioHistory.push({
+                    role: 'model',
+                    text: isLimit
+                        ? `⚠️ Gemini API limit reached (${msg}). Use the seamless handoff buttons below to continue this exact conversation & sources in ChatGPT or Gemini Web without losing progress!`
+                        : `⚠️ ${msg}`,
+                    isError: true,
+                });
+            } finally {
+                aiStudioInFlight = false;
+                renderApp();
+            }
+        }
+
+        function startAiStudioSession() {
+            if (aiStudioInFlight) return;
+            playAiLaunchCue();
+            const promptText = buildAiStudioStarterPrompt();
+            const attached = [...aiStudioAttachments];
+            aiStudioAttachments = [];
+            aiStudioHistory = [];
+            runAiStudioTurn(promptText, attached);
+        }
+
+        function sendAiStudioMessage(overrideText = null) {
+            if (aiStudioInFlight) return;
+            const input = document.getElementById('ai-studio-input');
+            const text = overrideText !== null ? String(overrideText).trim() : (input ? input.value.trim() : '');
+            if (!text && aiStudioAttachments.length === 0) return;
+            if (overrideText === null && input) input.value = '';
+            const attached = [...aiStudioAttachments];
+            aiStudioAttachments = [];
+            runAiStudioTurn(text || 'Please review my attached study source and guide me.', attached);
+        }
+
+        function handoffAiStudioSession(provider) {
+            const isML = (typeof getAppLanguage === 'function') ? (getAppLanguage() === 'ml') : false;
+            const historyToSend = aiStudioHistory.filter(m => !m.isError);
+            const handoff = historyToSend.length > 0
+                ? generateConversationHandoffPrompt({
+                    task: aiStudioTask || {},
+                    mode: aiStudioMode,
+                    studentContext: getCurrentStudentAiContext(),
+                    history: historyToSend,
+                    attachments: aiStudioAttachments,
+                    language: isML ? 'ml' : 'en',
+                })
+                : {
+                    promptText: buildAiStudioStarterPrompt(),
+                    chatGptUrl: `https://chatgpt.com/?q=${encodeURIComponent(buildAiStudioStarterPrompt())}`,
+                    geminiUrl: GEMINI_WEB_APP_URL,
+                };
+
+            playAiLaunchCue();
+            if (provider === 'chatgpt') {
+                if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(handoff.promptText).catch(() => {});
+                }
+                if (typeof window !== 'undefined' && window.open) {
+                    window.open(handoff.chatGptUrl, '_blank', 'noopener,noreferrer');
+                }
+                showAppToast('Conversation handoff opened in ChatGPT!', 'fa-arrow-up-right-from-square text-emerald-400');
+                return;
+            }
+            if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(handoff.promptText).catch(() => {});
+            }
+            if (typeof window !== 'undefined' && window.open) {
+                window.open(GEMINI_WEB_APP_URL, '_blank', 'noopener,noreferrer');
+            }
+            showAppToast('Full conversation handoff copied! Paste (Ctrl+V) in Gemini.', 'fa-sparkles text-blue-400');
+        }
+
+        function saveGeminiKeyInStudio() {
+            const input = document.getElementById('ai-studio-key-input');
+            const val = input ? input.value.trim() : '';
+            if (!val || val.length < 12) {
+                showAppToast('Please enter a valid Gemini API key', 'fa-circle-exclamation text-amber-400');
+                return;
+            }
+            saveGeminiApiKey(val);
+            showAppToast('Gemini 3.8 Flash API key saved!', 'fa-check-circle text-emerald-400');
+            renderApp();
+        }
+
+        function clearGeminiKeyInStudio() {
+            clearGeminiApiKey();
+            showAppToast('Gemini API key cleared', 'fa-trash text-slate-300');
+            renderApp();
+        }
+
         function openExamPracticeForSelection() {
             const subSel = document.getElementById('exam-practice-subject');
             const chapSel = document.getElementById('exam-practice-chapter');
@@ -2071,18 +2364,20 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const todayBtn = document.getElementById('nav-btn-today');
             const planBtn = document.getElementById('nav-btn-plan');
             const sylBtn = document.getElementById('nav-btn-syllabus');
+            const aiBtn = document.getElementById('nav-btn-ai');
 
             const mobToday = document.getElementById('mob-btn-today');
             const mobPlan = document.getElementById('mob-btn-plan');
             const mobSyl = document.getElementById('mob-btn-syllabus');
+            const mobAi = document.getElementById('mob-btn-ai');
 
-            [todayBtn, planBtn, sylBtn].forEach(b => {
+            [todayBtn, planBtn, sylBtn, aiBtn].forEach(b => {
                 if (b) {
                     b.classList.remove('text-blue-600', 'text-[#1B5E43]', 'dark:text-[#52B788]', 'bg-white', 'bg-[#FFFFFF]', 'dark:bg-[#222521]', 'shadow-sm', 'shadow-xs', 'border', 'border-[#D9D2C3]', 'dark:border-[#31342E]');
                     b.classList.add('text-[#474B45]', 'dark:text-[#C4C0B6]');
                 }
             });
-            [mobToday, mobPlan, mobSyl].forEach(b => {
+            [mobToday, mobPlan, mobSyl, mobAi].forEach(b => {
                 if (b) {
                     b.classList.remove('text-blue-600', 'text-[#1B5E43]', 'dark:text-[#52B788]');
                     b.classList.add('text-[#6E726A]', 'dark:text-[#918D83]');
@@ -2104,6 +2399,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 sylBtn?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]', 'bg-[#FFFFFF]', 'dark:bg-[#222521]', 'shadow-xs');
                 mobSyl?.classList.remove('text-[#6E726A]', 'dark:text-[#918D83]');
                 mobSyl?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]');
+            } else if (currentView === 'ai') {
+                aiBtn?.classList.remove('text-[#474B45]', 'dark:text-[#C4C0B6]');
+                aiBtn?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]', 'bg-[#FFFFFF]', 'dark:bg-[#222521]', 'shadow-xs');
+                mobAi?.classList.remove('text-[#6E726A]', 'dark:text-[#918D83]');
+                mobAi?.classList.add('text-[#1B5E43]', 'dark:text-[#52B788]');
             }
         }
 
@@ -5187,8 +5487,8 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                         ${GEMINI_LOGO_SVG}
                                         <span>${isML ? 'Gemini-ൽ ക്വിസ്' : '1-Hit Gemini Quiz'}</span>
                                     </button>
-                                    <button type="button" id="btn-launch-exam-practice" onclick="openExamPracticeForSelection()" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#EDE8DC] hover:bg-[#D9D2C3] dark:bg-[#222521] dark:hover:bg-[#31342E] text-[#181B18] dark:text-[#EFECE4] border border-[#D9D2C3] dark:border-[#31342E] text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
-                                        <span>✨ ${isML ? 'പ്രിവ്യൂ & ലൈവ് API' : 'Live In-App / Preview'}</span>
+                                    <button type="button" id="btn-launch-exam-practice" onclick="goToAiStudioView(null, 'exam_practice')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#EDE8DC] hover:bg-[#D9D2C3] dark:bg-[#222521] dark:hover:bg-[#31342E] text-[#181B18] dark:text-[#EFECE4] border border-[#D9D2C3] dark:border-[#31342E] text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
+                                        <span>✨ ${isML ? 'AI വർക്ക്‌സ്‌പേസ് തുറക്കുക' : 'Open Full AI Tab'}</span>
                                     </button>
                                 </div>
                             </div>
@@ -5295,6 +5595,169 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 (container.querySelectorAll?.('[data-study-quiz]') ?? []).forEach(button => {
                     button.addEventListener('click', () => openAiTutorModal(button.dataset.studyQuiz, 'exam_practice'));
                 });
+                return;
+            }
+
+            // View 1.5: Dedicated Full-Screen AI Study Workspace Tab
+            if (currentView === 'ai') {
+                const ctx = getCurrentStudentAiContext();
+                const grade = ctx.grade || '+2';
+                const stream = ctx.stream || 'cs';
+                const streamSubjects = typeof getStreamSubjects === 'function' ? getStreamSubjects(stream, grade) : ['Physics', 'Chemistry', 'Mathematics', 'Computer Science'];
+                const activeSyllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
+                const activeSubject = aiStudioTask?.subject || streamSubjects[0] || 'Physics';
+                const subjectChaps = [...new Map(activeSyllabus.filter(c => c.subject === activeSubject).map(c => [c.chapId, c])).values()];
+                const activeChapterName = aiStudioTask?.chapterTitle || subjectChaps[0]?.chapterName || 'Chapter 1';
+                const keyConnected = hasGeminiApiKey();
+
+                container.innerHTML = `
+                    <section id="ai-studio-view" class="space-y-4 animate-fade-in-up" aria-label="HSS Planner AI Study Coach Workspace">
+                        <!-- Studio Header & Live Plan Context -->
+                        <div class="bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-4 sm:p-6 border border-[#D9D2C3] dark:border-[#31342E] shadow-xs space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-11 h-11 rounded-2xl bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] flex items-center justify-center shrink-0">
+                                        ${GEMINI_LOGO_SVG}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h2 class="font-serif text-lg sm:text-2xl font-bold text-[#181B18] dark:text-[#EFECE4] truncate">
+                                            ${isML ? 'HSS AI സ്റ്റഡി കോച്ച്' : 'HSS AI Study Workspace'}
+                                        </h2>
+                                        <p class="text-xs text-[#474B45] dark:text-[#C4C0B6] truncate">
+                                            ${escapeStudyText(`${ctx.grade} ${ctx.streamLabel} · ${ctx.examLabel}${ctx.daysRemaining !== null ? ` (${ctx.daysRemaining}d left)` : ''}${ctx.progressPct !== null ? ` · ${ctx.progressPct}% done` : ''}`)}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <button type="button" onclick="document.getElementById('ai-studio-key-panel')?.classList.toggle('hidden')" class="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-bold text-[#181B18] dark:text-[#EFECE4] inline-flex items-center gap-1.5 cursor-pointer">
+                                        <span class="w-2 h-2 rounded-full ${keyConnected ? 'bg-[#1B5E43] dark:bg-[#52B788]' : 'bg-[#9C6418] dark:bg-[#DFAC54]'}"></span>
+                                        <span>${keyConnected ? 'Gemini 3.8 Flash Ready' : 'Connect Gemini API Key'}</span>
+                                    </button>
+                                    <button type="button" onclick="goToDashboard()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EDE8DC] dark:bg-[#222521] text-xs font-bold text-[#474B45] dark:text-[#C4C0B6] hover:bg-[#D9D2C3] cursor-pointer">
+                                        ← ${isML ? 'ഇന്നത്തെ പ്ലാൻ' : 'Back to Today'}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Gemini API Key Setup Panel -->
+                            <div id="ai-studio-key-panel" class="${keyConnected ? 'hidden' : ''} p-3.5 rounded-2xl bg-[#E7ECF3]/70 dark:bg-[#2F486D]/20 border border-[#A6B8CE] dark:border-[#8BA7CE]/30 space-y-2">
+                                <p class="text-xs text-[#181B18] dark:text-[#EFECE4] font-medium">
+                                    Paste your free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold text-[#1A73E8] dark:text-[#8AB4F8]">Google AI Studio API Key</a> to run Gemini 3.8 Flash live with notes, photos &amp; PDFs (saved only in your browser). Or use 1-Click ChatGPT / Gemini Web handoff below anytime.
+                                </p>
+                                <div class="flex gap-2 flex-wrap sm:flex-nowrap">
+                                    <input type="password" id="ai-studio-key-input" value="${escapeStudyText(getStoredGeminiApiKey())}" placeholder="Paste AIza... Gemini API key" class="flex-1 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#181A17] text-xs font-mono text-[#181B18] dark:text-[#EFECE4] outline-none">
+                                    <button type="button" onclick="saveGeminiKeyInStudio()" class="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#1B5E43] text-white text-xs font-bold cursor-pointer">Save Key</button>
+                                    <button type="button" onclick="clearGeminiKeyInStudio()" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#EDE8DC] dark:bg-[#222521] text-xs font-bold text-[#6E726A] cursor-pointer">Clear</button>
+                                </div>
+                            </div>
+
+                            <!-- Study Mode + Subject/Chapter Pickers -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <button type="button" onclick="setAiStudioMode('exam_practice')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${aiStudioMode === 'exam_practice' ? 'bg-[#1B5E43] text-white border-[#1B5E43]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] border-[#D9D2C3] dark:border-[#31342E]'}">
+                                    🎯 1-Hit Full-Marks Quiz
+                                </button>
+                                <button type="button" onclick="setAiStudioMode('tutor')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${aiStudioMode === 'tutor' ? 'bg-[#2F486D] text-white border-[#2F486D]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] border-[#D9D2C3] dark:border-[#31342E]'}">
+                                    ✨ Socratic Study Tutor
+                                </button>
+                                <button type="button" onclick="setAiStudioMode('study_lab')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${aiStudioMode === 'study_lab' ? 'bg-[#9C6418] text-white border-[#9C6418]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] border-[#D9D2C3] dark:border-[#31342E]'}">
+                                    📄 Notes &amp; Doubt Analyzer
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <select id="ai-studio-subject" onchange="setAiStudioSubject(this.value)" class="min-h-[42px] px-3 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-bold text-[#181B18] dark:text-[#EFECE4] outline-none">
+                                    ${streamSubjects.map(sub => `<option value="${escapeStudyText(sub)}" ${sub === activeSubject ? 'selected' : ''}>${escapeStudyText(sub)}</option>`).join('')}
+                                </select>
+                                <select id="ai-studio-chapter" onchange="setAiStudioChapter(this.value)" class="min-h-[42px] px-3 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-semibold text-[#181B18] dark:text-[#EFECE4] outline-none">
+                                    ${subjectChaps.map(ch => `<option value="${escapeStudyText(ch.chapId)}" ${ch.chapterName === activeChapterName ? 'selected' : ''}>Ch ${ch.chapNumber}: ${escapeStudyText(ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, '').replace(/^\d+\.\s*/, ''))}</option>`).join('')}
+                                </select>
+                                <button type="button" id="ai-studio-start-btn" onclick="startAiStudioSession()" class="min-h-[42px] px-4 py-2 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white text-xs font-bold transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
+                                    ${GEMINI_LOGO_SVG}
+                                    <span>${aiStudioHistory.length > 0 ? 'Restart Session' : 'Start AI Session'}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Rate Limit / Seamless Handoff Banner -->
+                        <div id="ai-handoff-banner" class="p-3.5 rounded-2xl ${aiStudioLimitHit ? 'bg-[#F6EEDC] dark:bg-[#9C6418]/25 border-2 border-[#9C6418]' : 'bg-[#FBF9F4] dark:bg-[#1B1D1A] border border-[#D9D2C3] dark:border-[#31342E]'} flex flex-wrap items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <span class="text-xs font-bold text-[#181B18] dark:text-[#EFECE4] block">
+                                    ${aiStudioLimitHit ? '⚠️ API Limit Reached — Seamless Handoff Ready!' : 'Continue Anywhere (Zero Progress Lost)'}
+                                </span>
+                                <span class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">
+                                    ${aiStudioLimitHit ? escapeStudyText(aiStudioLimitMessage || 'Send your full conversation & plan context straight to ChatGPT or Gemini Web.') : 'Send this exact study session, plan context & transcript to ChatGPT or Gemini anytime.'}
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button type="button" id="ai-handoff-chatgpt-btn" onclick="handoffAiStudioSession('chatgpt')" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#10A37F] hover:bg-[#0D8A6A] text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+                                    ${CHATGPT_LOGO_SVG}
+                                    <span>Handoff to ChatGPT</span>
+                                </button>
+                                <button type="button" id="ai-handoff-gemini-btn" onclick="handoffAiStudioSession('gemini')" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#155CC0] text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+                                    ${GEMINI_LOGO_SVG}
+                                    <span>Handoff to Gemini</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Conversation Feed -->
+                        <div class="bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-4 sm:p-5 border border-[#D9D2C3] dark:border-[#31342E] space-y-3">
+                            <div id="ai-studio-messages" class="space-y-3 min-h-[240px] max-h-[52vh] overflow-y-auto pr-1">
+                                ${aiStudioHistory.length === 0 ? `
+                                    <div class="p-6 text-center space-y-3">
+                                        <p class="font-serif text-base font-bold text-[#181B18] dark:text-[#EFECE4]">Ready for ${escapeStudyText(activeSubject)} — ${escapeStudyText(activeChapterName)}</p>
+                                        <p class="text-xs text-[#6E726A] dark:text-[#918D83] max-w-md mx-auto">Click <strong>Start AI Session</strong> above, upload your textbook photo / handwritten answer / PDF notes below, or ask any doubt directly.</p>
+                                        <div class="flex flex-wrap justify-center gap-2 pt-1">
+                                            <button type="button" onclick="sendAiStudioMessage('Give me 5 one-word questions and 3 DHSE board questions from this chapter and wait for my answers.')" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#E4EFE9] dark:bg-[#1B5E43]/30 text-[#1B5E43] dark:text-[#52B788] text-xs font-bold cursor-pointer">🎯 1-Word + Board Quiz</button>
+                                            <button type="button" onclick="sendAiStudioMessage('Summarize the highest-weightage SCERT keywords and formulas in this chapter for full marks.')" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#E7ECF3] dark:bg-[#2F486D]/30 text-[#2F486D] dark:text-[#8BA7CE] text-xs font-bold cursor-pointer">📌 High-Yield Keywords</button>
+                                        </div>
+                                    </div>
+                                ` : aiStudioHistory.map(msg => {
+                                    const isUser = msg.role === 'user';
+                                    const attChips = Array.isArray(msg.attachments) && msg.attachments.length
+                                        ? `<div class="flex flex-wrap gap-1.5 mb-2">${msg.attachments.map(a => `<span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#EDE8DC] dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E]">📎 ${escapeStudyText(a.name)}</span>`).join('')}</div>`
+                                        : '';
+                                    return `
+                                        <div class="p-3.5 rounded-2xl ${isUser ? 'bg-[#E4EFE9] dark:bg-[#1B5E43]/25 ml-6 sm:ml-12 border border-[#9DC3B2]/60' : (msg.isError ? 'bg-[#F9E9E5] dark:bg-[#B8432E]/20 border border-[#E8B4A9] mr-4' : 'bg-[#FFFFFF] dark:bg-[#222521] mr-4 sm:mr-12 border border-[#D9D2C3] dark:border-[#31342E]')}">
+                                            <div class="flex items-center justify-between mb-1">
+                                                <span class="text-[10px] font-mono font-bold uppercase tracking-wider ${isUser ? 'text-[#1B5E43] dark:text-[#52B788]' : 'text-[#1A73E8] dark:text-[#8AB4F8]'}">${isUser ? 'You' : escapeStudyText(msg.model || 'Gemini 3.8 Flash')}</span>
+                                            </div>
+                                            ${attChips}
+                                            <div class="text-xs sm:text-sm text-[#181B18] dark:text-[#EFECE4] whitespace-pre-wrap leading-relaxed">${escapeStudyText(msg.text)}</div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                                ${aiStudioInFlight ? `<div class="p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#222521] border border-[#D9D2C3] dark:border-[#31342E] text-xs text-[#6E726A] dark:text-[#918D83] italic">Gemini 3.8 Flash is analyzing &amp; thinking...</div>` : ''}
+                            </div>
+
+                            <!-- Attached Study Sources Chips -->
+                            ${aiStudioAttachments.length ? `
+                                <div id="ai-studio-attachments-bar" class="flex flex-wrap gap-2 pt-2 border-t border-[#D9D2C3] dark:border-[#31342E]">
+                                    ${aiStudioAttachments.map((att, idx) => `
+                                        <span class="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-xl bg-[#E7ECF3] dark:bg-[#2F486D]/30 text-[#181B18] dark:text-[#EFECE4] border border-[#A6B8CE]">
+                                            <span>📎 ${escapeStudyText(att.name)}</span>
+                                            <button type="button" onclick="removeAiStudioAttachment(${idx})" class="font-bold text-[#B8432E] hover:underline cursor-pointer" aria-label="Remove attachment">×</button>
+                                        </span>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+
+                            <!-- Composer + Source Upload -->
+                            <div class="pt-2 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-2">
+                                <div class="flex gap-2 items-end">
+                                    <input type="file" id="ai-studio-file-input" class="hidden" multiple accept="image/*,application/pdf,.txt,.md,.csv,.py,.cpp,.c,.h,.sql,.js,.json" onchange="handleAiStudioFileUpload(this.files); this.value='';">
+                                    <button type="button" id="ai-studio-upload-btn" onclick="document.getElementById('ai-studio-file-input')?.click()" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#EDE8DC] hover:bg-[#D9D2C3] dark:bg-[#222521] dark:hover:bg-[#31342E] text-[#181B18] dark:text-[#EFECE4] border border-[#D9D2C3] dark:border-[#31342E] text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0" title="Upload PDF, textbook photo, handwritten answer, or code">
+                                        <span>📎 Source</span>
+                                    </button>
+                                    <textarea id="ai-studio-input" rows="2" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendAiStudioMessage(); }" placeholder="${isML ? 'ഉത്തരം ടൈപ്പ് ചെയ്യുക അല്ലെങ്കിൽ സംശയം ചോദിക്കുക...' : 'Type your answers, ask a doubt, or explain an uploaded photo/PDF (Enter to send)...'}" class="flex-1 px-3.5 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#181A17] text-xs sm:text-sm text-[#181B18] dark:text-[#EFECE4] outline-none resize-none focus:border-[#1B5E43]"></textarea>
+                                    <button type="button" id="ai-studio-send-btn" onclick="sendAiStudioMessage()" ${aiStudioInFlight ? 'disabled' : ''} class="min-h-[44px] px-4 py-2 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white text-xs font-bold transition active:scale-95 cursor-pointer shrink-0">
+                                        ${aiStudioInFlight ? 'Thinking...' : 'Send'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                `;
                 return;
             }
 
@@ -6596,6 +7059,18 @@ if (typeof window !== 'undefined') {
         sendGeminiLiveMessage,
         openExamPracticeForSelection,
         launchDirectExamPractice,
+        goToAiStudioView,
+        openAiStudioFromModal,
+        setAiStudioMode,
+        setAiStudioSubject,
+        setAiStudioChapter,
+        handleAiStudioFileUpload,
+        removeAiStudioAttachment,
+        startAiStudioSession,
+        sendAiStudioMessage,
+        handoffAiStudioSession,
+        saveGeminiKeyInStudio,
+        clearGeminiKeyInStudio,
         playAiLaunchCue,
         playStepCue,
         updateExamPracticeChaptersDropdown: function updateExamPracticeChaptersDropdown() {

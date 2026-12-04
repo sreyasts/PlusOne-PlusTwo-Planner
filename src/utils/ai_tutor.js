@@ -85,7 +85,7 @@ export function getSubjectExamTip(subject, grade = '+2') {
   );
 }
 
-function formatStudentSituationContext(studentContext, language = 'en') {
+export function formatStudentSituationContext(studentContext, language = 'en') {
   if (!studentContext || typeof studentContext !== 'object') return '';
   const streamLabel = studentContext.streamLabel || studentContext.stream || 'Higher Secondary';
   const gradeLabel = studentContext.grade || '+2';
@@ -288,5 +288,66 @@ export function generateExamPracticePrompt(task, options = {}) {
     grade,
     part,
     examTip,
+  };
+}
+
+/**
+ * Package an active in-app study session (context, sources, transcript) into a
+ * seamless handoff prompt for ChatGPT or Gemini Web when hitting API limits or
+ * switching to a full browser session.
+ * @param {Object} params
+ * @returns {{ promptText: string, chatGptUrl: string, geminiUrl: string }}
+ */
+export function generateConversationHandoffPrompt({
+  task = {},
+  mode = 'tutor',
+  studentContext = null,
+  history = [],
+  attachments = [],
+  language = 'en',
+} = {}) {
+  const subject = task?.subject || 'Higher Secondary';
+  const chapter = task?.chapterTitle || task?.chapterName || 'Current Chapter';
+  const grade = normalizeGrade(task?.grade || studentContext?.grade || '+2');
+  const contextBlock = formatStudentSituationContext(studentContext, language);
+  const modeLabel = mode === 'exam_practice'
+    ? '1-Hit Full-Marks Chapter Quiz'
+    : 'Socratic Study Tutor & Doubt Solver';
+
+  const sourceList = (attachments || []).map(att => {
+    if (att?.kind === 'text' && att.textContent) {
+      return `- ${att.name}: ${String(att.textContent).slice(0, 400)}`;
+    }
+    return `- ${att?.name || 'Uploaded source'} (${att?.mimeType || 'file'})`;
+  });
+
+  const recentTurns = (history || [])
+    .slice(-8)
+    .map(msg => `${msg.role === 'model' ? 'Tutor' : 'Student'}: ${String(msg.text || '').trim().slice(0, 600)}`)
+    .filter(Boolean);
+
+  const lines = language === 'ml'
+    ? [
+        `നമസ്കാരം! ഞാൻ HSS Planner-ൽ നിന്ന് (${grade} ${subject} — "${chapter}") എന്റെ പഠന സെഷൻ തുടരുകയാണ് (${modeLabel}).`,
+        '',
+        ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
+        ...(sourceList.length ? ['അറ്റാച്ച് ചെയ്ത പഠന ഉറവിടങ്ങൾ:', ...sourceList, ''] : []),
+        ...(recentTurns.length ? ['ഇതുവരെയുള്ള സംഭാഷണം:', ...recentTurns, ''] : []),
+        'ദയവായി ഇതുവരെയുള്ള ഭാഗം ആവർത്തിക്കാതെ അവസാന ചോദ്യത്തിൽ/ഘട്ടത്തിൽ നിന്ന് നേരെ തുടരുക; എന്റെ ഉത്തരങ്ങൾ പരിശോധിച്ച് മുഴുവൻ മാർക്കും നേടാൻ സഹായിക്കുക.',
+      ]
+    : [
+        `Continuing my Kerala DHSE (${grade}) ${subject} — "${chapter}" study session (${modeLabel}) from HSS Planner.`,
+        '',
+        ...(contextBlock ? [contextBlock.trimEnd(), ''] : []),
+        ...(sourceList.length ? ['Uploaded Study Sources:', ...sourceList, ''] : []),
+        ...(recentTurns.length ? ['Conversation Transcript So Far:', ...recentTurns, ''] : []),
+        'Please continue seamlessly right from the last message above without restarting. Grade/analyze my latest answer or guide my next step toward 100% SCERT full marks.',
+      ];
+
+  const promptText = lines.join('\n');
+  return {
+    promptText,
+    chatGptUrl: `https://chatgpt.com/?q=${encodeURIComponent(promptText)}`,
+    geminiUrl: GEMINI_WEB_APP_URL,
   };
 }

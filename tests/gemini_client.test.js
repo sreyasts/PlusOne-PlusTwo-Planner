@@ -64,6 +64,47 @@ describe('Gemini API client', () => {
     expect(result.model).toBe('gemini-3.6-flash');
   });
 
+  it('supports multimodal study source attachments and flags 429 rate-limit errors', async () => {
+    const attachmentFetch = vi.fn(async (_url, init) => {
+      const body = JSON.parse(init.body);
+      const parts = body.contents[0].parts;
+      expect(parts).toHaveLength(3);
+      expect(parts[0].inlineData).toEqual({ mimeType: 'image/png', data: 'AQID' });
+      expect(parts[1].text).toContain('notes.py');
+      expect(parts[2].text).toBe('Check my answer');
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'Looks great!' }] } }] }),
+      };
+    });
+
+    const okRes = await callGeminiChat({
+      apiKey: 'AIzaSyTestKey123456789',
+      messages: [{
+        role: 'user',
+        text: 'Check my answer',
+        attachments: [
+          { kind: 'inline', name: 'sheet.png', mimeType: 'image/png', base64: 'AQID' },
+          { kind: 'text', name: 'notes.py', textContent: 'print("ok")' },
+        ],
+      }],
+      fetchImpl: attachmentFetch,
+    });
+    expect(okRes.text).toBe('Looks great!');
+
+    const rateFetch = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      json: async () => ({ error: { message: 'Quota exceeded' } }),
+    }));
+    await expect(callGeminiChat({
+      apiKey: 'AIzaSyTestKey123456789',
+      messages: [{ role: 'user', text: 'hi' }],
+      fetchImpl: rateFetch,
+    })).rejects.toMatchObject({ isRateLimit: true, status: 429 });
+  });
+
   it('throws clear errors on missing key or HTTP failure', async () => {
     await expect(callGeminiChat({ apiKey: '', messages: [{ role: 'user', text: 'hi' }] }))
       .rejects.toThrow(/Missing Gemini API key/i);

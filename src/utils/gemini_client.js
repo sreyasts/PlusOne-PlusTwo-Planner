@@ -83,10 +83,35 @@ export async function callGeminiChat({
     throw new Error('At least one message is required for Gemini chat.');
   }
 
-  const contents = messages.map(msg => ({
-    role: msg.role === 'model' ? 'model' : 'user',
-    parts: [{ text: String(msg.text || '') }],
-  }));
+  const contents = messages.map(msg => {
+    const parts = [];
+    if (Array.isArray(msg.attachments)) {
+      for (const att of msg.attachments) {
+        if (att?.kind === 'inline' && att.base64 && att.mimeType) {
+          parts.push({
+            inlineData: {
+              mimeType: att.mimeType,
+              data: att.base64,
+            },
+          });
+        } else if (att?.kind === 'text' && att.textContent) {
+          parts.push({
+            text: `[Attached Study Source: ${att.name || 'notes.txt'}]\n${att.textContent}`,
+          });
+        }
+      }
+    }
+    if (msg.text && String(msg.text).trim().length > 0) {
+      parts.push({ text: String(msg.text) });
+    }
+    if (parts.length === 0) {
+      parts.push({ text: 'Please analyze the attached study material.' });
+    }
+    return {
+      role: msg.role === 'model' ? 'model' : 'user',
+      parts,
+    };
+  });
 
   const payload = {
     contents,
@@ -147,7 +172,10 @@ export async function callGeminiChat({
 
     // Retry next candidate model if current model is unavailable (404) or rate-limited (429)
     if (response.status === 404 || response.status === 429) {
-      lastError = new Error(errDetail || `Gemini API ${response.status === 429 ? 'rate limit reached' : 'model unavailable'} (${activeModel}).`);
+      const err = new Error(errDetail || `Gemini API ${response.status === 429 ? 'rate limit reached' : 'model unavailable'} (${activeModel}).`);
+      err.status = response.status;
+      err.isRateLimit = response.status === 429 || /quota|rate/i.test(errDetail);
+      lastError = err;
       continue;
     }
 

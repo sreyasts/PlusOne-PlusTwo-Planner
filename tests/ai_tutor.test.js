@@ -3,6 +3,7 @@ import {
   AI_PROVIDERS,
   generateAiTutorPrompt,
   generateExamPracticePrompt,
+  generateConversationHandoffPrompt,
   DHSE_SUBJECT_EXAM_TIPS,
   DHSE_SUBJECT_EXAM_TIPS_BY_GRADE,
   getSubjectExamTip,
@@ -165,5 +166,21 @@ describe('Socratic AI Study Companion & Prompt Generator', () => {
     }, { language: 'ml' });
     expect(quizMl.promptText).toContain('ഒറ്റവാക്ക്');
     expect(quizMl.promptText).toContain('Full-Marks Model Answer');
+
+    const handoff = generateConversationHandoffPrompt({
+      task: { subject: 'Physics', chapterTitle: 'Current Electricity', grade: '+2' },
+      mode: 'exam_practice',
+      studentContext: { grade: '+2', streamLabel: 'Computer Science', examLabel: 'Public Board Exam', daysRemaining: 30 },
+      attachments: [{ kind: 'text', name: 'kirchhoff.txt', textContent: 'Sum of currents at a junction is zero.' }],
+      history: [
+        { role: 'model', text: 'Q1: State Kirchhoff current law.' },
+        { role: 'user', text: 'Total current entering equals leaving.' },
+      ],
+    });
+    expect(handoff.promptText).toContain('Current Electricity');
+    expect(handoff.promptText).toContain('kirchhoff.txt');
+    expect(handoff.promptText).toContain('Total current entering equals leaving.');
+    expect(handoff.chatGptUrl).toContain('https://chatgpt.com/?q=');
+    expect(handoff.geminiUrl).toBe('https://gemini.google.com/app');
   });
 });
