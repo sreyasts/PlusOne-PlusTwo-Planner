@@ -689,7 +689,7 @@ describe('E2E Mobile & Cross-Device Action Controls Test Suite', () => {
       expect(indexHtmlSource).toContain('id="mob-btn-today"');
       expect(indexHtmlSource).toContain('id="mob-btn-plan"');
       expect(indexHtmlSource).toContain('id="mob-btn-syllabus"');
-      expect(indexHtmlSource).toContain('id="mob-text-share"');
+      expect(indexHtmlSource).toContain('id="mob-text-ai"');
     });
 
     it('6.5 verifies modal close buttons provide generous 44x44px (w-11 h-11) tap boundaries in index.html', () => {

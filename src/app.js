@@ -5611,105 +5611,143 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 const keyConnected = hasGeminiApiKey();
 
                 container.innerHTML = `
-                    <section id="ai-studio-view" class="space-y-4 animate-fade-in-up" aria-label="HSS Planner AI Study Coach Workspace">
-                        <!-- Studio Header & Live Plan Context -->
-                        <div class="bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-4 sm:p-6 border border-[#D9D2C3] dark:border-[#31342E] shadow-xs space-y-4">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-11 h-11 rounded-2xl bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] flex items-center justify-center shrink-0">
-                                        ${GEMINI_LOGO_SVG}
+                    <section id="ai-studio-view" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch animate-fade-in-up" aria-label="HSS Planner Dedicated AI Study Coach">
+                        <!-- Left Workspace Sidebar (Context, Mode, Sources, Model & Handoff) -->
+                        <aside class="lg:col-span-4 bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-4 sm:p-5 border border-[#D9D2C3] dark:border-[#31342E] flex flex-col justify-between gap-4">
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <div class="w-9 h-9 rounded-xl bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] flex items-center justify-center shrink-0">
+                                            ${GEMINI_LOGO_SVG}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <h2 class="font-serif text-base font-bold text-[#181B18] dark:text-[#EFECE4] truncate">HSS AI Coach</h2>
+                                            <p class="text-[11px] font-mono text-[#1B5E43] dark:text-[#52B788] truncate">${escapeStudyText(`${ctx.grade} ${ctx.streamLabel}`)}</p>
+                                        </div>
                                     </div>
-                                    <div class="min-w-0">
-                                        <h2 class="font-serif text-lg sm:text-2xl font-bold text-[#181B18] dark:text-[#EFECE4] truncate">
-                                            ${isML ? 'HSS AI സ്റ്റഡി കോച്ച്' : 'HSS AI Study Workspace'}
-                                        </h2>
-                                        <p class="text-xs text-[#474B45] dark:text-[#C4C0B6] truncate">
-                                            ${escapeStudyText(`${ctx.grade} ${ctx.streamLabel} · ${ctx.examLabel}${ctx.daysRemaining !== null ? ` (${ctx.daysRemaining}d left)` : ''}${ctx.progressPct !== null ? ` · ${ctx.progressPct}% done` : ''}`)}
+                                    <button type="button" onclick="startAiStudioSession()" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-[#EDE8DC] hover:bg-[#D9D2C3] dark:bg-[#222521] text-[11px] font-bold text-[#181B18] dark:text-[#EFECE4] cursor-pointer" title="Start fresh session">
+                                        + New Chat
+                                    </button>
+                                </div>
+
+                                <!-- Live Plan Situation Pill -->
+                                <div class="p-3 rounded-2xl bg-[#EDE8DC]/60 dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E] text-[11px] space-y-1">
+                                    <div class="flex items-center justify-between font-bold text-[#181B18] dark:text-[#EFECE4]">
+                                        <span>${escapeStudyText(ctx.examLabel)}</span>
+                                        <span class="font-mono text-[#1B5E43] dark:text-[#52B788]">${ctx.daysRemaining !== null ? `${ctx.daysRemaining}d left` : 'Active'}</span>
+                                    </div>
+                                    <div class="text-[#6E726A] dark:text-[#918D83]">
+                                        ${ctx.progressPct !== null ? `${ctx.progressPct}% syllabus done · ` : ''}${ctx.overdueCount > 0 ? `${ctx.overdueCount} catch-up pending` : 'On track'}
+                                    </div>
+                                </div>
+
+                                <!-- Mode Selector -->
+                                <div class="space-y-1.5">
+                                    <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6E726A] dark:text-[#918D83] block">Study Mode</span>
+                                    <div class="flex flex-col gap-1.5">
+                                        <button type="button" onclick="setAiStudioMode('exam_practice')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${aiStudioMode === 'exam_practice' ? 'bg-[#1B5E43] text-white border-[#1B5E43]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] border-[#D9D2C3] dark:border-[#31342E]'}">
+                                            🎯 1-Hit Full-Marks Quiz
+                                        </button>
+                                        <button type="button" onclick="setAiStudioMode('tutor')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${aiStudioMode === 'tutor' ? 'bg-[#2F486D] text-white border-[#2F486D]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] border-[#D9D2C3] dark:border-[#31342E]'}">
+                                            ✨ Socratic Study Tutor
+                                        </button>
+                                        <button type="button" onclick="setAiStudioMode('study_lab')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${aiStudioMode === 'study_lab' ? 'bg-[#9C6418] text-white border-[#9C6418]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] border-[#D9D2C3] dark:border-[#31342E]'}">
+                                            📄 Notes &amp; Doubt Analyzer
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Subject & Chapter Context -->
+                                <div class="space-y-2">
+                                    <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6E726A] dark:text-[#918D83] block">Focus Chapter</span>
+                                    <select id="ai-studio-subject" onchange="setAiStudioSubject(this.value)" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-bold text-[#181B18] dark:text-[#EFECE4] outline-none">
+                                        ${streamSubjects.map(sub => `<option value="${escapeStudyText(sub)}" ${sub === activeSubject ? 'selected' : ''}>${escapeStudyText(sub)}</option>`).join('')}
+                                    </select>
+                                    <select id="ai-studio-chapter" onchange="setAiStudioChapter(this.value)" class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-semibold text-[#181B18] dark:text-[#EFECE4] outline-none">
+                                        ${subjectChaps.map(ch => `<option value="${escapeStudyText(ch.chapId)}" ${ch.chapterName === activeChapterName ? 'selected' : ''}>Ch ${ch.chapNumber}: ${escapeStudyText(ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, '').replace(/^\d+\.\s*/, ''))}</option>`).join('')}
+                                    </select>
+                                </div>
+
+                                <!-- Gemini API Connection -->
+                                <div class="pt-2 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-2">
+                                    <button type="button" onclick="document.getElementById('ai-studio-key-panel')?.classList.toggle('hidden')" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-bold text-[#181B18] dark:text-[#EFECE4] flex items-center justify-between cursor-pointer">
+                                        <span class="flex items-center gap-2">
+                                            <span class="w-2 h-2 rounded-full ${keyConnected ? 'bg-[#1B5E43] dark:bg-[#52B788]' : 'bg-[#9C6418] dark:bg-[#DFAC54]'}"></span>
+                                            <span>${keyConnected ? 'Gemini 3.8 Flash Ready' : 'Connect Gemini API Key'}</span>
+                                        </span>
+                                        <span class="text-[10px] text-[#6E726A]">Edit</span>
+                                    </button>
+                                    <div id="ai-studio-key-panel" class="${keyConnected ? 'hidden' : ''} p-2.5 rounded-xl bg-[#E7ECF3]/70 dark:bg-[#2F486D]/20 border border-[#A6B8CE] space-y-2">
+                                        <p class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">
+                                            Free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold text-[#1A73E8] dark:text-[#8AB4F8]">Google AI Studio key</a> (saved locally):
                                         </p>
+                                        <div class="flex gap-1.5">
+                                            <input type="password" id="ai-studio-key-input" value="${escapeStudyText(getStoredGeminiApiKey())}" placeholder="AIza..." class="flex-1 min-w-0 min-h-[36px] px-2.5 py-1 rounded-lg border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#181A17] text-xs font-mono outline-none">
+                                            <button type="button" onclick="saveGeminiKeyInStudio()" class="px-3 rounded-lg bg-[#1B5E43] text-white text-xs font-bold cursor-pointer">Save</button>
+                                            <button type="button" onclick="clearGeminiKeyInStudio()" class="px-2 rounded-lg bg-[#EDE8DC] dark:bg-[#222521] text-xs font-bold text-[#6E726A] cursor-pointer">×</button>
+                                        </div>
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <button type="button" onclick="document.getElementById('ai-studio-key-panel')?.classList.toggle('hidden')" class="min-h-[38px] px-3 py-1.5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-bold text-[#181B18] dark:text-[#EFECE4] inline-flex items-center gap-1.5 cursor-pointer">
-                                        <span class="w-2 h-2 rounded-full ${keyConnected ? 'bg-[#1B5E43] dark:bg-[#52B788]' : 'bg-[#9C6418] dark:bg-[#DFAC54]'}"></span>
-                                        <span>${keyConnected ? 'Gemini 3.8 Flash Ready' : 'Connect Gemini API Key'}</span>
+                            </div>
+
+                            <!-- Compact External Handoff Controls -->
+                            <div class="pt-3 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-2">
+                                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6E726A] dark:text-[#918D83] block">Handoff Session To</span>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" id="ai-handoff-chatgpt-btn" onclick="handoffAiStudioSession('chatgpt')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-[#10A37F] hover:bg-[#0D8A6A] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer">
+                                        ${CHATGPT_LOGO_SVG}
+                                        <span>ChatGPT</span>
                                     </button>
-                                    <button type="button" onclick="goToDashboard()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EDE8DC] dark:bg-[#222521] text-xs font-bold text-[#474B45] dark:text-[#C4C0B6] hover:bg-[#D9D2C3] cursor-pointer">
-                                        ← ${isML ? 'ഇന്നത്തെ പ്ലാൻ' : 'Back to Today'}
+                                    <button type="button" id="ai-handoff-gemini-btn" onclick="handoffAiStudioSession('gemini')" class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-[#1A73E8] hover:bg-[#155CC0] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer">
+                                        ${GEMINI_LOGO_SVG}
+                                        <span>Gemini</span>
                                     </button>
                                 </div>
                             </div>
+                        </aside>
 
-                            <!-- Gemini API Key Setup Panel -->
-                            <div id="ai-studio-key-panel" class="${keyConnected ? 'hidden' : ''} p-3.5 rounded-2xl bg-[#E7ECF3]/70 dark:bg-[#2F486D]/20 border border-[#A6B8CE] dark:border-[#8BA7CE]/30 space-y-2">
-                                <p class="text-xs text-[#181B18] dark:text-[#EFECE4] font-medium">
-                                    Paste your free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold text-[#1A73E8] dark:text-[#8AB4F8]">Google AI Studio API Key</a> to run Gemini 3.8 Flash live with notes, photos &amp; PDFs (saved only in your browser). Or use 1-Click ChatGPT / Gemini Web handoff below anytime.
-                                </p>
-                                <div class="flex gap-2 flex-wrap sm:flex-nowrap">
-                                    <input type="password" id="ai-studio-key-input" value="${escapeStudyText(getStoredGeminiApiKey())}" placeholder="Paste AIza... Gemini API key" class="flex-1 min-h-[40px] px-3 py-1.5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#181A17] text-xs font-mono text-[#181B18] dark:text-[#EFECE4] outline-none">
-                                    <button type="button" onclick="saveGeminiKeyInStudio()" class="min-h-[40px] px-4 py-1.5 rounded-xl bg-[#1B5E43] text-white text-xs font-bold cursor-pointer">Save Key</button>
-                                    <button type="button" onclick="clearGeminiKeyInStudio()" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#EDE8DC] dark:bg-[#222521] text-xs font-bold text-[#6E726A] cursor-pointer">Clear</button>
+                        <!-- Main Dedicated Chat Canvas -->
+                        <div class="lg:col-span-8 bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl border border-[#D9D2C3] dark:border-[#31342E] flex flex-col justify-between min-h-[68vh] overflow-hidden shadow-xs">
+                            <!-- Clean Chat Top Header -->
+                            <div class="px-4 sm:px-6 py-3.5 border-b border-[#D9D2C3] dark:border-[#31342E] flex items-center justify-between gap-2 bg-[#FFFFFF]/60 dark:bg-[#222521]/40">
+                                <div class="min-w-0">
+                                    <span class="text-[11px] font-mono font-bold text-[#1B5E43] dark:text-[#52B788] block truncate">${escapeStudyText(activeSubject)}</span>
+                                    <h3 class="font-serif text-sm sm:text-base font-bold text-[#181B18] dark:text-[#EFECE4] truncate">${escapeStudyText(activeChapterName)}</h3>
                                 </div>
-                            </div>
-
-                            <!-- Study Mode + Subject/Chapter Pickers -->
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                <button type="button" onclick="setAiStudioMode('exam_practice')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${aiStudioMode === 'exam_practice' ? 'bg-[#1B5E43] text-white border-[#1B5E43]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] border-[#D9D2C3] dark:border-[#31342E]'}">
-                                    🎯 1-Hit Full-Marks Quiz
-                                </button>
-                                <button type="button" onclick="setAiStudioMode('tutor')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${aiStudioMode === 'tutor' ? 'bg-[#2F486D] text-white border-[#2F486D]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] border-[#D9D2C3] dark:border-[#31342E]'}">
-                                    ✨ Socratic Study Tutor
-                                </button>
-                                <button type="button" onclick="setAiStudioMode('study_lab')" class="min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${aiStudioMode === 'study_lab' ? 'bg-[#9C6418] text-white border-[#9C6418]' : 'bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] border-[#D9D2C3] dark:border-[#31342E]'}">
-                                    📄 Notes &amp; Doubt Analyzer
-                                </button>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                <select id="ai-studio-subject" onchange="setAiStudioSubject(this.value)" class="min-h-[42px] px-3 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-bold text-[#181B18] dark:text-[#EFECE4] outline-none">
-                                    ${streamSubjects.map(sub => `<option value="${escapeStudyText(sub)}" ${sub === activeSubject ? 'selected' : ''}>${escapeStudyText(sub)}</option>`).join('')}
-                                </select>
-                                <select id="ai-studio-chapter" onchange="setAiStudioChapter(this.value)" class="min-h-[42px] px-3 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-semibold text-[#181B18] dark:text-[#EFECE4] outline-none">
-                                    ${subjectChaps.map(ch => `<option value="${escapeStudyText(ch.chapId)}" ${ch.chapterName === activeChapterName ? 'selected' : ''}>Ch ${ch.chapNumber}: ${escapeStudyText(ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, '').replace(/^\d+\.\s*/, ''))}</option>`).join('')}
-                                </select>
-                                <button type="button" id="ai-studio-start-btn" onclick="startAiStudioSession()" class="min-h-[42px] px-4 py-2 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white text-xs font-bold transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
+                                <button type="button" id="ai-studio-start-btn" onclick="startAiStudioSession()" class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0">
                                     ${GEMINI_LOGO_SVG}
-                                    <span>${aiStudioHistory.length > 0 ? 'Restart Session' : 'Start AI Session'}</span>
+                                    <span>${aiStudioHistory.length > 0 ? 'Restart' : 'Start Session'}</span>
                                 </button>
                             </div>
-                        </div>
 
-                        <!-- Rate Limit / Seamless Handoff Banner -->
-                        <div id="ai-handoff-banner" class="p-3.5 rounded-2xl ${aiStudioLimitHit ? 'bg-[#F6EEDC] dark:bg-[#9C6418]/25 border-2 border-[#9C6418]' : 'bg-[#FBF9F4] dark:bg-[#1B1D1A] border border-[#D9D2C3] dark:border-[#31342E]'} flex flex-wrap items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <span class="text-xs font-bold text-[#181B18] dark:text-[#EFECE4] block">
-                                    ${aiStudioLimitHit ? '⚠️ API Limit Reached — Seamless Handoff Ready!' : 'Continue Anywhere (Zero Progress Lost)'}
-                                </span>
-                                <span class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">
-                                    ${aiStudioLimitHit ? escapeStudyText(aiStudioLimitMessage || 'Send your full conversation & plan context straight to ChatGPT or Gemini Web.') : 'Send this exact study session, plan context & transcript to ChatGPT or Gemini anytime.'}
-                                </span>
-                            </div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <button type="button" id="ai-handoff-chatgpt-btn" onclick="handoffAiStudioSession('chatgpt')" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#10A37F] hover:bg-[#0D8A6A] text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
-                                    ${CHATGPT_LOGO_SVG}
-                                    <span>Handoff to ChatGPT</span>
-                                </button>
-                                <button type="button" id="ai-handoff-gemini-btn" onclick="handoffAiStudioSession('gemini')" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#155CC0] text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
-                                    ${GEMINI_LOGO_SVG}
-                                    <span>Handoff to Gemini</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Conversation Feed -->
-                        <div class="bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-4 sm:p-5 border border-[#D9D2C3] dark:border-[#31342E] space-y-3">
-                            <div id="ai-studio-messages" class="space-y-3 min-h-[240px] max-h-[52vh] overflow-y-auto pr-1">
+                            <!-- Chat Thread / Welcome Canvas -->
+                            <div id="ai-studio-messages" class="flex-1 p-4 sm:p-6 space-y-4 overflow-y-auto max-h-[58vh]">
                                 ${aiStudioHistory.length === 0 ? `
-                                    <div class="p-6 text-center space-y-3">
-                                        <p class="font-serif text-base font-bold text-[#181B18] dark:text-[#EFECE4]">Ready for ${escapeStudyText(activeSubject)} — ${escapeStudyText(activeChapterName)}</p>
-                                        <p class="text-xs text-[#6E726A] dark:text-[#918D83] max-w-md mx-auto">Click <strong>Start AI Session</strong> above, upload your textbook photo / handwritten answer / PDF notes below, or ask any doubt directly.</p>
-                                        <div class="flex flex-wrap justify-center gap-2 pt-1">
-                                            <button type="button" onclick="sendAiStudioMessage('Give me 5 one-word questions and 3 DHSE board questions from this chapter and wait for my answers.')" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#E4EFE9] dark:bg-[#1B5E43]/30 text-[#1B5E43] dark:text-[#52B788] text-xs font-bold cursor-pointer">🎯 1-Word + Board Quiz</button>
-                                            <button type="button" onclick="sendAiStudioMessage('Summarize the highest-weightage SCERT keywords and formulas in this chapter for full marks.')" class="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#E7ECF3] dark:bg-[#2F486D]/30 text-[#2F486D] dark:text-[#8BA7CE] text-xs font-bold cursor-pointer">📌 High-Yield Keywords</button>
+                                    <div class="h-full flex flex-col items-center justify-center text-center py-6 space-y-5">
+                                        <div class="w-14 h-14 rounded-2xl bg-[#E4EFE9] dark:bg-[#1B5E43]/30 text-[#1B5E43] dark:text-[#52B788] flex items-center justify-center border border-[#9DC3B2]">
+                                            ${GEMINI_LOGO_SVG}
+                                        </div>
+                                        <div class="space-y-1.5 max-w-md">
+                                            <h4 class="font-serif text-xl sm:text-2xl font-bold text-[#181B18] dark:text-[#EFECE4]">What are we mastering today?</h4>
+                                            <p class="text-xs sm:text-sm text-[#6E726A] dark:text-[#918D83]">Ask a doubt, upload textbook photos/PDFs, or launch a 1-Hit Full-Marks test on <strong>${escapeStudyText(activeChapterName)}</strong>.</p>
+                                        </div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-lg text-left">
+                                            <button type="button" onclick="sendAiStudioMessage('Give me 5 one-word questions and 3 DHSE board questions from this chapter and wait for my answers.')" class="p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#222521] border border-[#D9D2C3] dark:border-[#31342E] hover:border-[#1B5E43] transition text-xs cursor-pointer">
+                                                <span class="font-bold text-[#1B5E43] dark:text-[#52B788] block mb-0.5">🎯 1-Hit Full-Marks Quiz</span>
+                                                <span class="text-[#6E726A] dark:text-[#918D83]">5 one-word + 3 DHSE board Qs</span>
+                                            </button>
+                                            <button type="button" onclick="sendAiStudioMessage('Ask me one conceptual DHSE board question from this chapter and wait for my answer.')" class="p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#222521] border border-[#D9D2C3] dark:border-[#31342E] hover:border-[#2F486D] transition text-xs cursor-pointer">
+                                                <span class="font-bold text-[#2F486D] dark:text-[#8BA7CE] block mb-0.5">✨ Socratic Practice</span>
+                                                <span class="text-[#6E726A] dark:text-[#918D83]">Interactive active-recall coaching</span>
+                                            </button>
+                                            <button type="button" onclick="sendAiStudioMessage('List the top SCERT marking-scheme keywords, formulas, and common exam traps in this chapter.')" class="p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#222521] border border-[#D9D2C3] dark:border-[#31342E] hover:border-[#9C6418] transition text-xs cursor-pointer">
+                                                <span class="font-bold text-[#9C6418] dark:text-[#DFAC54] block mb-0.5">📌 Full-Marks Answer Key</span>
+                                                <span class="text-[#6E726A] dark:text-[#918D83]">Exact keywords examiners reward</span>
+                                            </button>
+                                            <button type="button" onclick="document.getElementById('ai-studio-file-input')?.click()" class="p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#222521] border border-[#D9D2C3] dark:border-[#31342E] hover:border-[#1B5E43] transition text-xs cursor-pointer">
+                                                <span class="font-bold text-[#181B18] dark:text-[#EFECE4] block mb-0.5">📎 Upload Notes / Answer Photo</span>
+                                                <span class="text-[#6E726A] dark:text-[#918D83]">PDFs, diagrams, or handwritten pages</span>
+                                            </button>
                                         </div>
                                     </div>
                                 ` : aiStudioHistory.map(msg => {
@@ -5717,41 +5755,63 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                     const attChips = Array.isArray(msg.attachments) && msg.attachments.length
                                         ? `<div class="flex flex-wrap gap-1.5 mb-2">${msg.attachments.map(a => `<span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#EDE8DC] dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E]">📎 ${escapeStudyText(a.name)}</span>`).join('')}</div>`
                                         : '';
-                                    return `
-                                        <div class="p-3.5 rounded-2xl ${isUser ? 'bg-[#E4EFE9] dark:bg-[#1B5E43]/25 ml-6 sm:ml-12 border border-[#9DC3B2]/60' : (msg.isError ? 'bg-[#F9E9E5] dark:bg-[#B8432E]/20 border border-[#E8B4A9] mr-4' : 'bg-[#FFFFFF] dark:bg-[#222521] mr-4 sm:mr-12 border border-[#D9D2C3] dark:border-[#31342E]')}">
-                                            <div class="flex items-center justify-between mb-1">
-                                                <span class="text-[10px] font-mono font-bold uppercase tracking-wider ${isUser ? 'text-[#1B5E43] dark:text-[#52B788]' : 'text-[#1A73E8] dark:text-[#8AB4F8]'}">${isUser ? 'You' : escapeStudyText(msg.model || 'Gemini 3.8 Flash')}</span>
+                                    if (isUser) {
+                                        return `
+                                            <div class="flex justify-end">
+                                                <div class="max-w-[85%] p-3.5 rounded-2xl rounded-tr-sm bg-[#E4EFE9] dark:bg-[#1B5E43]/30 border border-[#9DC3B2]/60 text-xs sm:text-sm text-[#181B18] dark:text-[#EFECE4]">
+                                                    ${attChips}
+                                                    <div class="whitespace-pre-wrap leading-relaxed">${escapeStudyText(msg.text)}</div>
+                                                </div>
                                             </div>
-                                            ${attChips}
-                                            <div class="text-xs sm:text-sm text-[#181B18] dark:text-[#EFECE4] whitespace-pre-wrap leading-relaxed">${escapeStudyText(msg.text)}</div>
+                                        `;
+                                    }
+                                    return `
+                                        <div class="flex items-start gap-3">
+                                            <div class="w-7 h-7 rounded-lg ${msg.isError ? 'bg-[#B8432E]' : 'bg-[#1A73E8]'} text-white flex items-center justify-center shrink-0 mt-0.5">
+                                                ${GEMINI_LOGO_SVG}
+                                            </div>
+                                            <div class="flex-1 min-w-0 space-y-1">
+                                                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6E726A] dark:text-[#918D83] block">${escapeStudyText(msg.model || 'Gemini 3.8 Flash')}</span>
+                                                <div class="text-xs sm:text-sm text-[#181B18] dark:text-[#EFECE4] whitespace-pre-wrap leading-relaxed">${escapeStudyText(msg.text)}</div>
+                                            </div>
                                         </div>
                                     `;
                                 }).join('')}
-                                ${aiStudioInFlight ? `<div class="p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#222521] border border-[#D9D2C3] dark:border-[#31342E] text-xs text-[#6E726A] dark:text-[#918D83] italic">Gemini 3.8 Flash is analyzing &amp; thinking...</div>` : ''}
+                                ${aiStudioLimitHit ? `
+                                    <div id="ai-handoff-banner" class="p-4 rounded-2xl bg-[#F6EEDC] dark:bg-[#9C6418]/25 border-2 border-[#9C6418] flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                            <span class="text-xs font-bold text-[#7E4F10] dark:text-[#DFAC54] block">⚠️ Gemini API Limit Reached — Continue Without Losing Progress</span>
+                                            <span class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">${escapeStudyText(aiStudioLimitMessage || 'Transfer this conversation and your plan context seamlessly.')}</span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" onclick="handoffAiStudioSession('chatgpt')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#10A37F] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">${CHATGPT_LOGO_SVG}<span>ChatGPT</span></button>
+                                            <button type="button" onclick="handoffAiStudioSession('gemini')" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#1A73E8] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">${GEMINI_LOGO_SVG}<span>Gemini</span></button>
+                                        </div>
+                                    </div>
+                                ` : ''}
+                                ${aiStudioInFlight ? `<div class="text-xs text-[#6E726A] dark:text-[#918D83] italic px-2">Gemini 3.8 Flash is thinking...</div>` : ''}
                             </div>
 
-                            <!-- Attached Study Sources Chips -->
-                            ${aiStudioAttachments.length ? `
-                                <div id="ai-studio-attachments-bar" class="flex flex-wrap gap-2 pt-2 border-t border-[#D9D2C3] dark:border-[#31342E]">
-                                    ${aiStudioAttachments.map((att, idx) => `
-                                        <span class="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-xl bg-[#E7ECF3] dark:bg-[#2F486D]/30 text-[#181B18] dark:text-[#EFECE4] border border-[#A6B8CE]">
-                                            <span>📎 ${escapeStudyText(att.name)}</span>
-                                            <button type="button" onclick="removeAiStudioAttachment(${idx})" class="font-bold text-[#B8432E] hover:underline cursor-pointer" aria-label="Remove attachment">×</button>
-                                        </span>
-                                    `).join('')}
-                                </div>
-                            ` : ''}
-
-                            <!-- Composer + Source Upload -->
-                            <div class="pt-2 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-2">
-                                <div class="flex gap-2 items-end">
+                            <!-- Pinned ChatGPT/Gemini Style Bottom Composer -->
+                            <div class="p-3 sm:p-4 border-t border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF]/80 dark:bg-[#222521]/70">
+                                ${aiStudioAttachments.length ? `
+                                    <div id="ai-studio-attachments-bar" class="flex flex-wrap gap-1.5 pb-2.5">
+                                        ${aiStudioAttachments.map((att, idx) => `
+                                            <span class="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-xl bg-[#E7ECF3] dark:bg-[#2F486D]/30 text-[#181B18] dark:text-[#EFECE4] border border-[#A6B8CE]">
+                                                <span>📎 ${escapeStudyText(att.name)}</span>
+                                                <button type="button" onclick="removeAiStudioAttachment(${idx})" class="font-bold text-[#B8432E] cursor-pointer" aria-label="Remove attachment">×</button>
+                                            </span>
+                                        `).join('')}
+                                    </div>
+                                ` : ''}
+                                <div class="flex items-end gap-2 p-2 rounded-2xl bg-[#F6F3EC] dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E] focus-within:border-[#1B5E43]">
                                     <input type="file" id="ai-studio-file-input" class="hidden" multiple accept="image/*,application/pdf,.txt,.md,.csv,.py,.cpp,.c,.h,.sql,.js,.json" onchange="handleAiStudioFileUpload(this.files); this.value='';">
-                                    <button type="button" id="ai-studio-upload-btn" onclick="document.getElementById('ai-studio-file-input')?.click()" class="min-h-[44px] px-3 py-2 rounded-xl bg-[#EDE8DC] hover:bg-[#D9D2C3] dark:bg-[#222521] dark:hover:bg-[#31342E] text-[#181B18] dark:text-[#EFECE4] border border-[#D9D2C3] dark:border-[#31342E] text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0" title="Upload PDF, textbook photo, handwritten answer, or code">
-                                        <span>📎 Source</span>
+                                    <button type="button" id="ai-studio-upload-btn" onclick="document.getElementById('ai-studio-file-input')?.click()" class="w-10 h-10 rounded-xl bg-[#FFFFFF] hover:bg-[#EDE8DC] dark:bg-[#222521] text-[#181B18] dark:text-[#EFECE4] border border-[#D9D2C3] dark:border-[#31342E] flex items-center justify-center shrink-0 cursor-pointer" title="Upload study PDF, image, handwritten sheet, or code">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                                     </button>
-                                    <textarea id="ai-studio-input" rows="2" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendAiStudioMessage(); }" placeholder="${isML ? 'ഉത്തരം ടൈപ്പ് ചെയ്യുക അല്ലെങ്കിൽ സംശയം ചോദിക്കുക...' : 'Type your answers, ask a doubt, or explain an uploaded photo/PDF (Enter to send)...'}" class="flex-1 px-3.5 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#181A17] text-xs sm:text-sm text-[#181B18] dark:text-[#EFECE4] outline-none resize-none focus:border-[#1B5E43]"></textarea>
-                                    <button type="button" id="ai-studio-send-btn" onclick="sendAiStudioMessage()" ${aiStudioInFlight ? 'disabled' : ''} class="min-h-[44px] px-4 py-2 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white text-xs font-bold transition active:scale-95 cursor-pointer shrink-0">
-                                        ${aiStudioInFlight ? 'Thinking...' : 'Send'}
+                                    <textarea id="ai-studio-input" rows="2" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendAiStudioMessage(); }" placeholder="${isML ? 'ഉത്തരം ടൈപ്പ് ചെയ്യുക അല്ലെങ്കിൽ സംശയം ചോദിക്കുക...' : 'Message HSS AI Coach — type answers, ask doubts, or attach notes/photos...'}" class="flex-1 bg-transparent px-2 py-1.5 text-xs sm:text-sm text-[#181B18] dark:text-[#EFECE4] outline-none resize-none"></textarea>
+                                    <button type="button" id="ai-studio-send-btn" onclick="sendAiStudioMessage()" ${aiStudioInFlight ? 'disabled' : ''} class="w-10 h-10 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer" aria-label="Send message">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                                     </button>
                                 </div>
                             </div>
