@@ -142,3 +142,55 @@ export function playUntickSound(isSoundEnabled = true) {
     // Graceful fallback
   }
 }
+
+export function playStepTransitionSound(isSoundEnabled = true) {
+  triggerHaptic(10);
+  if (!isSoundEnabled) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [587.33, 880.00]; // D5 -> A5 crisp two-note pop
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.075, now + idx * 0.045 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.045 + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.045);
+      osc.stop(now + idx * 0.045 + 0.1);
+    });
+  } catch {
+    // Graceful fallback
+  }
+}
+
+export function playAiLaunchSound(isSoundEnabled = true) {
+  triggerHaptic([12, 20, 18]);
+  if (!isSoundEnabled) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [659.25, 830.61, 987.77, 1318.51]; // E5, G#5, B5, E6 bright shimmer
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = idx === notes.length - 1 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.055 + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.26);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.055);
+      osc.stop(now + idx * 0.055 + 0.28);
+    });
+  } catch {
+    // Graceful fallback
+  }
+}

@@ -42,6 +42,8 @@ import {
   playMilestoneCelebrationSound,
   playUntickSound,
   playTapSound,
+  playStepTransitionSound,
+  playAiLaunchSound,
 } from './audio/chime.js';
 import { triggerStudyConfetti } from './utils/confetti.js';
 import {
@@ -1589,7 +1591,21 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             updateGeminiStatusUI();
         }
 
+        function playAiLaunchCue() {
+            const soundEnabled = typeof getUserSetting === 'function' ? getUserSetting('sound', true) : true;
+            if (typeof playAiLaunchSound === 'function') playAiLaunchSound(soundEnabled);
+        }
+
+        function playStepCue() {
+            const soundEnabled = typeof getUserSetting === 'function' ? getUserSetting('sound', true) : true;
+            if (typeof playStepTransitionSound === 'function') playStepTransitionSound(soundEnabled);
+        }
+
+        const CHATGPT_LOGO_SVG = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>';
+        const GEMINI_LOGO_SVG = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c.45 4.95 4.55 9.05 9.5 9.5-4.95.45-9.05 4.55-9.5 9.5-.45-4.95-4.55-9.05-9.5-9.5 4.95-.45 9.05-4.55 9.5-9.5z"/></svg>';
+
         function setAiTutorMode(mode) {
+            playStepCue();
             currentAiTutorMode = mode === 'exam_practice' ? 'exam_practice' : 'tutor';
             geminiLiveHistory = [];
             const chatPanel = document.getElementById('gemini-live-chat-panel');
@@ -1613,6 +1629,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
             }
+            playAiLaunchCue();
             trackEvent('ai_tutor_opened', {
                 mode: currentAiTutorMode,
                 subject: topicPayload?.subject || 'Unknown',
@@ -1667,6 +1684,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         }
 
         function launchGeminiTutor() {
+            playAiLaunchCue();
             if (currentAiTutorPromptText && typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(currentAiTutorPromptText).catch(() => {});
             }
@@ -1787,6 +1805,43 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     sendBtn.innerText = 'Check Answer';
                 }
             }
+        }
+
+        function launchDirectExamPractice(provider) {
+            const subSel = document.getElementById('exam-practice-subject');
+            const chapSel = document.getElementById('exam-practice-chapter');
+            const grade = appState?.grade || '+2';
+            const subject = subSel?.value || 'Physics';
+            const syllabus = grade === '+1' ? PLUS_ONE_SYLLABUS : PLUS_TWO_SYLLABUS;
+            const chaps = syllabus.filter(c => c.subject === subject);
+            const selectedChapId = chapSel?.value;
+            const chap = chaps.find(c => c.chapId === selectedChapId) || chaps[0];
+            const isML = (typeof getAppLanguage === 'function') ? (getAppLanguage() === 'ml') : false;
+            const payload = generateExamPracticePrompt({
+                subject,
+                chapterTitle: chap?.chapterName || chap?.chapterTitle || 'Chapter 1',
+                grade,
+                part: 'Full Chapter Coverage',
+            }, { language: isML ? 'ml' : 'en' });
+
+            playAiLaunchCue();
+            if (provider === 'chatgpt') {
+                if (typeof window !== 'undefined' && window.open) {
+                    window.open(payload.chatGptUrl, '_blank', 'noopener,noreferrer');
+                }
+                return;
+            }
+            if (provider === 'gemini') {
+                if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(payload.promptText).catch(() => {});
+                }
+                showAppToast(isML ? '1-ഹിറ്റ് ക്വിസ് പ്രോംപ്റ്റ് കോപ്പി ചെയ്തു! Gemini-ൽ Paste ചെയ്യാം' : '1-Hit Quiz prompt auto-copied! Paste (Ctrl+V) in Gemini', 'fa-sparkles text-blue-400');
+                if (typeof window !== 'undefined' && window.open) {
+                    window.open(GEMINI_WEB_APP_URL, '_blank', 'noopener,noreferrer');
+                }
+                return;
+            }
+            openExamPracticeForSelection();
         }
 
         function openExamPracticeForSelection() {
@@ -4478,10 +4533,12 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         }
 
         function nextSetupStep() {
+            playStepCue();
             goToSetupStep(Math.min(3, setupCurrentStep + 1));
         }
 
         function prevSetupStep() {
+            playStepCue();
             goToSetupStep(Math.max(1, setupCurrentStep - 1));
         }
 
@@ -5018,11 +5075,12 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                 </div>
                                 ${spotlightTask ? `
                                     <div class="flex flex-wrap gap-2">
-                                        <button type="button" data-study-tutor="${escapeStudyText(spotlightTask.id)}" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#2F486D] hover:bg-[#223550] text-white text-xs font-bold transition active:scale-95 cursor-pointer">
-                                            ✨ ${isML ? 'ഇന്നത്തെ ട്യൂട്ടർ തുടങ്ങാം' : 'Open AI Study Tutor'}
+                                        <button type="button" data-study-tutor="${escapeStudyText(spotlightTask.id)}" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#2F486D] hover:bg-[#223550] text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs">
+                                            ${GEMINI_LOGO_SVG}
+                                            <span>${isML ? 'AI ട്യൂട്ടർ' : 'AI Study Tutor'}</span>
                                         </button>
-                                        <button type="button" data-study-quiz="${escapeStudyText(spotlightTask.id)}" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white text-xs font-bold transition active:scale-95 cursor-pointer">
-                                            🎯 ${isML ? '1-ഹിറ്റ് ചാപ്റ്റർ ക്വിസ്' : 'Start 1-Hit Chapter Quiz'}
+                                        <button type="button" data-study-quiz="${escapeStudyText(spotlightTask.id)}" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shadow-xs">
+                                            <span>🎯 ${isML ? '1-ഹിറ്റ് ചാപ്റ്റർ ക്വിസ്' : '1-Hit Full-Marks Quiz'}</span>
                                         </button>
                                     </div>
                                 ` : ''}
@@ -5035,18 +5093,28 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                         🎯 ${isML ? 'One-Hit Exam Practice (1-മാർക്ക് + ബോർഡ് ചോദ്യാവലി)' : 'One-Hit Exam Practice (1-Word + Board Questions → Full Marks)'}
                                     </span>
                                     <span class="text-[11px] text-[#6E726A] dark:text-[#918D83]">
-                                        ${isML ? 'ChatGPT & Gemini' : 'ChatGPT & Gemini Live'}
+                                        ${isML ? 'ChatGPT & Gemini' : '1-Click Launch · ChatGPT & Gemini'}
                                     </span>
                                 </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <select id="exam-practice-subject" onchange="updateExamPracticeChaptersDropdown()" class="min-h-[42px] px-3 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-bold text-[#181B18] dark:text-[#EFECE4] outline-none">
                                         ${streamSubjects.map(sub => `<option value="${escapeStudyText(sub)}" ${sub === defaultPracticeSubject ? 'selected' : ''}>${escapeStudyText(sub)}</option>`).join('')}
                                     </select>
                                     <select id="exam-practice-chapter" class="min-h-[42px] px-3 py-2 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-xs font-semibold text-[#181B18] dark:text-[#EFECE4] outline-none">
                                         ${practiceChaps.map(ch => `<option value="${escapeStudyText(ch.chapId)}">Ch ${ch.chapNumber}: ${escapeStudyText(ch.chapterName.replace(/^Chapter\s+\d+:\s*/i, '').replace(/^\d+\.\s*/, ''))}</option>`).join('')}
                                     </select>
-                                    <button type="button" id="btn-launch-exam-practice" onclick="openExamPracticeForSelection()" class="min-h-[42px] px-4 py-2 rounded-xl bg-[#1B5E43] hover:bg-[#144833] text-white text-xs font-bold transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
-                                        <span>🚀 ${isML ? '1-ഹിറ്റ് ക്വിസ് തുടങ്ങുക' : '1-Hit Go: Test & Coach Me'}</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <button type="button" onclick="launchDirectExamPractice('chatgpt')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#10A37F] hover:bg-[#0D8A6A] text-white text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shadow-xs">
+                                        ${CHATGPT_LOGO_SVG}
+                                        <span>${isML ? 'ChatGPT-ൽ ക്വിസ്' : '1-Hit ChatGPT Quiz'}</span>
+                                    </button>
+                                    <button type="button" onclick="launchDirectExamPractice('gemini')" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#1A73E8] hover:bg-[#155CC0] text-white text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 shadow-xs">
+                                        ${GEMINI_LOGO_SVG}
+                                        <span>${isML ? 'Gemini-ൽ ക്വിസ്' : '1-Hit Gemini Quiz'}</span>
+                                    </button>
+                                    <button type="button" id="btn-launch-exam-practice" onclick="openExamPracticeForSelection()" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#EDE8DC] hover:bg-[#D9D2C3] dark:bg-[#222521] dark:hover:bg-[#31342E] text-[#181B18] dark:text-[#EFECE4] border border-[#D9D2C3] dark:border-[#31342E] text-xs font-bold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5">
+                                        <span>✨ ${isML ? 'പ്രിവ്യൂ & ലൈവ് API' : 'Live In-App / Preview'}</span>
                                     </button>
                                 </div>
                             </div>
@@ -6453,6 +6521,9 @@ if (typeof window !== 'undefined') {
         startGeminiLiveSession,
         sendGeminiLiveMessage,
         openExamPracticeForSelection,
+        launchDirectExamPractice,
+        playAiLaunchCue,
+        playStepCue,
         updateExamPracticeChaptersDropdown: function updateExamPracticeChaptersDropdown() {
             const subSel = document.getElementById('exam-practice-subject');
             const chapSel = document.getElementById('exam-practice-chapter');

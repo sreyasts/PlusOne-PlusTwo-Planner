@@ -536,14 +536,14 @@ describe('E2E Mobile & Cross-Device Action Controls Test Suite', () => {
       await prodAppContext.shareApp();
 
       expect(sharedData).not.toBeNull();
-      expect(sharedData.title).toBe('HSS Planner — Kerala DHSE Study Planner');
-      expect(sharedData.url).toBe('https://hss-planner.web.app/');
+      expect(sharedData.title).toBe('HSS Planner — Kerala +1 & +2 Study & AI Exam Coach');
+      expect(sharedData.url).toBe('https://hss-planner.web.app/?v=7.2.2');
     });
 
     it('3.4 executes copyShareLink from mobile sheet and copies canonical URL', async () => {
       await prodAppContext.copyShareLink();
 
-      expect(copiedClipboardText).toBe('https://hss-planner.web.app/');
+      expect(copiedClipboardText).toBe('https://hss-planner.web.app/?v=7.2.2');
       expect(prodAppContext.trackEvent).toHaveBeenCalledWith('plan_shared', { channel: 'copy_link' });
       expect(toastHistory.some((t) => t.msg === 'Link copied to clipboard!')).toBe(true);
     });
@@ -622,27 +622,27 @@ describe('E2E Mobile & Cross-Device Action Controls Test Suite', () => {
     it('5.1 generates rich progress and streak summary when active plan has completed tasks via genuine getShareSummaryText()', () => {
       const summary = prodAppContext.getShareSummaryText();
 
-      expect(summary).toContain('📚 HSS Planner — Kerala DHSE Study Planner');
-      expect(summary).toContain('🎯 My Progress: 50% completed (1/2 tasks)');
-      expect(summary).toContain('🔥 Study Streak: 5 days');
-      expect(summary).toContain('built-in revision buffer');
+      expect(summary).toContain('🎓 HSS Planner — Kerala');
+      expect(summary).toContain('📊 Progress: 50% (1/2 tasks)');
+      expect(summary).toContain('🔥 5-day streak');
+      expect(summary).toContain('ChatGPT & Gemini');
     });
 
     it('5.2 generates descriptive educational overview summary when plan is empty via genuine getShareSummaryText()', () => {
       prodAppContext.appState.plan = [];
       const summary = prodAppContext.getShareSummaryText();
 
-      expect(summary).toContain('HSS Planner: Free intelligent daily study planner');
-      expect(summary).toContain('Kerala DHSE Plus One (+1) & Plus Two (+2)');
+      expect(summary).toContain('HSS Planner — Free Kerala +1 & +2 Study Timetable');
+      expect(summary).toContain('ChatGPT & Gemini');
     });
 
     it('5.3 invokes navigator.share with title, text, and canonical URL when Web Share is supported via genuine shareApp()', async () => {
       await prodAppContext.shareApp();
 
       expect(sharedData).not.toBeNull();
-      expect(sharedData.title).toBe('HSS Planner — Kerala DHSE Study Planner');
-      expect(sharedData.text).toContain('My Progress: 50% completed');
-      expect(sharedData.url).toBe('https://hss-planner.web.app/');
+      expect(sharedData.title).toBe('HSS Planner — Kerala +1 & +2 Study & AI Exam Coach');
+      expect(sharedData.text).toContain('Progress: 50% (1/2 tasks)');
+      expect(sharedData.url).toBe('https://hss-planner.web.app/?v=7.2.2');
     });
 
     it('5.4 constructs WhatsApp sharing URL when Web Share API is unavailable via genuine shareOnWhatsApp()', () => {
@@ -651,7 +651,7 @@ describe('E2E Mobile & Cross-Device Action Controls Test Suite', () => {
       expect(openedUrls.length).toBe(1);
       expect(openedUrls[0]).toContain('https://api.whatsapp.com/send?text=');
       expect(openedUrls[0]).toContain(encodeURIComponent('HSS Planner'));
-      expect(openedUrls[0]).toContain(encodeURIComponent('https://hss-planner.web.app/'));
+      expect(openedUrls[0]).toContain(encodeURIComponent('https://hss-planner.web.app/?v=7.2.2'));
       expect(prodAppContext.trackEvent).toHaveBeenCalledWith('plan_shared', { channel: 'whatsapp' });
     });
 
@@ -659,7 +659,7 @@ describe('E2E Mobile & Cross-Device Action Controls Test Suite', () => {
       prodAppContext.shareOnTelegram();
 
       expect(openedUrls.length).toBe(1);
-      expect(openedUrls[0]).toContain('https://t.me/share/url?url=https%3A%2F%2Fhss-planner.web.app%2F&text=');
+      expect(openedUrls[0]).toContain('https://t.me/share/url?url=https%3A%2F%2Fhss-planner.web.app%2F%3Fv%3D7.2.2&text=');
       expect(prodAppContext.trackEvent).toHaveBeenCalledWith('plan_shared', { channel: 'telegram' });
     });
   });
@@ -1047,12 +1047,12 @@ describe('E2E Mobile & Cross-Device Action Controls Test Suite', () => {
       ];
 
       const summaryText = prodAppContext.getShareSummaryText();
-      expect(summaryText).toContain('75% completed (3/4 tasks)');
-      expect(summaryText).toContain('🔥 Study Streak: 5 days');
+      expect(summaryText).toContain('75% (3/4 tasks)');
+      expect(summaryText).toContain('🔥 5-day streak');
 
       prodAppContext.shareOnWhatsApp();
       expect(openedUrls[0]).toContain('https://api.whatsapp.com/send?text=');
-      expect(openedUrls[0]).toContain(encodeURIComponent('Study Streak: 5 days'));
+      expect(openedUrls[0]).toContain(encodeURIComponent('5-day streak'));
     });
 
     it('4.4 Scenario 4: Cross-Device Transition (Phone <640px vs Tablet/Desktop >=640px Parity) verified in production markup', () => {
