@@ -4401,10 +4401,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
         function goToSetupStep(stepNum) {
             if (typeof document === "undefined") return;
-            if (stepNum < 1 || stepNum > 4) return;
+            if (stepNum < 1 || stepNum > 3) return;
             setupCurrentStep = stepNum;
 
-            for (let i = 1; i <= 4; i++) {
+            for (let i = 1; i <= 3; i++) {
                 const stepEl = document.getElementById(`setup-step-${i}`);
                 if (stepEl) {
                     if (i === stepNum) {
@@ -4434,10 +4434,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const stepBadge = document.getElementById('setup-step-badge');
             const isML = getAppLanguage() === 'ml';
             if (progressBar) {
-                progressBar.style.width = `${stepNum * 25}%`;
+                progressBar.style.width = `${Math.round((stepNum / 3) * 100)}%`;
             }
             if (stepBadge) {
-                stepBadge.innerText = `${isML ? 'ഘട്ടം' : 'Step'} ${stepNum} / 4`;
+                stepBadge.innerText = `${isML ? 'ഘട്ടം' : 'Step'} ${stepNum} / 3`;
             }
 
             if (stepNum === 2) {
@@ -4451,32 +4451,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 const chapsContainer = document.getElementById('setup-subject-chapters-list');
                 if (chapsContainer) chapsContainer.innerHTML = renderSetupSubjectChapters(activeSetupSubjectTab, activeSetupGradeTab);
             }
-            if (stepNum === 4) {
-                const streamBadge = document.getElementById('summary-stream-badge');
-                if (streamBadge) {
-                    const gradeLabel = selectedGrade === '+1' ? '+1' : '+2';
-                    const streamNames = {
-                        cs: `Computer Science (${gradeLabel})`,
-                        bio: `Biology Science (${gradeLabel})`,
-                        commerce: `Commerce (${gradeLabel})`,
-                        humanities: `Humanities (${gradeLabel})`
-                    };
-                    streamBadge.innerText = streamNames[selectedStream] || selectedStream;
-                }
-                const dateBadge = document.getElementById('summary-date-badge');
-                const dateInput = document.getElementById('deadline-date');
-                if (dateBadge && dateInput && dateInput.value) {
-                    dateBadge.innerText = dateInput.value;
-                }
-                const completedBadge = document.getElementById('summary-completed-badge');
-                if (completedBadge) {
-                    completedBadge.innerText = `${selectedCompletedChapters.size} ${isML ? 'പൂർത്തിയായി' : 'completed'}`;
-                }
-            }
         }
 
         function nextSetupStep() {
-            goToSetupStep(Math.min(4, setupCurrentStep + 1));
+            goToSetupStep(Math.min(3, setupCurrentStep + 1));
         }
 
         function prevSetupStep() {
@@ -4588,10 +4566,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         <div class="mb-6">
                             <div class="flex items-center justify-between mb-2">
                                 <span id="setup-step-badge" class="text-xs font-mono font-bold uppercase tracking-wider text-[#1B5E43] dark:text-[#52B788]">
-                                    ${isML ? 'ഘട്ടം' : 'Step'} ${setupCurrentStep} / 4
+                                    ${isML ? 'ഘട്ടം' : 'Step'} ${Math.min(3, setupCurrentStep)} / 3
                                 </span>
                                 <div class="flex items-center gap-1.5">
-                                    ${[1, 2, 3, 4].map(step => `
+                                    ${[1, 2, 3].map(step => `
                                         <button type="button" id="setup-step-pill-${step}" onclick="goToSetupStep(${step})" class="touch-target-44 w-11 h-11 rounded-full ${step === setupCurrentStep ? 'bg-[#1B5E43] text-white font-mono font-bold scale-105 shadow-xs dark:bg-[#52B788] dark:text-[#141513]' : (step < setupCurrentStep ? 'bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-[#1B5E43] dark:text-[#52B788] font-mono font-bold border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]' : 'bg-[#EDE8DC] dark:bg-[#181A17] text-[#6E726A] dark:text-[#918D83] font-mono font-bold')} text-xs flex items-center justify-center transition active:scale-95">
                                             ${step < setupCurrentStep ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' : step}
                                         </button>
@@ -4599,7 +4577,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                 </div>
                             </div>
                             <div class="w-full bg-[#EDE8DC] dark:bg-[#181A17] h-2 rounded-full overflow-hidden border border-[#D9D2C3]/60 dark:border-[#31342E]">
-                                <div id="setup-progress-bar" class="bg-[#1B5E43] dark:bg-[#52B788] h-full rounded-full transition-all duration-300" style="width: ${setupCurrentStep * 25}%"></div>
+                                <div id="setup-progress-bar" class="bg-[#1B5E43] dark:bg-[#52B788] h-full rounded-full transition-all duration-300" style="width: ${Math.round((Math.min(3, setupCurrentStep) / 3) * 100)}%"></div>
                             </div>
                         </div>
 
@@ -4839,171 +4817,17 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                 ${renderSetupSubjectChapters(activeSetupSubjectTab, activeSetupGradeTab)}
                             </div>
 
-                            <!-- Step 3 Navigation -->
+                            <!-- Step 3 Navigation (Final Step: Start Day 1) -->
                             <div class="pt-5 flex items-center justify-between gap-3">
                                 <button type="button" onclick="prevSetupStep()" class="min-h-[44px] py-2.5 px-5 rounded-xl border border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-[#474B45] dark:text-[#C4C0B6] font-bold text-xs hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] transition flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
                                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                                     <span>${isML ? 'പിന്നോട്ട്' : 'Back'}</span>
                                 </button>
-                                <button type="button" onclick="nextSetupStep()" class="min-h-[44px] bg-[#1B5E43] hover:bg-[#144833] dark:bg-[#52B788] dark:hover:bg-[#67C79A] text-white dark:text-[#141513] font-bold text-sm py-2.5 px-8 rounded-xl shadow-xs transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
-                                    <span>${isML ? 'തുടരുക' : 'Next'}</span>
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                                <button type="button" id="setup-start-btn" onclick="handleInitialSetup()" class="min-h-[44px] flex-1 sm:flex-initial bg-[#1B5E43] hover:bg-[#144833] dark:bg-[#52B788] dark:hover:bg-[#67C79A] text-white dark:text-[#141513] font-serif font-bold text-sm sm:text-base py-3 px-8 rounded-xl shadow-xs transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
+                                    <span>${isML ? 'പ്ലാൻ തയ്യാറാക്കൂ (Day 1 ആരംഭിക്കാം)' : 'Start Day 1'}</span>
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                                 </button>
                             </div>
-                        </div>
-
-                        <!-- STEP 4: Start Plan & Advanced Customization -->
-                        <div id="setup-step-4" class="${setupCurrentStep === 4 ? '' : 'hidden'} space-y-5 animate-fade-in-up">
-                            <div class="text-left">
-                                <h3 class="text-xl sm:text-2xl font-serif font-bold text-[#181B18] dark:text-[#EFECE4] tracking-tight">
-                                    ${isML ? 'പഠനം ആരംഭിക്കാം!' : 'Ready to Start!'}
-                                </h3>
-                                <p class="text-xs sm:text-sm text-[#474B45] dark:text-[#C4C0B6] mt-1">
-                                    ${isML ? 'ഒരു ക്ലിക്കിൽ നിങ്ങളുടെ ഡെയ്‌ലി ടൈംടേബിൾ തയ്യാറാക്കാം.' : 'One click to generate your personalized daily timetable for Day 1.'}
-                                </p>
-                            </div>
-
-                            <div class="study-capacity">
-                                        <!-- Daily Hours -->
-                                        <div>
-                                            <span class="text-xs font-mono font-bold uppercase tracking-wider text-[#474B45] dark:text-[#C4C0B6] block mb-2">
-                    ${isML ? ML_I18N.setup.hoursTitle : 'Daily Self-Study Hours'}
-                                            </span>
-                                            <div class="flex gap-2">
-                                                <button type="button" id="hours-chip-2" onclick="setDailyHoursSelection(2)" class="min-h-[44px] flex-1 py-2.5 px-2 text-xs font-semibold rounded-xl bg-[#EDE8DC] dark:bg-[#181A17] text-[#474B45] dark:text-[#C4C0B6] border border-[#D9D2C3] dark:border-[#31342E] transition flex items-center justify-center active:scale-95 cursor-pointer">2 Hours</button>
-                                                <button type="button" id="hours-chip-3_5" onclick="setDailyHoursSelection(3.5)" class="min-h-[44px] flex-1 py-2.5 px-2 text-xs font-black rounded-xl bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] shadow-xs transition flex items-center justify-center active:scale-95 cursor-pointer">3–4 Hours</button>
-                                                <button type="button" id="hours-chip-5" onclick="setDailyHoursSelection(5)" class="min-h-[44px] flex-1 py-2.5 px-2 text-xs font-semibold rounded-xl bg-[#EDE8DC] dark:bg-[#181A17] text-[#474B45] dark:text-[#C4C0B6] border border-[#D9D2C3] dark:border-[#31342E] transition flex items-center justify-center active:scale-95 cursor-pointer">5+ Hours</button>
-                                            </div>
-                                        </div>
-
-
-                                <p class="text-xs text-[#6E726A] dark:text-[#918D83] mt-2">${isML ? 'സ്കൂൾ, യാത്ര, വിശ്രമം എന്നിവയ്ക്ക് ശേഷം ലഭിക്കുന്ന സമയം തിരഞ്ഞെടുക്കുക.' : 'Choose time you can actually spare after school, travel and rest.'}</p>
-                            </div>
-
-                            <!-- Quick Summary Card -->
-                            <div class="p-3.5 bg-[#EDE8DC]/60 dark:bg-[#181A17] rounded-2xl border border-[#D9D2C3] dark:border-[#31342E] space-y-2">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-[#6E726A] dark:text-[#918D83] font-medium">${isML ? 'സ്ട്രീം' : 'Stream'}</span>
-                                    <span id="summary-stream-badge" class="font-mono font-bold text-[#1B5E43] dark:text-[#52B788] bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] px-2 py-0.5 rounded-lg border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]"></span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-[#6E726A] dark:text-[#918D83] font-medium">${isML ? 'പരീക്ഷാ തീയതി' : 'Target Date'}</span>
-                                    <span id="summary-date-badge" class="font-mono font-bold text-[#181B18] dark:text-[#EFECE4]"></span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="text-[#6E726A] dark:text-[#918D83] font-medium">${isML ? 'പൂർത്തിയാക്കിയവ' : 'Completed Chapters'}</span>
-                                    <div class="flex items-center gap-2">
-                                        <span id="summary-completed-badge" class="font-mono font-bold text-[#1B5E43] dark:text-[#52B788]"></span>
-                                        <button type="button" onclick="goToSetupStep(3)" class="min-h-[44px] inline-flex items-center text-xs text-[#1B5E43] dark:text-[#52B788] hover:underline font-bold px-2 cursor-pointer">${isML ? 'മാറ്റുക' : 'Edit'}</button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Primary Start Button -->
-                            <button type="button" onclick="handleInitialSetup()" class="w-full bg-[#1B5E43] hover:bg-[#144833] dark:bg-[#52B788] dark:hover:bg-[#67C79A] text-white dark:text-[#141513] font-serif font-bold py-4 px-6 rounded-2xl shadow-sm transform active:scale-[0.98] transition-transform duration-150 flex items-center justify-center gap-2.5 text-base sm:text-lg cursor-pointer">
-                                <span>${isML ? 'പ്ലാൻ തയ്യാറാക്കൂ (Day 1 ആരംഭിക്കാം)' : 'Start Day 1'}</span>
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                            </button>
-
-                            <!-- Customize Study Hours & Routine Drawer (Clean Directory Style) -->
-                            <details id="setup-advanced-accordion" class="group bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC]/60 dark:hover:bg-[#181A17] rounded-xl border border-[#D9D2C3] dark:border-[#31342E] p-2.5 transition text-left">
-                                <summary class="font-bold text-[11px] sm:text-xs text-[#474B45] dark:text-[#C4C0B6] flex items-center justify-between select-none cursor-pointer">
-                                    <span class="flex items-center gap-2">
-                                        <svg class="w-3.5 h-3.5 inline-block text-[#1B5E43] dark:text-[#52B788]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                                        <span>${isML ? 'കൂടുതൽ ക്രമീകരണങ്ങൾ (ഓപ്ഷണൽ)' : 'Personalize Schedule & Syllabus Scope (Optional)'}</span>
-                                    </span>
-                                    <span class="flex items-center gap-1.5 text-[10px] text-[#6E726A] dark:text-[#918D83] font-normal">
-                                        <span class="group-open:hidden px-1.5 py-0.5 rounded bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-[#1B5E43] dark:text-[#52B788] font-mono font-semibold border border-[#9DC3B2] dark:border-[rgba(82,183,136,0.3)]">${isML ? 'ഓപ്ഷണൽ' : 'Optional'}</span>
-                                        <span class="group-open:hidden">${isML ? 'തുറക്കുക' : 'Tap to customize'}</span>
-                                        <svg class="w-3.5 h-3.5 inline-block text-[#6E726A] group-open:rotate-180 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                                    </span>
-                                </summary>
-
-                                <div class="mt-4 pt-4 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-5 text-left">
-                                    <!-- A. Target Term Scope (for +2 streams) -->
-                                    ${selectedStream !== 'imp_only' ? `
-                                        <div>
-                                            <span class="text-xs font-mono font-bold text-[#6E726A] dark:text-[#918D83] uppercase tracking-wider block mb-2">
-                                                ${isML ? 'സിലബസ് വ്യാപ്തി' : 'Syllabus Portion Scope'}
-                                            </span>
-                                            <div class="grid grid-cols-1 gap-2.5">
-                                                <!-- Card 2: Term 1 & 2 -->
-                                                <div id="term-card-2" onclick="setTermSelection(2)" class="cursor-pointer p-3.5 rounded-2xl border-2 border-[#1B5E43] dark:border-[#52B788] bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] ring-2 ring-[#1B5E43]/20 transition text-left flex items-start justify-between gap-3 shadow-xs">
-                                                    <div>
-                                                        <span class="text-xs font-mono font-bold text-[#1B5E43] dark:text-[#52B788] uppercase tracking-wider block mb-0.5">${isML ? ML_I18N.setup.term2Badge : 'Terms 1 & 2'}</span>
-                                                        <h4 class="font-serif font-bold text-[#181B18] dark:text-[#EFECE4] text-sm">${isML ? ML_I18N.setup.term2Title : 'Term 1 & Term 2 Portions'}</h4>
-                                                        <p id="term-desc-2" class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5 font-medium">
-                                                            ${selectedStream === 'bio' ? 'Christmas exam syllabus (~35 chapters).' : 'Christmas exam syllabus (~31 chapters).'}
-                                                        </p>
-                                                    </div>
-                                                    <span class="w-5 h-5 rounded-full bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513] flex items-center justify-center text-xs check-indicator shrink-0 mt-0.5">
-                                                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-                                                    </span>
-                                                </div>
-
-                                                <!-- Card 3: Full Year -->
-                                                <div id="term-card-3" onclick="setTermSelection(3)" class="cursor-pointer p-3.5 rounded-2xl border-2 border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] hover:border-[#B9B09E] dark:hover:border-[#454940] transition text-left flex items-start justify-between gap-3">
-                                                    <div>
-                                                        <span class="text-xs font-mono font-bold text-[#2F486D] dark:text-[#8BA7CE] uppercase tracking-wider block mb-0.5">${isML ? ML_I18N.setup.term3Badge : 'Full Year'}</span>
-                                                        <h4 class="font-serif font-bold text-[#181B18] dark:text-[#EFECE4] text-sm">${isML ? ML_I18N.setup.term3Title : 'Complete Public Exam Syllabus'}</h4>
-                                                        <p id="term-desc-3" class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5 font-medium">
-                                                            ${selectedStream === 'bio' ? 'All 49 chapters for March Board Exams.' : 'All 46 chapters for March Board Exams.'}
-                                                        </p>
-                                                    </div>
-                                                    <span class="w-5 h-5 rounded-full border border-[#D9D2C3] dark:border-[#31342E] flex items-center justify-center text-xs check-indicator shrink-0 mt-0.5"></span>
-                                                </div>
-
-                                                <!-- Card 1: Term 1 Only -->
-                                                <div id="term-card-1" onclick="setTermSelection(1)" class="cursor-pointer p-3.5 rounded-2xl border-2 border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] hover:border-[#B9B09E] dark:hover:border-[#454940] transition text-left flex items-start justify-between gap-3">
-                                                    <div>
-                                                        <span class="text-xs font-mono font-bold text-[#6E726A] dark:text-[#918D83] uppercase tracking-wider block mb-0.5">${isML ? ML_I18N.setup.term1Badge : 'First Terminal'}</span>
-                                                        <h4 class="font-serif font-bold text-[#181B18] dark:text-[#EFECE4] text-sm">${isML ? ML_I18N.setup.term1Title : 'Term 1 Only'}</h4>
-                                                        <p id="term-desc-1" class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5 font-medium">
-                                                            ${selectedStream === 'bio' ? 'Onam exam portion (~18 chapters).' : 'Onam exam portion (~17 chapters).'}
-                                                        </p>
-                                                    </div>
-                                                    <span class="w-5 h-5 rounded-full border border-[#D9D2C3] dark:border-[#31342E] flex items-center justify-center text-xs check-indicator shrink-0 mt-0.5"></span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-
-                                    ` : ''}
-
-                                    <!-- C. Weekly Rhythm & Hours -->
-                                    <div class="pt-3 border-t border-[#D9D2C3] dark:border-[#31342E] space-y-3">
-                                        <span class="text-xs font-mono font-bold text-[#6E726A] dark:text-[#918D83] uppercase tracking-wider block">
-                                            ${isML ? ML_I18N.setup.rhythmTitle : 'Weekly Study Rhythm & Rest Day'}
-                                        </span>
-                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                            <div id="rhythm-card-balanced" onclick="setWeeklyRhythmSelection('balanced')" class="cursor-pointer p-2.5 rounded-xl border-2 border-[#1B5E43] dark:border-[#52B788] bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-left">
-                                                <span class="font-bold text-[#181B18] dark:text-[#EFECE4] text-xs block">${isML ? ML_I18N.setup.rhythmBalancedTitle : 'Daily Balanced'}</span>
-                                                <p class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">${isML ? ML_I18N.setup.rhythmBalancedDesc : 'Even daily pacing'}</p>
-                                            </div>
-                                            <div id="rhythm-card-weekend" onclick="setWeeklyRhythmSelection('weekend_booster')" class="cursor-pointer p-2.5 rounded-xl border-2 border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-left">
-                                                <span class="font-bold text-[#181B18] dark:text-[#EFECE4] text-xs block">${isML ? ML_I18N.setup.rhythmWeekendTitle : 'Weekend Booster'}</span>
-                                                <p class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">${isML ? ML_I18N.setup.rhythmWeekendDesc : 'Power study on Sat/Sun'}</p>
-                                            </div>
-                                            <div id="rhythm-card-sunday" onclick="setWeeklyRhythmSelection('rest_day', 0)" class="cursor-pointer p-2.5 rounded-xl border-2 border-[#D9D2C3] dark:border-[#31342E] bg-[#FFFFFF] dark:bg-[#222521] text-left">
-                                                <span class="font-bold text-[#181B18] dark:text-[#EFECE4] text-xs block">${isML ? ML_I18N.setup.rhythmSundayTitle : 'Sunday Rest'}</span>
-                                                <p class="text-[11px] text-[#474B45] dark:text-[#C4C0B6]">${isML ? ML_I18N.setup.rhythmSundayDesc : 'Zero new tasks on Sun'}</p>
-                                            </div>
-                                        </div>
-
-                                        <!-- Intensity -->
-                                        <div class="flex items-center justify-between gap-2 pt-1">
-                                            <label for="study-intensity" class="text-xs font-bold text-[#181B18] dark:text-[#EFECE4]">${isML ? ML_I18N.setup.intensityLabel : 'Daily Study Pacing'}</label>
-                                            <select id="study-intensity" class="min-h-[44px] text-xs font-bold bg-[#FFFFFF] dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E] rounded-xl px-2.5 py-1 text-[#181B18] dark:text-[#EFECE4] outline-none">
-                                                <option value="balanced" selected>${isML ? ML_I18N.setup.intensityBalanced : 'Standard (2-3 parts/day)'}</option>
-                                                <option value="intense">${isML ? ML_I18N.setup.intensityIntense : 'Intensive (3-4+ parts/day)'}</option>
-                                                <option value="light">${isML ? ML_I18N.setup.intensityLight : 'Relaxed (1-2 parts/day)'}</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                            </details>
-
-                            <button type="button" onclick="prevSetupStep()" class="study-back">${isML ? 'പിന്നോട്ട്' : 'Back'}</button>
                         </div>
                     </div>
                 `;

@@ -211,7 +211,7 @@ describe('Mobile UI Audit & Responsive Layout Suite', () => {
       expect(appJsSource).toContain('setup-step-1');
       expect(appJsSource).toContain('setup-step-2');
       expect(appJsSource).toContain('setup-step-3');
-      expect(appJsSource).toContain('setup-step-4');
+      expect(appJsSource).not.toContain('setup-step-4');
     });
 
     it('4.5 focus badge renders with high-contrast text and border for outdoor mobile visibility', () => {
