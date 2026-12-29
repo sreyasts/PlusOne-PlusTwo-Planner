@@ -59,7 +59,9 @@ describe('Authentication & Cross-Domain Unification Invariants', () => {
     const signOutIdx = appJsContent.indexOf('async function signOutUser(');
     expect(signOutIdx).toBeGreaterThan(0);
 
-    const signOutBlock = appJsContent.slice(signOutIdx, signOutIdx + 1500);
+    const signOutBlock = appJsContent.slice(signOutIdx).split(/\n        \}/, 1)[0];
+    expect(signOutBlock.indexOf('await auth.signOut()')).toBeGreaterThan(0);
+    expect(signOutBlock.indexOf('await auth.signOut()')).toBeLessThan(signOutBlock.indexOf('localStorage.removeItem('));
     expect(signOutBlock).toContain("localStorage.removeItem('mpt_was_logged_in')");
     expect(signOutBlock).toContain("sessionStorage.removeItem('mpt_auto_auth_requested')");
   });

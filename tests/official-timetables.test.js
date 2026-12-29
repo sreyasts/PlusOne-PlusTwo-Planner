@@ -17,9 +17,8 @@ import { generateSchedule, validateSchedule } from '../src/core/scheduler.js';
 import { generateIcsCalendar } from '../src/utils/calendar.js';
 
 describe('Official Kerala DHSE 2026-2027 Exam Timetables & Intelligent Scheduling', () => {
-  it('defines accurate official exam windows for Christmas, Model, and Public exams', () => {
-    expect(DHSE_EXAM_CYCLES.christmas.startDate).toBe('2026-12-08');
-    expect(DHSE_EXAM_CYCLES.christmas.endDate).toBe('2026-12-17');
+  it('offers only Model and Public exam windows', () => {
+    expect(Object.keys(DHSE_EXAM_CYCLES)).toEqual(['model', 'public']);
     expect(DHSE_EXAM_CYCLES.model.startDate).toBe('2027-02-11');
     expect(DHSE_EXAM_CYCLES.model.endDate).toBe('2027-02-24');
     expect(DHSE_EXAM_CYCLES.public.startDate).toBe('2027-03-02');
@@ -30,32 +29,21 @@ describe('Official Kerala DHSE 2026-2027 Exam Timetables & Intelligent Schedulin
   });
 
   it('detects exam cycles and generates dynamic official presets', () => {
-    expect(detectExamCycleForDeadline('2026-12-17')).toBe('christmas');
+    expect(detectExamCycleForDeadline('2026-12-17')).toBe('custom');
     expect(detectExamCycleForDeadline('2027-02-24')).toBe('model');
     expect(detectExamCycleForDeadline('2027-03-30')).toBe('public');
     expect(detectExamCycleForDeadline('2026-10-30')).toBe('custom');
 
     const presets = getOfficialExamPresets(new Date('2026-11-26T10:00:00'));
-    expect(presets.christmas.date).toBe('2026-12-17');
-    expect(presets.christmas.isUpcoming).toBe(true);
+    expect(presets).not.toHaveProperty('christmas');
     expect(presets.model.date).toBe('2027-02-24');
     expect(presets.public.date).toBe('2027-03-30');
   });
 
-  it('returns accurate stream-isolated Plus Two (+2) & Plus One (+1) Christmas Exam timetables', () => {
-    const p2CsXmas = getOfficialExamSchedule({ grade: '+2', stream: 'cs', examCycle: 'christmas' });
-    expect(p2CsXmas.find((e) => e.subjects.includes('Physics'))).toMatchObject({ date: '2026-12-09', session: 'FN', time: '9:30 AM' });
-    expect(p2CsXmas.find((e) => e.subjects.includes('Mathematics'))).toMatchObject({ date: '2026-12-11', session: 'FN' });
-    expect(p2CsXmas.find((e) => e.subjects.includes('Chemistry'))).toMatchObject({ date: '2026-12-14', session: 'FN' });
-    expect(p2CsXmas.find((e) => e.subjects.includes('Computer Science'))).toMatchObject({ date: '2026-12-16', session: 'FN' });
-    expect(p2CsXmas.some((e) => e.subjects.includes('Botany'))).toBe(false);
-
-    const p1BioXmas = getOfficialExamSchedule({ grade: '+1', stream: 'bio', examCycle: 'christmas' });
-    expect(p1BioXmas.find((e) => e.subjects.includes('Physics'))).toMatchObject({ date: '2026-12-10', session: 'AN', time: '1:30 PM' });
-    expect(p1BioXmas.find((e) => e.subjects.includes('Mathematics'))).toMatchObject({ date: '2026-12-11', session: 'AN', time: '2:00 PM' });
-    expect(p1BioXmas.find((e) => e.subjects.includes('Chemistry'))).toMatchObject({ date: '2026-12-15', session: 'AN' });
-    expect(p1BioXmas.find((e) => e.subjects.includes('Botany'))).toMatchObject({ date: '2026-12-16', session: 'AN' });
-    expect(p1BioXmas.some((e) => e.subjects.includes('Computer Science'))).toBe(false);
+  it('treats older December targets as custom and omits retired exam events', () => {
+    expect(detectExamCycleForDeadline('2026-12-17', 'christmas')).toBe('custom');
+    expect(getOfficialExamSchedule({ examCycle: 'christmas' })).toEqual([]);
+    expect(getOfficialExamEventsForPlan({ startDate: '2026-11-01', deadlineDate: '2026-12-31' })).toEqual([]);
   });
 
   it('returns accurate Plus Two (+2) & Plus One (+1) Public Exam (March 2027) timetables across streams', () => {
@@ -72,7 +60,7 @@ describe('Official Kerala DHSE 2026-2027 Exam Timetables & Intelligent Schedulin
     expect(p1HumPub.find((e) => e.subjects.includes('Political Science'))).toMatchObject({ date: '2027-03-30', session: 'AN', time: '2:00 PM' });
   });
 
-  it('aligns Christmas Exam plan (both +1 and +2) to finish syllabus before Dec 8 and creates official exam-eve revisions', () => {
+  it('keeps December custom plans complete across all streams without exam overrides', () => {
     ['+1', '+2'].forEach((grade) => {
       ['cs', 'bio', 'commerce', 'humanities'].forEach((stream) => {
         const tasks = getCanonicalTasks({ grade, stream, termScope: 2 });
@@ -89,7 +77,7 @@ describe('Official Kerala DHSE 2026-2027 Exam Timetables & Intelligent Schedulin
         });
 
         expect(plan.isValid).toBe(true);
-        expect(plan.examCycle).toBe('christmas');
+        expect(plan.examCycle).toBe('custom');
         expect(plan.diagnostics.officialSchedule.enabled).toBe(true);
         expect(plan.diagnostics.officialSchedule.grade).toBe(grade);
 
@@ -99,15 +87,7 @@ describe('Official Kerala DHSE 2026-2027 Exam Timetables & Intelligent Schedulin
         expect(val.scorecard.duplicateTasks).toBe(0);
         expect(val.scorecard.orderingViolations).toBe(0);
 
-        // Syllabus study days finish before Dec 8 exam start
-        const dec8Idx = plan.planDays.findIndex((d) => d.date === '2026-12-08');
-        expect(dec8Idx).toBeGreaterThan(0);
-        expect(plan.planDays[dec8Idx].isRevisionDay).toBe(true);
-
-        // Official exam days exist on Dec 8-17
-        const examDays = plan.planDays.filter((d) => d.isOfficialExamDay);
-        expect(examDays.length).toBeGreaterThanOrEqual(5);
-        expect(examDays.every((d) => Array.isArray(d.officialExams) && d.officialExams.length > 0)).toBe(true);
+        expect(plan.planDays.some(day => day.isOfficialExamDay)).toBe(false);
       });
     });
   });
@@ -143,10 +123,9 @@ describe('Official Kerala DHSE 2026-2027 Exam Timetables & Intelligent Schedulin
     });
     expect(p2Public.isValid).toBe(true);
     expect(p2Public.examCycle).toBe('public');
-    expect(p2Public.diagnostics.officialSchedule.hasChristmasMilestone).toBe(true);
+    expect(p2Public.planDays.some(day => day.examCycle === 'christmas')).toBe(false);
     expect(p2Public.diagnostics.officialSchedule.hasModelMilestone).toBe(true);
     expect(p2Public.diagnostics.officialSchedule.hasPublicMilestone).toBe(true);
-    expect(p2Public.planDays.some((d) => d.isChristmasVacation && d.date === '2026-12-25')).toBe(true);
     expect(p2Public.planDays.some((d) => d.isPracticalMilestone && d.date === '2027-01-25')).toBe(true);
 
     // Public exam eve of Chemistry (Mar 8) is Mar 7, and exam day Mar 8 is marked FN 9:30 AM

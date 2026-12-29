@@ -1,3 +1,4 @@
+import { DHSE_EXAM_CYCLES, getOfficialExamPresets, detectExamCycleForDeadline } from '../src/data/dhse-exam-timetables.js';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
@@ -106,6 +107,8 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
 
       const sandbox = {
         accountSync: null,
+        DHSE_EXAM_CYCLES, getOfficialExamPresets, detectExamCycleForDeadline,
+        stopAccountSync: vi.fn(),
         appState: initialPlan ? JSON.parse(JSON.stringify(initialPlan)) : null,
         selectedStream: initialPlan?.stream || 'cs',
         selectedGrade: initialPlan?.grade || '+2',
@@ -212,6 +215,7 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
       vm.createContext(sandbox);
 
       // Inject implementation functions from app.js
+      vm.runInContext(extractFunction('readPlanSnapshot'), sandbox);
       vm.runInContext(extractFunction('resetApp'), sandbox);
       vm.runInContext(extractFunction('restorePreviousPlan'), sandbox);
       vm.runInContext(extractFunction('restorePreResetSnapshot'), sandbox);
@@ -226,6 +230,7 @@ describe('Requirement R2: Non-Destructive Reset Plan with Hybrid Snapshot Restor
     }
 
     const sampleStudyPlan = {
+      ownerUid: 'student_999',
       engineVersion: 6,
       stream: 'cs',
       grade: '+2',

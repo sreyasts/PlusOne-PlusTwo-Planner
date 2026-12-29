@@ -87,7 +87,7 @@ import { getDailyPlan, compressSameDayTasks, compressPendingOverdueDays, formatC
 import { MAX_BACKUP_BYTES, parseStudyBackup, validateStudyBackup, createStudyBackup, persistStudyBackup } from './utils/study-backup.js';
 import { persistTaskCompletion, persistTaskGroupCompletion } from './utils/study-progress.js';
 import { isCalendarDate, getRemainingPlanTasks, detectCompletedSyllabusProgress } from './utils/plan-scope.js';
-import { createAccountSync, queuePendingAccountState } from './auth/account-sync.js';
+import { createAccountSync, queuePendingAccountState, sameStudyPlan } from './auth/account-sync.js';
 import appPackage from '../package.json' with { type: 'json' };
 const APP_VERSION = appPackage.version;
 
@@ -229,7 +229,7 @@ function loadInitialState() {
         let isAwaitingInitialCloudRestore = (typeof localStorage !== 'undefined' && localStorage.getItem('mpt_was_logged_in') === 'true');
         if (typeof window !== 'undefined' && isAwaitingInitialCloudRestore) {
             setTimeout(() => {
-                if (isAwaitingInitialCloudRestore && !appState) {
+                if (isAwaitingInitialCloudRestore) {
                     isAwaitingInitialCloudRestore = false;
                     if (typeof renderApp === 'function') renderApp();
                 }
@@ -253,6 +253,13 @@ function loadInitialState() {
 
         let accountSync = null;
         let syncStatus = 'idle';
+        let replacingPlanFor = null;
+
+        function describeSyncPlan(state) {
+            const course = ({ cs: 'Computer Science', bio: 'Biology Science', commerce: 'Commerce', humanities: 'Humanities' })[state.stream] || state.stream;
+            const done = state.plan.flatMap(day => day.tasks || []).filter(task => task.completed).length;
+            return escapeStudyText(`${state.grade || '+2'} ${course} · ${done} done · target ${state.deadlineDate || 'unset'}`);
+        }
 
         function showSyncStatus(status, error) {
             const changed = syncStatus !== status;
@@ -275,10 +282,14 @@ function loadInitialState() {
                 getLocal: () => appState,
                 apply: state => {
                     if (currentUser?.uid !== user.uid) return;
-                    if (appState && Array.isArray(appState.plan) && appState.plan.length > 0 && typeof savePreviousPlanSnapshot === 'function') {
+                    if (appState?.plan?.length && !sameStudyPlan(appState, state)) {
                         savePreviousPlanSnapshot();
                     }
                     appState = state;
+                    if (appState) {
+                        selectedGrade = appState.grade || '+2';
+                        selectedStream = appState.stream || 'cs';
+                    }
                     if (appState && (!appState.engineVersion || appState.engineVersion < PLANNER_ENGINE_VERSION)) {
                         appState = migrateLegacyUserPlan(appState);
                     }
@@ -293,11 +304,12 @@ function loadInitialState() {
                 },
                 status: showSyncStatus,
                 chooseLocal: async (local, remote) => showAppConfirm({
-                    title: 'Cloud Account Sync',
-                    message: `Your account has a saved ${escapeStudyText(({ cs: 'Computer Science', bio: 'Biology Science', commerce: 'Commerce', humanities: 'Humanities' })[remote.stream] || remote.stream)} (${escapeStudyText(remote.grade || '+2')}) plan. This device has a different ${escapeStudyText(({ cs: 'Computer Science', bio: 'Biology Science', commerce: 'Commerce', humanities: 'Humanities' })[local.stream] || local.stream)} (${escapeStudyText(local.grade || '+2')}) plan. Choose the plan to use across your devices.`,
+                    title: 'Which plan do you want to keep?',
+                    message: `<strong>Account</strong><br>${describeSyncPlan(remote)}<br><br><strong>This device</strong><br>${describeSyncPlan(local)}<br><br>Replacing the account plan changes it on every device.`,
                     icon: 'fa-cloud-arrow-down text-blue-500',
-                    confirmText: 'Use Device Plan & Update Account',
-                    cancelText: 'Load Saved Cloud Plan'
+                    confirmText: 'Replace with device plan',
+                    cancelText: 'Keep account plan',
+                    isDestructive: true
                 }),
             });
             const sync = accountSync;
@@ -343,13 +355,14 @@ function loadInitialState() {
             }
             if (targetState.ownerUid && targetState.ownerUid !== currentUser.uid) return false;
             if (!targetState.lastModified) targetState.lastModified = new Date().toISOString();
+            replacingPlanFor = null;
             targetState.ownerUid = currentUser.uid;
             saveAppStateLocally();
             return getAccountSync(currentUser).save(targetState);
         }
 
         async function performCloudSync(user, explicitTrigger = false) {
-            if (!user || !db || currentUser?.uid !== user.uid) return false;
+            if (!user || !db || currentUser?.uid !== user.uid || replacingPlanFor === user.uid) return false;
             if (explicitTrigger) showToastMessage('Checking cloud sync…', 'fa-rotate text-blue-400');
             const synced = await getAccountSync(user).refresh();
             if (synced && explicitTrigger) showToastMessage('Your study plan is saved to your account.', 'fa-circle-check text-emerald-400');
@@ -378,6 +391,7 @@ function loadInitialState() {
                 const wasSignedIn = !!currentUser;
                 const priorUid = previousUserUid || (currentUser ? currentUser.uid : null);
                 if (priorUid !== user?.uid) {
+                    replacingPlanFor = null;
                     if (cloudSyncUnsubscribe) cloudSyncUnsubscribe();
                     cloudSyncUnsubscribe = null;
                     stopAccountSync();
@@ -416,15 +430,10 @@ function loadInitialState() {
 
                     // 1. Immediately perform initial cloud fetch/merge
                     await performCloudSync(user);
+                    if (currentUser?.uid !== user.uid || replacingPlanFor === user.uid) return;
                     isAwaitingInitialCloudRestore = false;
-                    if (appState && typeof renderApp === 'function') renderApp();
-
-                    // Ignore completion of a previous account's asynchronous fetch.
-                    if (currentUser?.uid !== user.uid) return;
-                    const sync = getAccountSync(user);
-                    sync.listen();
-                    cloudSyncUnsubscribe = () => { sync.stop(); if (accountSync === sync) accountSync = null; };
-                    if (typeof checkCloudArchiveForBanner === 'function') void checkCloudArchiveForBanner();
+                    renderApp();
+                    if (!appState && typeof checkCloudArchiveForBanner === 'function') void checkCloudArchiveForBanner();
                 } else {
                     // User is not signed in (Guest or signed out)
                     if (cloudSyncUnsubscribe) {
@@ -434,7 +443,7 @@ function loadInitialState() {
                     currentUser = null;
                     if (typeof window !== 'undefined') window.currentUser = null;
                     // If user was signed in and signed out externally (e.g. token revocation)
-                    if (wasSignedIn && !isInitialAuthCheck) {
+                    if ((wasSignedIn && !isInitialAuthCheck) || appState?.ownerUid) {
                         localStorage.removeItem('plusTwoMissionState_v2');
                         localStorage.removeItem('plusTwoPlanState');
                         localStorage.removeItem('mpt_was_logged_in');
@@ -690,14 +699,8 @@ function loadInitialState() {
                 localStorage.setItem('mpt_was_logged_in', 'true');
 
                 // Trigger Google Sign-In Popup directly
-                const result = await auth.signInWithPopup(provider);
-                if (result && result.user) {
-                    currentUser = result.user;
-                    if (typeof window !== 'undefined') window.currentUser = result.user;
-                    updateAuthHeaderUI();
-
-                }
-
+                // The auth listener owns account switching and initial restoration.
+                await auth.signInWithPopup(provider);
                 closeAuthModal();
                 showToastMessage("Signed in with Google.", "fa-circle-check text-emerald-400");
             } catch(err) {
@@ -754,7 +757,9 @@ function loadInitialState() {
             if (!auth) return;
             const confirmed = await showAppConfirm({
                 title: "Sign Out?",
-                message: "Sign out of your Google account? Your study progress is safely saved in your cloud account, and you will return to guest mode on this device.",
+                message: accountSync?.hasPending()
+                    ? 'Some changes are still on this device. Sign back into this account here to finish syncing.'
+                    : 'Sign out and return to guest mode on this device?',
                 icon: "fa-right-from-bracket text-rose-500",
                 confirmText: "Sign Out",
                 cancelText: "Stay Signed In",
@@ -762,13 +767,21 @@ function loadInitialState() {
             });
             if (!confirmed) return;
 
-            // 1. Immediately unsubscribe real-time listener so no incoming events trigger during sign-out
+            // Stop callbacks before switching accounts.
             if (cloudSyncUnsubscribe) {
                 cloudSyncUnsubscribe();
                 cloudSyncUnsubscribe = null;
             }
 
-            // 2. Clear user session, local storage and auth tracking
+            try {
+                await auth.signOut();
+            } catch (error) {
+                showToastMessage('Sign-out failed. Please try again.', 'fa-triangle-exclamation text-amber-500');
+                if (currentUser) void performCloudSync(currentUser);
+                return;
+            }
+
+            // Clear device data only after sign-out succeeds.
             currentUser = null;
             if (typeof window !== 'undefined') window.currentUser = null;
             localStorage.removeItem('plusTwoMissionState_v2');
@@ -776,7 +789,7 @@ function loadInitialState() {
             localStorage.removeItem('mpt_was_logged_in');
             sessionStorage.removeItem('mpt_auto_auth_requested');
 
-            // 3. Reset in-memory state variables to initial setup defaults
+            // Reset setup defaults.
             appState = null;
             selectedCompletedChapters.clear();
             currentView = 'today';
@@ -784,18 +797,12 @@ function loadInitialState() {
             activeSetupSubjectTab = 'Physics';
             activeSetupGradeTab = '+2';
 
-            // 4. Sign out of Firebase Auth
-            try {
-                await auth.signOut();
-            } catch(e) {
-                console.warn("Sign-out note:", e);
-            }
-
-            // 5. Update UI, close dropdown, and render the fresh Setup view (View 0)
+            setupCurrentStep = 1;
+            selectedExamCycle = null;
             closeUserDropdown();
             updateAuthHeaderUI();
             renderApp();
-            showToastMessage("Signed out. Your progress is saved in your Google Account. Fresh start ready!", "fa-circle-check text-emerald-400");
+            showToastMessage("Signed out. You are now in guest mode.", "fa-circle-check text-emerald-400");
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -1341,7 +1348,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
         let activeSyllabusStream = null;
         let activeSyllabusGrade = null;
-        let activeSyllabusExamCycle = 'christmas';
+        let activeSyllabusExamCycle = 'public';
         function switchSyllabusExamCycle(cycleId) {
             try {
                 if (typeof playTapSound === 'function' && (typeof getUserSetting !== 'function' || getUserSetting('sound', true))) {
@@ -1529,7 +1536,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 humanities: 'Humanities',
             };
             const cycleLabels = {
-                christmas: 'Christmas Exam',
                 model: 'Model Exam',
                 public: 'Public Board Exam',
                 custom: 'Custom Target Plan',
@@ -2290,9 +2296,11 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         async function resetApp() {
             const confirmed = await showAppConfirm({
                 title: "Reset Study Plan?",
-                message: "Are you sure you want to reset your study plan and start fresh? All checkmarks and completed targets on this device will be cleared.",
+                message: currentUser
+                    ? 'Your current account plan stays available until you create a new plan. The new plan will sync across devices.'
+                    : 'Start again on this device? A copy of your current plan will be saved.',
                 icon: "fa-triangle-exclamation text-rose-500",
-                confirmText: "Reset Everything",
+                confirmText: "Start a new plan",
                 cancelText: "Keep My Plan",
                 isDestructive: true
             });
@@ -2326,22 +2334,17 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 }
             }
 
-            try {
-                if (accountSync) {
-                    accountSync.stop();
-                    accountSync.clear();
-                    accountSync = null;
-                }
-                // 1. If signed in, archive to Firestore user_archives and clear active plan document
-                if (typeof currentUser !== 'undefined' && currentUser && typeof db !== 'undefined' && db) {
-                    if (preResetSnapshot) {
-                        await db.collection('user_archives').doc(currentUser.uid).set(getFirestoreCleanData(preResetSnapshot));
-                    }
-                    await db.collection('users').doc(currentUser.uid).delete();
-                }
-            } catch(e) {
-                console.warn("Cloud reset archive note:", e);
+            // Keep the acknowledged base so a replacement can detect concurrent edits.
+            replacingPlanFor = currentUser?.uid || null;
+            stopAccountSync();
+            cloudSyncUnsubscribe = null;
+            if (currentUser && db && preResetSnapshot) {
+                void db.collection('user_archives').doc(currentUser.uid).set(getFirestoreCleanData(preResetSnapshot))
+                    .catch(error => console.warn('Cloud archive unavailable:', error));
             }
+            localStorage.removeItem('mpt_account_sync_pending_guest');
+            setupCurrentStep = 1;
+            selectedExamCycle = null;
 
             // 2. Clear local storage
             localStorage.removeItem('plusTwoMissionState_v2');
@@ -2535,19 +2538,19 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             } else {
                 if (selectedStream === 'bio') {
                     if (desc1) desc1.innerText = 'Onam Exams (~18 chapters). Rapid short-term focus.';
-                    if (desc2) desc2.innerText = 'Complete pre-Christmas portion (~35 chaps) before model exams.';
+                    if (desc2) desc2.innerText = 'Complete Term 1 and 2 chapters (~35 chaps) before model exams.';
                     if (desc3) desc3.innerText = 'All 49 rationalized chapters (Term 1 + 2 + 3) for Public Exams.';
                 } else if (selectedStream === 'commerce') {
                     if (desc1) desc1.innerText = 'Onam Exams (~15 chapters). Rapid short-term focus.';
-                    if (desc2) desc2.innerText = 'Complete pre-Christmas portion (~29 chaps) before model exams.';
+                    if (desc2) desc2.innerText = 'Complete Term 1 and 2 chapters (~29 chaps) before model exams.';
                     if (desc3) desc3.innerText = 'All 44 rationalized chapters (Term 1 + 2 + 3) for Public Exams.';
                 } else if (selectedStream === 'humanities') {
                     if (desc1) desc1.innerText = 'Onam Exams (~18 chapters). Rapid short-term focus.';
-                    if (desc2) desc2.innerText = 'Complete pre-Christmas portion (~34 chaps) before model exams.';
+                    if (desc2) desc2.innerText = 'Complete Term 1 and 2 chapters (~34 chaps) before model exams.';
                     if (desc3) desc3.innerText = 'All 52 rationalized chapters (Term 1 + 2 + 3) for Public Exams.';
                 } else {
                     if (desc1) desc1.innerText = 'Onam Exams (~17 chapters). Rapid short-term focus.';
-                    if (desc2) desc2.innerText = 'Complete pre-Christmas portion (~31 chaps) before model exams.';
+                    if (desc2) desc2.innerText = 'Complete Term 1 and 2 chapters (~31 chaps) before model exams.';
                     if (desc3) desc3.innerText = 'All 46 rationalized chapters (Term 1 + 2 + 3) for Public Exams.';
                 }
             }
@@ -2839,7 +2842,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const val = currentVal || (input ? input.value : '');
             const officialPresets = typeof getOfficialExamPresets === 'function' ? getOfficialExamPresets() : null;
             const presets = [
-                { id: 'preset-btn-xmas', date: officialPresets?.christmas?.date || DHSE_EXAM_CYCLES.christmas.endDate },
                 { id: 'preset-btn-model', date: officialPresets?.model?.date || DHSE_EXAM_CYCLES.model.endDate },
                 { id: 'preset-btn-board', date: officialPresets?.public?.date || DHSE_EXAM_CYCLES.public.endDate },
                 { id: 'preset-btn-30', date: officialPresets?.sprint?.date || getRelativePresetDate(30) }
@@ -3136,7 +3138,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         function handleInitialSetup() {
             const isML = getAppLanguage() === 'ml';
             const deadlineInput = document.getElementById('deadline-date')?.value;
-            const targetTerm = parseInt(document.getElementById('target-term')?.value || "2");
+            const targetTerm = parseInt(document.getElementById('target-term')?.value || "3");
             const studyIntensity = document.getElementById('study-intensity')?.value || 'balanced';
 
             if (!deadlineInput) {
@@ -3203,7 +3205,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         stream: selectedStream,
                         examCycle: planResult.examCycle || detectedCycle,
                         studyIntensity: studyIntensity,
-                        personalization: personalization,
+                        personalization: { ...personalization, planId: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}` },
                         startDate: effectiveStartDate,
                         deadlineDate: deadlineInput,
                         targetTerm: targetTerm,
@@ -3275,11 +3277,22 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
            Fast student acceleration & undo support
            ========================================================================== */
 
+        function readPlanSnapshot(key) {
+            const raw = localStorage.getItem(key);
+            if (!raw) return null;
+            try {
+                const snapshot = JSON.parse(raw);
+                const owner = snapshot.state?.ownerUid || snapshot.state?.uid || snapshot.ownerUid || null;
+                return owner === (currentUser?.uid || null) ? raw : null;
+            } catch { return null; }
+        }
+
         function savePreviousPlanSnapshot() {
             if (!appState || !appState.plan || appState.plan.length === 0) return;
             try {
                 const snapshot = {
                     state: JSON.parse(JSON.stringify(appState)),
+                    ownerUid: appState.ownerUid || currentUser?.uid || null,
                     savedAt: new Date().toISOString(),
                     formattedTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                     formattedDate: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' })
@@ -3292,14 +3305,14 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
         function restorePreviousPlan() {
             try {
-                let raw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_previous_plan_snapshot') : null;
+                let raw = (typeof localStorage !== 'undefined') ? readPlanSnapshot('mpt_previous_plan_snapshot') : null;
                 let snapshot = null;
                 if (raw) {
                     try { snapshot = JSON.parse(raw); } catch (_) {}
                 }
                 // Fallback to pre-reset snapshot if previous plan snapshot is not present
                 if (!snapshot || !snapshot.state) {
-                    const preResetRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_pre_reset_snapshot') : null;
+                    const preResetRaw = (typeof localStorage !== 'undefined') ? readPlanSnapshot('mpt_pre_reset_snapshot') : null;
                     if (preResetRaw) {
                         try { snapshot = JSON.parse(preResetRaw); } catch (_) {}
                     }
@@ -3346,7 +3359,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         async function restorePreResetSnapshot() {
             try {
                 let snapshot = null;
-                const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_pre_reset_snapshot') : null;
+                const raw = (typeof localStorage !== 'undefined') ? readPlanSnapshot('mpt_pre_reset_snapshot') : null;
                 if (raw) {
                     try {
                         snapshot = JSON.parse(raw);
@@ -3358,7 +3371,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 // Fallback to Firestore cloud archive if local snapshot is unavailable
                 if ((!snapshot || !snapshot.state) && typeof currentUser !== 'undefined' && currentUser && typeof db !== 'undefined' && db) {
                     try {
-                        const archiveDoc = await db.collection('user_archives').doc(currentUser.uid).get();
+                        const archiveOwner = currentUser.uid;
+                        const archiveDoc = await db.collection('user_archives').doc(archiveOwner).get();
+                        if (currentUser?.uid !== archiveOwner) return false;
                         if (archiveDoc.exists) {
                             snapshot = archiveDoc.data();
                         }
@@ -3369,7 +3384,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
                 // Fallback to previous plan snapshot if pre-reset was not found
                 if (!snapshot || !snapshot.state) {
-                    const prevRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_previous_plan_snapshot') : null;
+                    const prevRaw = (typeof localStorage !== 'undefined') ? readPlanSnapshot('mpt_previous_plan_snapshot') : null;
                     if (prevRaw) {
                         try {
                             const parsed = JSON.parse(prevRaw);
@@ -3456,8 +3471,8 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         function dismissDashboardRestoreBanner() {
             try {
                 if (typeof localStorage !== 'undefined') {
-                    const preResetRaw = localStorage.getItem('mpt_pre_reset_snapshot');
-                    const prevRaw = localStorage.getItem('mpt_previous_plan_snapshot');
+                    const preResetRaw = readPlanSnapshot('mpt_pre_reset_snapshot');
+                    const prevRaw = readPlanSnapshot('mpt_previous_plan_snapshot');
                     let snapKey = 'general';
                     try {
                         const parsed = JSON.parse(preResetRaw || prevRaw || '{}');
@@ -3480,7 +3495,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 let snap = null;
                 let isReset = false;
 
-                const preResetRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_pre_reset_snapshot') : null;
+                const preResetRaw = (typeof localStorage !== 'undefined') ? readPlanSnapshot('mpt_pre_reset_snapshot') : null;
                 if (preResetRaw) {
                     try {
                         const parsed = JSON.parse(preResetRaw);
@@ -3492,7 +3507,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                 }
 
                 if (!snap) {
-                    const prevRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_previous_plan_snapshot') : null;
+                    const prevRaw = (typeof localStorage !== 'undefined') ? readPlanSnapshot('mpt_previous_plan_snapshot') : null;
                     if (prevRaw) {
                         try {
                             const parsed = JSON.parse(prevRaw);
@@ -3605,16 +3620,18 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const existingBanner = document.getElementById('dashboard-restore-banner');
             if (existingBanner) return;
             try {
-                const archiveDoc = await db.collection('user_archives').doc(currentUser.uid).get();
+                const archiveOwner = currentUser.uid;
+                const archiveDoc = await db.collection('user_archives').doc(archiveOwner).get();
+                if (currentUser?.uid !== archiveOwner) return;
                 if (archiveDoc.exists) {
                     const snap = archiveDoc.data();
                     if (snap && snap.state && Array.isArray(snap.state.plan) && snap.state.plan.length > 0) {
                         try {
                             localStorage.setItem('mpt_pre_reset_snapshot', JSON.stringify(snap));
                         } catch (_) {}
-                        if (currentView === 'today' && typeof renderApp === 'function') {
+                        if (!appState && currentView === 'today' && typeof renderApp === 'function') {
                             isAwaitingInitialCloudRestore = false;
-                    renderApp();
+                            renderApp();
                         }
                     }
                 }
@@ -4023,6 +4040,10 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
             const todayStr = typeof getLocalDateStr === 'function' ? getLocalDateStr() : TODAY_STR;
             deadlineInput.min = todayStr;
+            for (const cycle of Object.values(DHSE_EXAM_CYCLES)) {
+                const preset = document.querySelector?.(`[onclick="setAdjustOfficialExamPreset('${cycle.id}')"]`);
+                if (preset) preset.hidden = cycle.endDate <= todayStr;
+            }
             deadlineInput.value = appState?.deadlineDate || todayStr;
 
             setAdjustIntensity(appState?.studyIntensity || 'balanced');
@@ -4251,7 +4272,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             // Show restore snapshot box if available
             const restoreBox = document.getElementById('regenerate-restore-box');
             if (restoreBox) {
-                const snapshotRaw = localStorage.getItem('mpt_previous_plan_snapshot');
+                const snapshotRaw = readPlanSnapshot('mpt_previous_plan_snapshot');
                 if (snapshotRaw) {
                     try {
                         const snap = JSON.parse(snapshotRaw);
@@ -4270,7 +4291,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const undoResetBox = document.getElementById('regenerate-undo-reset-box');
             if (undoResetBox) {
                 let snap = null;
-                const preResetRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_pre_reset_snapshot') : null;
+                const preResetRaw = (typeof localStorage !== 'undefined') ? readPlanSnapshot('mpt_pre_reset_snapshot') : null;
                 if (preResetRaw) {
                     try {
                         snap = JSON.parse(preResetRaw);
@@ -4285,7 +4306,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     if (sub) sub.textContent = `Pre-reset timetable saved from ${dateStr} at ${snap.formattedTime || ''}`;
                 } else if (typeof currentUser !== 'undefined' && currentUser && typeof db !== 'undefined' && db) {
                     undoResetBox.classList.add('hidden');
-                    db.collection('user_archives').doc(currentUser.uid).get().then(doc => {
+                    const archiveOwner = currentUser.uid;
+                    db.collection('user_archives').doc(archiveOwner).get().then(doc => {
+                        if (currentUser?.uid !== archiveOwner) return;
                         if (doc && doc.exists) {
                             const cloudSnap = doc.data();
                             if (cloudSnap && cloudSnap.state && Array.isArray(cloudSnap.state.plan)) {
@@ -4548,6 +4571,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     appState.totalConfiguredTasks = keptSyllabusCount + uncompletedTasks.length;
                     appState.revisionDaysCount = result.revisionDaysCount;
                     appState.diagnostics = result.diagnostics;
+                    appState.examCycle = result.examCycle || detectExamCycleForDeadline(appState.deadlineDate);
                     appState.engineVersion = PLANNER_ENGINE_VERSION;
                     appState.lastModified = new Date().toISOString();
                     isAwaitingInitialCloudRestore = false;
@@ -4710,6 +4734,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
                     appState.revisionDaysCount = result.revisionDaysCount;
                     appState.diagnostics = result.diagnostics;
+                    appState.examCycle = result.examCycle || detectExamCycleForDeadline(appState.deadlineDate);
                     appState.engineVersion = PLANNER_ENGINE_VERSION;
                     appState.lastModified = new Date().toISOString();
                     isAwaitingInitialCloudRestore = false;
@@ -4814,6 +4839,24 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
         }
 
         function renderApp() {
+            // Keep dated tasks and checkmarks from saved plans, retire their exam labels.
+            if (appState?.examCycle === 'christmas') appState.examCycle = 'custom';
+            for (const day of appState?.plan || []) {
+                if (day.examCycle === 'christmas' || day.officialExams?.some(event => event.examCycle === 'christmas')) {
+                    for (const key of ['examCycle', 'officialExams', 'isOfficialExamDay', 'isExamDay', 'examSubject', 'examSession', 'examTime']) delete day[key];
+                    for (const task of day.tasks || []) {
+                        if (task.isRevision) {
+                            task.chapterName = task.chapterName?.replace(/^Exam Day.*?: /, 'Revision · ') || 'Revision';
+                            task.topicTitle = 'Review key points and check your answers.';
+                        }
+                    }
+                }
+                if (day.upcomingOfficialExam?.examCycle === 'christmas') {
+                    delete day.upcomingOfficialExam;
+                    delete day.upcomingOfficialExams;
+                    delete day.isExamEve;
+                }
+            }
             const container = document.getElementById('app-container');
             if (!container) return;
             const openSections = new Set([...(container.querySelectorAll?.('details[id][open]') ?? [])].map(section => section.id));
@@ -4826,8 +4869,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             }
 
             // View 0: Initial Setup View (or brief Cloud Restore state when signed-in user is loading)
-            if (!appState) {
-                if (typeof isAwaitingInitialCloudRestore !== 'undefined' && isAwaitingInitialCloudRestore) {
+            const checkingAccount = typeof isAwaitingInitialCloudRestore !== 'undefined' && isAwaitingInitialCloudRestore;
+            if (!appState || (checkingAccount && appState.ownerUid)) {
+                if (checkingAccount) {
                     container.innerHTML = `
                         <div id="cloud-restore-loading" class="max-w-md mx-auto my-12 bg-[#FBF9F4] dark:bg-[#1B1D1A] rounded-3xl p-8 border border-[#D9D2C3] dark:border-[#31342E] shadow-xs text-center space-y-3 animate-fade-in-up" role="status" aria-live="polite">
                             <div class="w-11 h-11 rounded-2xl bg-[#E4EFE9] dark:bg-[rgba(82,183,136,0.14)] text-[#1B5E43] dark:text-[#52B788] flex items-center justify-center mx-auto animate-pulse">
@@ -4840,18 +4884,15 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     return;
                 }
                 trackAnalyticsEvent('setup_started');
-                const officialPresets = typeof getOfficialExamPresets === 'function' ? getOfficialExamPresets() : null;
-                let defaultTargetDateStr = officialPresets?.public?.date || '2027-03-30';
-                if (officialPresets?.christmas?.isUpcoming) {
-                    defaultTargetDateStr = officialPresets.christmas.date;
-                } else if (officialPresets?.model?.isUpcoming) {
-                    defaultTargetDateStr = officialPresets.model.date;
-                }
+                const officialPresets = getOfficialExamPresets();
+                const defaultTargetDateStr = officialPresets.model.isUpcoming ? officialPresets.model.date
+                    : officialPresets.public.isUpcoming ? officialPresets.public.date : officialPresets.sprint.date;
+                selectedExamCycle = detectExamCycleForDeadline(defaultTargetDateStr);
                 const defaultTarget = new Date(defaultTargetDateStr + 'T00:00:00');
 
                 let preResetBannerHtml = '';
                 try {
-                    const rawSnapshot = localStorage.getItem('mpt_pre_reset_snapshot');
+                    const rawSnapshot = readPlanSnapshot('mpt_pre_reset_snapshot');
                     if (rawSnapshot) {
                         const snapshot = JSON.parse(rawSnapshot);
                         if (snapshot && snapshot.state && Array.isArray(snapshot.state.plan) && snapshot.state.plan.length > 0) {
@@ -4913,7 +4954,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-4 text-xs">
                             <div class="p-3 rounded-2xl bg-[#EDE8DC]/60 dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E]">
                                 <span class="font-bold text-[#1B5E43] dark:text-[#52B788] block mb-0.5">1. Official Exam Dates</span>
-                                <span class="text-[#474B45] dark:text-[#C4C0B6]">Christmas, Model &amp; Public timetables built in.</span>
+                                <span class="text-[#474B45] dark:text-[#C4C0B6]">Model &amp; Public timetables built in.</span>
                             </div>
                             <div class="p-3 rounded-2xl bg-[#EDE8DC]/60 dark:bg-[#181A17] border border-[#D9D2C3] dark:border-[#31342E]">
                                 <span class="font-bold text-[#9C6418] dark:text-[#DFAC54] block mb-0.5">2. Skip Completed Work</span>
@@ -4946,7 +4987,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         </div>
 
                         <!-- Form state inputs preserved for engine compatibility -->
-                        <input type="hidden" id="target-term" value="2">
+                        <input type="hidden" id="target-term" value="3">
 
                         <!-- STEP 1: Grade & Stream Selection -->
                         <div id="setup-step-1" class="${setupCurrentStep === 1 ? '' : 'hidden'} space-y-5 animate-fade-in-up">
@@ -5099,23 +5140,15 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                             </div>
 
                             <!-- Fast Presets -->
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                            <div class="grid grid-cols-3 gap-2 mb-3">
                                 ${(function() {
-                                    const examCyclesSafe = typeof DHSE_EXAM_CYCLES !== 'undefined'
-                                        ? DHSE_EXAM_CYCLES
-                                        : { christmas: { endDate: '2026-12-17' }, model: { endDate: '2027-02-24' }, public: { endDate: '2027-03-30' } };
                                     return `
-                                <button type="button" id="preset-btn-xmas" onclick="setDeadlinePreset('${examCyclesSafe.christmas.endDate}', 2, 'christmas')" class="preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer">
-                                    <svg class="w-4 h-4 text-[#1B5E43] dark:text-[#52B788]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                                    <span>${isML ? 'ക്രിസ്മസ് പരീക്ഷ' : 'Christmas Exam'}</span>
-                                    <span class="preset-sub text-[10px] font-mono text-[#6E726A] dark:text-[#918D83] font-medium">Dec 8–17 • Term 1–2</span>
-                                </button>
-                                <button type="button" id="preset-btn-model" onclick="setDeadlinePreset('${examCyclesSafe.model.endDate}', 3, 'model')" class="preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer">
+                                <button type="button" id="preset-btn-model" ${officialPresets.model.isUpcoming ? '' : 'hidden'} onclick="setDeadlinePreset('${DHSE_EXAM_CYCLES.model.endDate}', 3, 'model')" class="preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer">
                                     <svg class="w-4 h-4 text-[#2F486D] dark:text-[#8BA7CE]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
                                     <span>${isML ? 'മോഡൽ പരീക്ഷ' : 'Model Exam'}</span>
                                     <span class="preset-sub text-[10px] font-mono text-[#6E726A] dark:text-[#918D83] font-medium">Feb 11–24 • Full</span>
                                 </button>
-                                <button type="button" id="preset-btn-board" onclick="setDeadlinePreset('${examCyclesSafe.public.endDate}', 3, 'public')" class="preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer">
+                                <button type="button" id="preset-btn-board" ${officialPresets.public.isUpcoming ? '' : 'hidden'} onclick="setDeadlinePreset('${DHSE_EXAM_CYCLES.public.endDate}', 3, 'public')" class="preset-date-btn min-h-[44px] py-2.5 px-3 rounded-xl bg-[#FFFFFF] dark:bg-[#222521] hover:bg-[#EDE8DC] dark:hover:bg-[#181A17] text-[#181B18] dark:text-[#EFECE4] text-xs font-bold border border-[#D9D2C3] dark:border-[#31342E] transition-all duration-150 flex flex-col items-center justify-center text-center gap-1 active:scale-95 cursor-pointer">
                                     <svg class="w-4 h-4 text-[#B8432E] dark:text-[#E57A65]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
                                     <span>${isML ? 'പബ്ലിക് പരീക്ഷ' : 'Public Exam'}</span>
                                     <span class="preset-sub text-[10px] font-mono text-[#6E726A] dark:text-[#918D83] font-medium">Mar 2–30 • Full</span>
@@ -5290,7 +5323,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         <button type="button" onclick="openRegenerateModal()" class="study-adjust">${isML ? 'പ്ലാൻ ക്രമീകരിക്കുക' : 'Adjust plan'}</button>
                     </section>
 
-                    ${typeof renderDashboardRestoreBanner === 'function' ? renderDashboardRestoreBanner() : ''}
+                    ${!currentUser && typeof renderDashboardRestoreBanner === 'function' ? renderDashboardRestoreBanner() : ''}
 
                     <p class="study-date">${localToday}</p>
                     ${officialExamBannerHTML}
@@ -5521,7 +5554,6 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                         ? day.officialExams.map(ev => `<span class="text-xs font-bold bg-[#F6EEDC] text-[#9C6418] border border-[#DEC59A] dark:bg-[rgba(223,172,84,0.14)] dark:text-[#DFAC54] dark:border-[rgba(223,172,84,0.3)] px-2 py-0.5 rounded-full flex items-center gap-1"><svg class="w-3 h-3 text-[#9C6418] dark:text-[#DFAC54]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>${escapeStudyText(ev.examCycleShortName)}: ${escapeStudyText(ev.paperTitle)} (${escapeStudyText(ev.session)} ${escapeStudyText(ev.time)})</span>`).join('')
                                         : (day.isExamDay ? `<span class="text-xs font-bold bg-[#F6EEDC] text-[#9C6418] border border-[#DEC59A] dark:bg-[rgba(223,172,84,0.14)] dark:text-[#DFAC54] dark:border-[rgba(223,172,84,0.3)] px-2 py-0.5 rounded-full flex items-center gap-1"><svg class="w-3 h-3 text-[#9C6418] dark:text-[#DFAC54]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>${isML ? `പരീക്ഷാദിനം: ${day.examSubject}` : `🎯 Exam Day: ${day.examSubject}`}</span>` : '')}
                                     ${day.isPracticalMilestone ? `<span class="text-xs font-bold bg-[#E4EFE9] text-[#1B5E43] border border-[#9DC3B2] dark:bg-[rgba(82,183,136,0.14)] dark:text-[#52B788] dark:border-[rgba(82,183,136,0.3)] px-2 py-0.5 rounded-full">🧪 ${isML ? 'പ്രാക്ടിക്കൽ പരീക്ഷകൾ ആരംഭിക്കുന്നു' : 'DHSE Practicals Begin'}</span>` : ''}
-                                    ${day.isChristmasVacation ? `<span class="text-xs font-bold bg-[#E7ECF3] text-[#2F486D] border border-[#A6B8CE] dark:bg-[rgba(139,167,206,0.14)] dark:text-[#8BA7CE] dark:border-[rgba(139,167,206,0.3)] px-2 py-0.5 rounded-full">🎄 ${isML ? 'ക്രിസ്മസ് അവധി' : 'Xmas Break'}</span>` : ''}
                                     ${day.isRevisionDay ? `<span class="text-xs font-bold bg-[#E7ECF3] text-[#2F486D] border border-[#A6B8CE] dark:bg-[rgba(139,167,206,0.14)] dark:text-[#8BA7CE] dark:border-[rgba(139,167,206,0.3)] px-2 py-0.5 rounded-full">${isML ? ML_I18N.plan.revisionDay : 'Revision Day'}</span>` : ''}
                                     ${day.isRestDay ? `<span class="text-xs font-bold bg-[#E4EFE9] text-[#1B5E43] border border-[#9DC3B2] dark:bg-[rgba(82,183,136,0.14)] dark:text-[#52B788] dark:border-[rgba(82,183,136,0.3)] px-2 py-0.5 rounded-full inline-flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>${isML ? ML_I18N.plan.restDay : 'Rest Day'}</span>` : ''}
                                 </div>
@@ -5643,7 +5675,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                         </div>
                     </div>
 
-                    ${typeof renderDashboardRestoreBanner === 'function' ? renderDashboardRestoreBanner() : ''}
+                    ${!currentUser && typeof renderDashboardRestoreBanner === 'function' ? renderDashboardRestoreBanner() : ''}
 
                     <!-- Subject Filter Tabs (Horizontal Scrollable Pills strictly stream-isolated) -->
                     <div class="no-print flex items-center gap-1.5 overflow-x-auto pb-2 mb-4 scrollbar-none text-xs">
@@ -5862,7 +5894,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
 
                     ${(function() {
                         if (typeof getOfficialExamSchedule !== 'function') return '';
-                        const activeCycleMeta = DHSE_EXAM_CYCLES[activeSyllabusExamCycle] || DHSE_EXAM_CYCLES.christmas;
+                        const activeCycleMeta = DHSE_EXAM_CYCLES[activeSyllabusExamCycle] || DHSE_EXAM_CYCLES.public;
                         const scheduleRows = getOfficialExamSchedule({
                             grade: activeSyllabusGrade,
                             stream: userStream === 'imp_only' ? 'cs' : userStream,
@@ -5880,7 +5912,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                                         <p class="text-xs text-[#474B45] dark:text-[#C4C0B6] mt-0.5">${escapeStudyText(activeCycleMeta.note)}</p>
                                     </div>
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        ${['christmas', 'model', 'public'].map(cId => {
+                                        ${['model', 'public'].map(cId => {
                                             const meta = DHSE_EXAM_CYCLES[cId];
                                             const active = cId === activeSyllabusExamCycle;
                                             return `<button type="button" onclick="switchSyllabusExamCycle('${cId}')" class="min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${active ? 'bg-[#1B5E43] dark:bg-[#52B788] text-white dark:text-[#141513]' : 'bg-[#EDE8DC] dark:bg-[#181A17] text-[#474B45] dark:text-[#C4C0B6] border border-[#D9D2C3] dark:border-[#31342E] hover:bg-[#E4EFE9]'}">${isML ? meta.mlName : meta.shortName}</button>`;
@@ -6461,7 +6493,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             // Snapshot restore row in Settings
             const restoreRow = document.getElementById('settings-restore-plan-row');
             if (restoreRow) {
-                const snapshotRaw = localStorage.getItem('mpt_previous_plan_snapshot');
+                const snapshotRaw = readPlanSnapshot('mpt_previous_plan_snapshot');
                 if (snapshotRaw) {
                     try {
                         const snap = JSON.parse(snapshotRaw);
@@ -6480,7 +6512,7 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
             const undoResetRow = document.getElementById('settings-undo-reset-row');
             if (undoResetRow) {
                 let snap = null;
-                const preResetRaw = (typeof localStorage !== 'undefined') ? localStorage.getItem('mpt_pre_reset_snapshot') : null;
+                const preResetRaw = (typeof localStorage !== 'undefined') ? readPlanSnapshot('mpt_pre_reset_snapshot') : null;
                 if (preResetRaw) {
                     try {
                         snap = JSON.parse(preResetRaw);
@@ -6497,7 +6529,9 @@ function fireStudyConfetti(opts = { particleCount: 70, spread: 60, origin: { y: 
                     }
                 } else if (typeof currentUser !== 'undefined' && currentUser && typeof db !== 'undefined' && db) {
                     undoResetRow.classList.add('hidden');
-                    db.collection('user_archives').doc(currentUser.uid).get().then(doc => {
+                    const archiveOwner = currentUser.uid;
+                    db.collection('user_archives').doc(archiveOwner).get().then(doc => {
+                        if (currentUser?.uid !== archiveOwner) return;
                         if (doc && doc.exists) {
                             const cloudSnap = doc.data();
                             if (cloudSnap && cloudSnap.state && Array.isArray(cloudSnap.state.plan)) {

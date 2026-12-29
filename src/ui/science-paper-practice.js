@@ -10,8 +10,9 @@ export function getSciencePaperPractice({ grade, stream, today, target, cycle, t
   const scope = Number(term);
   const selectedCycle = cycle === 'onam' ? cycle : detectExamCycleForDeadline(target, cycle);
   const isOnamTarget = scope === 1 || /-0[89]-/.test(target);
+  if (cycle === 'christmas' || (selectedCycle === 'custom' && scope === 2)) return null;
   const paperCycle = selectedCycle === 'custom'
-    ? (isOnamTarget ? 'onam' : scope === 2 ? 'christmas' : 'public')
+    ? (isOnamTarget ? 'onam' : 'public')
     : selectedCycle;
   const daysToTarget = calculateDaysBetween(today, target);
   if (!Number.isFinite(daysToTarget) || daysToTarget < 0) return null;
@@ -53,7 +54,7 @@ export function getSciencePaperPractice({ grade, stream, today, target, cycle, t
 }
 
 export function renderSciencePaperPractice(root, config, isMalayalam) {
-  if (!root) return;
+  if (!root?.replaceChildren) return;
   root.replaceChildren();
   root.hidden = !config;
   if (!config) return;

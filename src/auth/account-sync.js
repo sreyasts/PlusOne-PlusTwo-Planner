@@ -1,12 +1,34 @@
 const copy = value => value == null ? null : JSON.parse(JSON.stringify(value));
 const hasPlan = state => Array.isArray(state?.plan) && state.plan.length > 0;
-const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Firestore can reorder map keys on read.
+function equal(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(key => Object.hasOwn(b, key) && equal(a[key], b[key]));
+}
 const tasks = state => new Map((state?.plan || []).flatMap(day => day.tasks || []).map(task => [task.id, task]));
-const parseTimestamp = value => {
-  if (!value) return 0;
-  const parsed = typeof value === 'number' ? value : Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-};
+// These UI fields are outside the deployed document's top-level allowlist.
+export function accountDocument(state) {
+  const { examCycle, completedTasks, ...doc } = state;
+  delete doc.exportedAt;
+  delete doc.appVersion;
+  if (examCycle || completedTasks) {
+    doc.diagnostics = { ...doc.diagnostics };
+    if (examCycle) doc.diagnostics.officialSchedule = { ...doc.diagnostics.officialSchedule, examCycle };
+    if (completedTasks) doc.diagnostics.completedTasks = completedTasks;
+  }
+  return doc;
+}
+
+function readPlan(snapshot) {
+  if (!snapshot.exists) return null;
+  const state = snapshot.data();
+  const cycle = state.diagnostics?.officialSchedule?.examCycle;
+  if (cycle && !state.examCycle) state.examCycle = cycle;
+  if (state.diagnostics?.completedTasks) state.completedTasks = state.diagnostics.completedTasks;
+  return state;
+}
 
 /** Capture edits made while Firebase is still restoring a remembered login. */
 export function queuePendingAccountState(storage, state) {
@@ -19,7 +41,8 @@ export function queuePendingAccountState(storage, state) {
 
 export function sameStudyPlan(a, b) {
   if (!hasPlan(a) || !hasPlan(b)) return false;
-  return (a.grade || '+2') === (b.grade || '+2') && a.stream === b.stream &&
+  return a.personalization?.planId === b.personalization?.planId &&
+    (a.grade || '+2') === (b.grade || '+2') && a.stream === b.stream &&
     a.startDate === b.startDate && a.deadlineDate === b.deadlineDate &&
     equal(a.plan.map(day => [day.date, (day.tasks || []).map(task => task.id)]),
       b.plan.map(day => [day.date, (day.tasks || []).map(task => task.id)]));
@@ -64,19 +87,8 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
     const saved = JSON.parse(storage.getItem(key) || 'null');
     if (saved && typeof saved === 'object') journal = { base: saved.base || null, pending: saved.pending || null };
   } catch { /* The device plan remains available if an old journal is corrupt. */ }
-  try {
-    const guestKey = 'mpt_account_sync_pending_guest';
-    const guestRaw = storage.getItem(guestKey);
-    if (guestRaw) {
-      const guestJournal = JSON.parse(guestRaw);
-      const guestPending = guestJournal?.pending || guestJournal;
-      if (hasPlan(guestPending) && !journal.pending) {
-        journal.pending = copy({ ...guestPending, ownerUid: user.uid });
-        persist();
-      }
-      storage.removeItem(guestKey);
-    }
-  } catch { /* Recover device plan */ }
+  const guestKey = 'mpt_account_sync_pending_guest';
+  let approved = null;
   let stopped = false;
   let initialized = false;
   let refreshing = null;
@@ -85,7 +97,13 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
   let retryDelay = 1000;
   let unsubscribe = null;
   let listening = false;
-  let receivedDuringWrite = false;
+  let needsRefresh = false;
+
+  function checkMissedSnapshot() {
+    if (!needsRefresh || stopped || running || refreshing) return;
+    needsRefresh = false;
+    void refresh();
+  }
 
   function persist() {
     storage.setItem(key, JSON.stringify(journal));
@@ -127,28 +145,28 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
             committed = await db.runTransaction(async transaction => {
               const snapshot = await transaction.get(ref);
               if (stopped) throw new Error('Sync session ended');
-              const remote = snapshot.exists ? snapshot.data() : null;
-              if (hasPlan(remote) && base && sameStudyPlan(base, pending) && !sameStudyPlan(pending, remote)) {
+              const remote = readPlan(snapshot);
+              const confirmed = approved?.pending === pending && equal(approved.remote, remote);
+              const mergeable = sameStudyPlan(base, pending) && sameStudyPlan(base, remote);
+              if (hasPlan(remote) && !confirmed && !mergeable && !equal(base, remote)) {
                 const error = new Error('The account plan changed on another device');
                 error.code = 'sync/plan-conflict';
                 error.remote = remote;
                 throw error;
               }
-              const merged = reconcileStudyPlan(base, pending, remote);
+              const merged = confirmed ? pending : reconcileStudyPlan(base, pending, remote);
               const payload = {
                 ...merged, ownerUid: user.uid, userEmail: user.email || null,
                 displayName: user.displayName || 'Student', clientSessionId: sessionId,
                 lastSynced: now(),
               };
-              // Portable file metadata is not part of the account document schema.
-              delete payload.exportedAt;
-              delete payload.appVersion;
               // These fields belong to the account document, even when replacing its plan.
               for (const field of ['createdAt', 'uid', 'ownerUid']) {
                 if (remote && Object.hasOwn(remote, field)) payload[field] = remote[field];
               }
-              transaction.set(ref, payload);
-              return payload;
+              const document = accountDocument(payload);
+              transaction.set(ref, document);
+              return { ...payload, ...(document.diagnostics && { diagnostics: document.diagnostics }) };
             });
           } catch (error) {
             if (error.code !== 'sync/plan-conflict') throw error;
@@ -157,12 +175,13 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
             const useLocal = await chooseLocal(pending, error.remote);
             if (stopped) return false;
             if (journal.pending !== pending) continue;
-            if (useLocal) journal.base = null;
+            if (useLocal) approved = { pending, remote: copy(error.remote) };
             else { journal.pending = null; accepted(error.remote); }
             persist();
             continue;
           }
           if (stopped) return false;
+          approved = null;
           if (journal.pending === pending) {
             journal.pending = null;
             accepted(committed);
@@ -178,10 +197,7 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
         return failed(error);
       } finally {
         running = null;
-        if (receivedDuringWrite && !stopped) {
-          receivedDuringWrite = false;
-          setTimeout(() => { void refresh(); }, 0);
-        }
+        checkMissedSnapshot();
       }
     })();
     return running;
@@ -190,40 +206,44 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
   function refresh() {
     if (stopped) return Promise.resolve(false);
     if (refreshing) return refreshing;
+    if (running) { needsRefresh = true; return running; }
     refreshing = (async () => {
       try {
         // A cached absence is never evidence that an account has no saved plan.
         const snapshot = await ref.get({ source: 'server' });
         if (stopped) return false;
-        const remote = snapshot.exists ? snapshot.data() : null;
-        if (!journal.pending) {
+        const remote = readPlan(snapshot);
+        // A device clock is never permission to replace a server document.
+        if (!initialized && !journal.pending) {
           const local = getLocal();
-          if (hasPlan(local) && (!local.ownerUid || local.ownerUid === user.uid)) {
-            const localHasChanges = !journal.base || !equal(local, journal.base);
-            if (localHasChanges) {
-              const localTime = parseTimestamp(local.lastModified || local.updatedAt || local.lastSynced || local.createdAt);
-              const remoteTime = parseTimestamp(remote?.lastModified || remote?.updatedAt || remote?.lastSynced || remote?.createdAt);
-              const baseTime = parseTimestamp(journal.base?.lastModified || journal.base?.lastSynced || journal.base?.createdAt);
-              const isNewerThanBase = !journal.base || (localTime > 0 && localTime > baseTime) || !sameStudyPlan(local, journal.base);
-              const localIsNewerThanRemote = hasPlan(remote) && localTime > 0 && (remoteTime === 0 || localTime > remoteTime);
-
-              if (!hasPlan(remote)) {
-                journal.pending = reconcileStudyPlan(journal.base, local, remote);
-                journal.base = copy(remote);
-                persist();
-              } else if (sameStudyPlan(local, remote)) {
-                if (isNewerThanBase || !journal.base) {
-                  journal.pending = reconcileStudyPlan(journal.base, local, remote);
-                  journal.base = copy(remote);
-                  persist();
-                }
-              } else if (localIsNewerThanRemote || await chooseLocal(local, remote)) {
-                if (stopped) return false;
-                journal.pending = reconcileStudyPlan(journal.base, local, remote);
-                journal.base = copy(remote);
-                persist();
+          const owner = local?.ownerUid || local?.uid;
+          const guest = !owner;
+          const base = journal.base;
+          // Older builds could save progress just before persisting the outbox.
+          // Recover deltas only against the very same acknowledged calendar.
+          const legacyEdit = owner === user.uid && !local.personalization?.planId &&
+            sameStudyPlan(base, local) && sameStudyPlan(base, remote) &&
+            local.lastSynced === base.lastSynced && local.lastModified !== base.lastModified &&
+            !equal(local.plan, base.plan);
+          const unverified = owner === user.uid && !sameStudyPlan(local, base) &&
+            (!base || equal(base, remote)) && !sameStudyPlan(local, remote);
+          if (legacyEdit) {
+            journal.pending = copy(local);
+            persist();
+          } else if (hasPlan(local) && (guest || unverified) && !equal(local, base) && !equal(local, remote)) {
+            if (hasPlan(remote)) {
+              storage.setItem(`mpt_sync_conflict_${user.uid}`, JSON.stringify(local));
+              const useLocal = await chooseLocal(local, remote);
+              if (stopped) return false;
+              if (useLocal && !journal.pending) {
+                journal.pending = copy(local);
+                approved = { pending: journal.pending, remote: copy(remote) };
               }
+            } else {
+              journal.pending = copy(local);
             }
+            if (journal.pending) persist();
+            if (guest) storage.removeItem(guestKey);
           }
         }
         initialized = true;
@@ -234,6 +254,7 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
         return failed(error);
       } finally {
         refreshing = null;
+        checkMissedSnapshot();
         if (listening && !unsubscribe && !stopped) listen();
       }
     })();
@@ -257,15 +278,12 @@ export function createAccountSync({ db, user, storage, sessionId, getLocal, appl
     if (unsubscribe) return;
     unsubscribe = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
       if (stopped || snapshot.metadata?.hasPendingWrites || snapshot.metadata?.fromCache) return;
-      if (running) { receivedDuringWrite = true; return; }
-      if (refreshing) return;
-      const local = getLocal();
-      const localHasChanges = hasPlan(local) && (!journal.base || !equal(local, journal.base));
-      if (!initialized || journal.pending || localHasChanges) {
+      if (running || refreshing) { needsRefresh = true; return; }
+      if (!initialized || journal.pending) {
         void refresh();
         return;
       }
-      try { accepted(snapshot.exists ? snapshot.data() : null); }
+      try { accepted(readPlan(snapshot)); }
       catch (error) { failed(error); }
     }, error => { unsubscribe = null; failed(error); });
   }

@@ -360,10 +360,6 @@ export function getStreamMeta(gradeOrOptions = '+2', maybeStream) {
   const practicals = getPracticalsInfo(grade, stream);
   const highlightFocus = HIGHLIGHT_FOCUS[grade][stream];
 
-  const christmasTiming = grade === '+1'
-    ? 'Dec 8 – Dec 17, 2026 (+1 Afternoon 1:30 PM / Fri 2:00 PM)'
-    : 'Dec 8 – Dec 17, 2026 (+2 Forenoon 9:30 AM)';
-
   return {
     grade,
     stream,
@@ -384,10 +380,6 @@ export function getStreamMeta(gradeOrOptions = '+2', maybeStream) {
     highlightFocus,
     languageNote: LANGUAGE_NOTE,
     examMilestones: {
-      christmas: {
-        ...DHSE_EXAM_CYCLES.christmas,
-        scheduleSummary: christmasTiming,
-      },
       practicals: {
         startDate: practicals.startDate,
         applicable: practicals.hasBoardPracticals,

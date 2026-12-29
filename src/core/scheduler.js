@@ -813,7 +813,6 @@ export function prepareOfficialTimetableContext({
       subjectDates: {},
       orderedSubjects: [],
       schedulingWeights: { ...subjectWeights },
-      hasChristmasMilestone: false,
       hasModelMilestone: false,
       hasPublicMilestone: false,
       examWindowStart: null,
@@ -864,7 +863,6 @@ export function prepareOfficialTimetableContext({
     subjectDates: deadlinesInfo.subjectDates || {},
     orderedSubjects: ordered,
     schedulingWeights,
-    hasChristmasMilestone: officialEvents.some((ev) => ev.examCycle === 'christmas'),
     hasModelMilestone: officialEvents.some((ev) => ev.examCycle === 'model'),
     hasPublicMilestone: officialEvents.some((ev) => ev.examCycle === 'public'),
     examWindowStart: targetCycleMeta?.startDate || null,
@@ -943,14 +941,8 @@ export function applyOfficialExamOverlay({
     eventsByDate.get(ev.date).push(ev);
   });
 
-  // 1. Annotate official exam days, vacation, practicals milestone, and exam eves
+  // 1. Annotate official exam days, practicals milestone, and exam eves
   planDays.forEach((day, idx) => {
-    if (
-      day.date >= DHSE_ACADEMIC_MILESTONES.christmasVacationStart &&
-      day.date <= DHSE_ACADEMIC_MILESTONES.christmasVacationEnd
-    ) {
-      day.isChristmasVacation = true;
-    }
     if (day.date === DHSE_ACADEMIC_MILESTONES.practicalsStartDate) {
       day.isPracticalMilestone = true;
       day.milestoneNote = 'DHSE Practical Examinations Begin';
@@ -1165,7 +1157,6 @@ export function scheduleAdaptiveRegularTasks({
   totalActiveWeight,
   subjectWeights = {},
   schedulingWeights = null,
-  prioritizeTermsBeforeChristmas = false,
 }) {
   const effectiveWeights = schedulingWeights || subjectWeights;
   const subjectChapterMap = groupTasksIntoSubjectChapters(p2Tasks, streamSubjects);
@@ -1313,8 +1304,6 @@ export function scheduleAdaptiveRegularTasks({
             const workloadRatio = (remTasks[s] || 0) / Math.max(1, unscheduledTotal);
             const nextChap = chs[st.chapterIndex];
             const nextChapRemParts = nextChap.parts.length - st.partIndex;
-            const nextChapTerm = nextChap.parts[0]?.term || 2;
-            const termWaveBonus = prioritizeTermsBeforeChristmas ? (3 - nextChapTerm) * 0.45 : 0;
             const fitsRemainingRoom =
               scheduledTodayCount > 0 &&
               nextChapRemParts <= roomToHardCap &&
@@ -1324,7 +1313,6 @@ export function scheduleAdaptiveRegularTasks({
               ws * 2.0 +
               recencyGap * 0.8 +
               workloadRatio * 3.0 +
-              termWaveBonus +
               (fitsRemainingRoom ? 2.5 : 0.0);
 
             if (score > bestScore) {
@@ -1461,14 +1449,12 @@ export function scheduleAdaptiveRegularTasks({
           const chs = subjectChapterMap[s] || [];
           const remTasks = subjectRemainingTasks[s] || 1;
           const isTightForSubject = remainingActiveDays <= remTasks || isLastActiveDay;
-          const nextChapTerm = chs[st.chapterIndex]?.parts[0]?.term || 2;
-          const termWaveBonus = prioritizeTermsBeforeChristmas ? (3 - nextChapTerm) * 0.25 : 0;
           const pacingUrgency = (remTasks / Math.max(1, remainingActiveDays)) * 1.6;
 
           // Only give in-progress bonus if tight — suppress to force next-day spacing when loose
           const inProgBonus = st.partIndex > 0 && isTightForSubject ? 1.8 : 0.0;
           const recencyGap = st.lastScheduledDay === -1 ? 4 : dayIndex - st.lastScheduledDay;
-          const score = w * 1.2 + inProgBonus + recencyGap * 0.8 + pacingUrgency + termWaveBonus;
+          const score = w * 1.2 + inProgBonus + recencyGap * 0.8 + pacingUrgency;
           if (score > bestScore) {
             bestScore = score;
             candidateSubject = s;
@@ -1783,12 +1769,12 @@ export function generateSchedule({
   const effectiveAlignWindow = Boolean(
     alignToOfficialExamWindow ||
     capacityOptions.alignToOfficialExamWindow ||
-    (effectiveExamCycle && ['christmas', 'model', 'public'].includes(effectiveExamCycle))
+    (effectiveExamCycle && ['model', 'public'].includes(effectiveExamCycle))
   );
   const effectiveIncludeExamEve = Boolean(
     includeExamEveTasks ||
     capacityOptions.includeExamEveTasks ||
-    (effectiveExamCycle && ['christmas', 'model', 'public'].includes(effectiveExamCycle))
+    (effectiveExamCycle && ['model', 'public'].includes(effectiveExamCycle))
   );
 
   const officialContext = prepareOfficialTimetableContext({
@@ -1971,7 +1957,6 @@ export function generateSchedule({
     totalActiveWeight,
     subjectWeights: normalizedWeights,
     schedulingWeights: officialContext.enabled ? officialContext.schedulingWeights : normalizedWeights,
-    prioritizeTermsBeforeChristmas: Boolean(officialContext.enabled && officialContext.hasChristmasMilestone && targetDeadline > '2026-12-20'),
   });
 
   // 11. Phase 3: Active Recall Allocation (Revision Runway Grounded in Ebbinghaus Forgetting Curve & Official Exam Schedule)
@@ -2080,7 +2065,6 @@ export function generateSchedule({
       examCycle: officialContext.examCycle,
       examEventsCount: officialContext.officialEvents.length,
       subjectDates: officialContext.subjectDates,
-      hasChristmasMilestone: officialContext.hasChristmasMilestone,
       hasModelMilestone: officialContext.hasModelMilestone,
       hasPublicMilestone: officialContext.hasPublicMilestone,
     },

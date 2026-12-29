@@ -250,11 +250,12 @@ describe('Durable account synchronization', () => {
     expect(completed(server.read())).toEqual([]);
   });
 
-  it('recovers legacy blocked writes once without reviving acknowledged unticks', async () => {
+  it('keeps guest progress separate and never revives acknowledged unticks', async () => {
     const server = database(plan(['a']));
     const pc = device(server, plan(['b']));
     await pc.sync.refresh();
-    expect(completed(server.read())).toEqual(['a', 'b']);
+    expect(pc.chooseLocal).toHaveBeenCalledOnce();
+    expect(completed(server.read())).toEqual(['a']);
     await pc.sync.save(plan(['b']));
     pc.sync.stop();
     const reload = device(server, plan(['a', 'b']), pc.disk);
@@ -274,7 +275,7 @@ describe('Durable account synchronization', () => {
     expect(completed(server.read())).toEqual(['a', 'b']);
   });
 
-  it('retains a newly generated local plan created yesterday over a stale remote plan on next-day login', async () => {
+  it('ignores a fast PC clock and does not upload a stale signed-in cache', async () => {
     const oldRemote = {
       ...plan(['a']),
       grade: '+2',
@@ -286,7 +287,7 @@ describe('Durable account synchronization', () => {
     const disk = storage();
     disk.setItem('mpt_account_sync_v1_student', JSON.stringify({ base: oldRemote, pending: null }));
     const yesterdayNewPlan = {
-      ...plan([]),
+      ...plan([]), ownerUid: 'student',
       grade: '+2',
       stream: 'bio',
       createdAt: '2026-11-03T10:00:00.000Z',
@@ -294,11 +295,12 @@ describe('Durable account synchronization', () => {
     };
     const client = device(server, yesterdayNewPlan, disk);
     await client.sync.refresh();
-    expect(client.read().stream).toBe('bio');
-    expect(server.read().stream).toBe('bio');
+    expect(client.read().stream).toBe('cs');
+    expect(server.read().stream).toBe('cs');
+    expect(server.db.runTransaction).not.toHaveBeenCalled();
   });
 
-  it('adopts guest pending plan created before authentication and saves it to user account', async () => {
+  it('asks before adopting a pending guest plan even with a previously synced account', async () => {
     const oldRemote = {
       ...plan(['a']),
       grade: '+2',
@@ -315,10 +317,85 @@ describe('Durable account synchronization', () => {
       createdAt: '2026-11-04T10:00:00.000Z',
       lastModified: '2026-11-04T10:00:00.000Z',
     };
+    disk.setItem('mpt_account_sync_v1_student', JSON.stringify({ base: oldRemote }));
     queuePendingAccountState(disk, guestPlan);
     const client = device(server, guestPlan, disk);
     await client.sync.refresh();
-    expect(client.read().stream).toBe('commerce');
-    expect(server.read().stream).toBe('commerce');
+    expect(client.chooseLocal).toHaveBeenCalledOnce();
+    expect(client.read().stream).toBe('cs');
+    expect(server.read().stream).toBe('cs');
+  });
+
+  it('requires confirmation if another device replaced the plan during setup', async () => {
+    const server = database(plan());
+    const pc = device(server);
+    await pc.sync.refresh();
+    server.emit({ ...plan(), grade: '+1' });
+    await pc.sync.save({ ...plan(), stream: 'bio' });
+    expect(pc.chooseLocal).toHaveBeenCalledOnce();
+    expect(server.read().grade).toBe('+1');
+  });
+
+  it('rechecks a confirmed replacement against the latest account revision', async () => {
+    const server = database(plan());
+    const pc = device(server, { ...plan(), grade: '+1' });
+    pc.chooseLocal.mockImplementationOnce(async () => {
+      server.emit({ ...plan(['b']), stream: 'bio' });
+      return true;
+    });
+    await pc.sync.refresh();
+    expect(pc.chooseLocal).toHaveBeenCalledTimes(2);
+    expect(pc.read().stream).toBe('bio');
+  });
+
+  it('uses exactly the guest progress when explicitly selected, even on matching calendars', async () => {
+    const server = database(plan(['a']));
+    const pc = device(server, plan(['b']));
+    pc.chooseLocal.mockResolvedValue(true);
+    await pc.sync.refresh();
+    expect(completed(server.read())).toEqual(['b']);
+  });
+
+  it('rechecks a snapshot received during initial restore', async () => {
+    const server = database(plan());
+    const pc = device(server);
+    pc.sync.listen();
+    const first = pc.sync.refresh();
+    server.emit({ ...plan(), grade: '+1' });
+    await first;
+    await vi.waitFor(() => expect(pc.read().grade).toBe('+1'));
+  });
+
+  it('keeps a new generation separate when both devices have identical timetables', async () => {
+    const old = { ...plan(), ownerUid: 'student', personalization: { planId: 'first' } };
+    const server = database(old);
+    const pc = device(server);
+    await pc.sync.refresh();
+    server.emit({ ...old, personalization: { planId: 'second' } });
+    await pc.sync.save({ ...old, plan: plan(['a']).plan });
+    expect(pc.chooseLocal).toHaveBeenCalledOnce();
+    expect(completed(server.read())).toEqual([]);
+    expect(pc.read().personalization.planId).toBe('second');
+  });
+
+  it('never adopts an unrelated guest outbox when a different account opens', async () => {
+    const server = database({ ...plan(['a']), ownerUid: 'student' });
+    const disk = storage();
+    queuePendingAccountState(disk, { ...plan(), grade: '+1' });
+    const client = device(server, null, disk);
+    await client.sync.refresh();
+    expect(client.read().grade).toBe('+2');
+    expect(client.chooseLocal).not.toHaveBeenCalled();
+    expect(server.db.runTransaction).not.toHaveBeenCalled();
+  });
+
+  it('round trips exam type through the supported Firestore diagnostics map', async () => {
+    const server = database();
+    const pc = device(server);
+    await pc.sync.save({ ...plan(), examCycle: 'public' });
+    expect(server.read()).not.toHaveProperty('examCycle');
+    const phone = device(server);
+    await phone.sync.refresh();
+    expect(phone.read().examCycle).toBe('public');
   });
 });

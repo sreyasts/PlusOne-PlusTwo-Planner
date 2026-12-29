@@ -48,8 +48,8 @@ export function migrateOldState(oldState) {
   return {
     stream: detectedStream,
     startDate: oldState.startDate || formatLocalDateStr(),
-    deadlineDate: oldState.deadlineDate || '2026-12-17',
-    targetTerm: oldState.targetTerm || 2,
+    deadlineDate: oldState.deadlineDate || migratedPlan.at(-1)?.date || formatLocalDateStr(),
+    targetTerm: oldState.targetTerm || 3,
     completedChaptersOnInit: oldState.completedChapters || [],
     improvementConfig: oldState.improvementConfig || [],
     plan: migratedPlan,

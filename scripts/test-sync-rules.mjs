@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { accountDocument } from '../src/auth/account-sync.js';
+import { buildIntelligentPlan } from '../src/engine/planner.js';
 
 // Run only against an explicitly configured emulator; never use production data.
 assert.ok(process.env.FIRESTORE_EMULATOR_HOST, 'Start the Firestore emulator first');
@@ -9,7 +11,7 @@ const encode = value => {
   if (value === null) return { nullValue: null };
   if (typeof value === 'string') return { stringValue: value };
   if (typeof value === 'boolean') return { booleanValue: value };
-  if (typeof value === 'number') return { integerValue: String(value) };
+  if (typeof value === 'number') return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
   if (Array.isArray(value)) return { arrayValue: { values: value.map(encode) } };
   return { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([key, item]) => [key, encode(item)])) } };
 };
@@ -56,4 +58,16 @@ await check('invalid grade is rejected', 403, 'users/student', 'student', { ...s
 await check('oversized session ID is rejected', 403, 'users/student', 'student', { ...state, clientSessionId: 'x'.repeat(151) });
 await check('unknown top-level fields are rejected', 403, 'users/student', 'student', { ...state, administrator: true });
 await check('creation time remains immutable', 403, 'users/student', 'student', { ...state, createdAt: 'changed' });
-console.log('12 Firestore emulator checks passed');
+for (const grade of ['+1', '+2']) {
+  const schedule = buildIntelligentPlan({
+    grade, stream: 'cs', startDate: '2026-12-29', deadlineDate: '2027-03-30', examCycle: 'public',
+  });
+  const document = accountDocument({
+    ...state, grade, startDate: schedule.startDate, deadlineDate: schedule.deadlineDate,
+    plan: schedule.plan, diagnostics: schedule.diagnostics, examCycle: schedule.examCycle,
+    personalization: { planId: grade, dailyHours: 3.5 }, completedTasks: [],
+  });
+  await check(`generated ${grade} Public plan with exam and progress metadata`, 200,
+    'users/student', 'student', JSON.parse(JSON.stringify(document)));
+}
+console.log('14 Firestore emulator checks passed');

@@ -637,9 +637,9 @@ describe('Requirement R4: Comprehensive Automated Multi-Scenario Simulation & Re
 
       // 3. User chooses "Use Device Plan & Update Account" on the reconciliation prompt
       confirmDialogResponse = (dialogArgs) => {
-        expect(dialogArgs.title).toBe('Cloud Account Sync');
-        expect(dialogArgs.confirmText).toBe('Use Device Plan & Update Account');
-        expect(dialogArgs.cancelText).toBe('Load Saved Cloud Plan');
+        expect(dialogArgs.title).toBe('Which plan do you want to keep?');
+        expect(dialogArgs.confirmText).toBe('Replace with device plan');
+        expect(dialogArgs.cancelText).toBe('Keep account plan');
         expect(dialogArgs.message).toContain('Biology Science');
         expect(dialogArgs.message).toContain('Computer Science');
         return true; // Click "Use Device Plan & Update Account"
@@ -731,8 +731,8 @@ describe('Requirement R4: Comprehensive Automated Multi-Scenario Simulation & Re
 
       // User chooses "Use Device Plan & Update Account"
       confirmDialogResponse = (args) => {
-        expect(args.title).toBe('Cloud Account Sync');
-        expect(args.confirmText).toBe('Use Device Plan & Update Account');
+        expect(args.title).toBe('Which plan do you want to keep?');
+        expect(args.confirmText).toBe('Replace with device plan');
         return true;
       };
 

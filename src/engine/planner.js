@@ -275,12 +275,12 @@ function _executeCorePlanAlgorithm(
   const alignToOfficialExamWindow = Boolean(
     capacityOptions.alignToOfficialExamWindow ||
     capacityOptions.capacityOptions?.alignToOfficialExamWindow ||
-    (explicitExamCycle && ['christmas', 'model', 'public'].includes(explicitExamCycle))
+    (explicitExamCycle && ['model', 'public'].includes(explicitExamCycle))
   );
   const includeExamEveTasks = Boolean(
     capacityOptions.includeExamEveTasks ||
     capacityOptions.capacityOptions?.includeExamEveTasks ||
-    (explicitExamCycle && ['christmas', 'model', 'public'].includes(explicitExamCycle))
+    (explicitExamCycle && ['model', 'public'].includes(explicitExamCycle))
   );
 
   const officialContext = prepareOfficialTimetableContext({
@@ -430,7 +430,6 @@ function _executeCorePlanAlgorithm(
       examCycle: officialContext.examCycle,
       examEventsCount: officialContext.officialEvents.length,
       subjectDates: officialContext.subjectDates,
-      hasChristmasMilestone: officialContext.hasChristmasMilestone,
       hasModelMilestone: officialContext.hasModelMilestone,
       hasPublicMilestone: officialContext.hasPublicMilestone,
     },
@@ -505,7 +504,6 @@ function _executeCorePlanAlgorithm(
     totalActiveWeight,
     subjectWeights,
     schedulingWeights: officialContext.enabled ? officialContext.schedulingWeights : subjectWeights,
-    prioritizeTermsBeforeChristmas: Boolean(officialContext.enabled && officialContext.hasChristmasMilestone && deadlineStr > '2026-12-20'),
   });
   diagnostics.granularity = granularity;
 

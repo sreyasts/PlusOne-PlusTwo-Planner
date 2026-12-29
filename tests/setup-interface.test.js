@@ -1,3 +1,4 @@
+import { DHSE_EXAM_CYCLES, getOfficialExamPresets, detectExamCycleForDeadline } from '../src/data/dhse-exam-timetables.js';
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -25,6 +26,7 @@ function setup({ grade = '+2', stream = 'cs', step = 1 } = {}) {
   };
   const context = vm.createContext({
     appState: null,
+    DHSE_EXAM_CYCLES, getOfficialExamPresets, detectExamCycleForDeadline,
     selectedGrade: grade,
     selectedStream: stream,
     setupCurrentStep: step,
@@ -75,6 +77,7 @@ function setup({ grade = '+2', stream = 'cs', step = 1 } = {}) {
   });
 
   for (const name of [
+    'readPlanSnapshot',
     'savePreviousPlanSnapshot',
     'setGradeSelection',
     'setStreamSelection',

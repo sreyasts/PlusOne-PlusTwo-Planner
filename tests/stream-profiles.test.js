@@ -93,7 +93,7 @@ describe('Canonical Stream Profiles, Data Parity & Course Personalization (M1)',
         expect(meta.totalHours).toBeGreaterThan(50);
         expect(meta.practicals.hasBoardPracticals).toBe(practicals);
         expect(meta.examMilestones.practicals.applicable).toBe(practicals);
-        expect(meta.examMilestones.christmas.startDate).toBe('2026-12-08');
+        expect(meta.examMilestones).not.toHaveProperty('christmas');
         expect(meta.examMilestones.model.startDate).toBe('2027-02-11');
         expect(meta.examMilestones.public.startDate).toBe('2027-03-02');
         expect(meta.highlightFocus.length).toBeGreaterThan(20);
